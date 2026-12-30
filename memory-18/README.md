@@ -10,6 +10,12 @@
 ![Redis](https://img.shields.io/badge/Redis-Cache%20%26%20Lock-dc382d?style=for-the-badge)
 ![SSE](https://img.shields.io/badge/SSE-Realtime-6366f1?style=for-the-badge)
 
+<br />
+
+<img src="../demo/sekai-watch.webp" width="760" alt="Sekai Watch 实时监测与日志台实机演示" />
+
+<sub>▲ 实时分类日志台（雷达 / 导航 / 串口 / 自瞄 / 系统）· MySQL & Redis 实时延迟 · SSE 毫秒推送</sub>
+
 </div>
 
 ---
