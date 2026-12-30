@@ -236,7 +236,7 @@
                     const pv = rings[rNext][s], pb = rings[rPrev][s];
                     const tx = pu[0] - pd[0], ty = pu[1] - pd[1], tz = pu[2] - pd[2];
                     const bx = pv[0] - pb[0], by = pv[1] - pb[1], bz = pv[2] - pb[2];
-                    let nx = ty * bz - tz * by, ny = tz * bx - tx * bz, nz = tx * by - ty * bx;
+                    let nx = bz * ty - by * tz, ny = bx * tz - bz * tx, nz = by * tx - bx * ty;
                     if (Math.hypot(nx, ny, nz) < 1e-6) { nx = 0; ny = 1; nz = 0; }
                     pushV(p[0], p[1], p[2], nx, ny, nz, p[3], p[4], matType, p[5] || 0, p[6] || 0, extra);
                 }
@@ -249,7 +249,7 @@
                     const b = base + r * S + sn;
                     const c = base + (r + 1) * S + sn;
                     const d = base + (r + 1) * S + s;
-                    idx.push(a, b, c, a, c, d);
+                    idx.push(a, c, b, a, d, c);
                 }
             }
         }
@@ -350,22 +350,22 @@
             }
             addLoft(rings, true, 2.0); // matType 2 = silky Miku teal hair
 
-            // 2. 9 Sculpted Layered Curved Front Bang Strands (individual 3D tapered ribbons!)
+            // 2. 9 Sculpted Layered Curved Front Bang Strands (anchored seamlessly into hair crown)
             for (let i = -4; i <= 4; i++) {
                 const fi = i / 4; // -1..1
-                const ang = fi * 0.92;
-                const len = 0.22 + (1 - abs(fi)) * 0.05 + (i % 2 ? 0.015 : -0.01);
+                const ang = fi * 0.90;
+                const len = 0.145 + (1 - abs(fi)) * 0.032 + (i % 2 ? 0.010 : -0.008);
                 const pts = [], rx = [], rz = [];
                 for (let k = 0; k <= 7; k++) {
                     const t = k / 7;
-                    const a = ang + fi * 0.08 * t;
-                    const rOut = 0.205 + 0.032 * sin(t * PI) - 0.012 * t;
+                    const a = ang + fi * 0.07 * t;
+                    const rOut = 0.188 + 0.036 * sin(t * PI * 0.85) - 0.006 * t;
                     const px = sin(a) * rOut;
-                    const py = 1.26 - t * len - 0.025 * t * t;
-                    const pz = 0.015 + cos(a) * rOut;
+                    const py = 1.245 - t * len - 0.022 * t * t;
+                    const pz = 0.010 + cos(a) * rOut;
                     pts.push([px, py, pz]);
-                    const w = (0.034 - abs(fi) * 0.006) * (1 - 0.82 * t * t);
-                    rx.push(w); rz.push(w * 0.45);
+                    const w = (0.032 - abs(fi) * 0.005) * (0.75 + 0.35 * sin(t * PI)) * (1 - 0.85 * t * t);
+                    rx.push(w); rz.push(w * 0.42);
                 }
                 addTube(pts, rx, rz, 8, 2.0, 0.04, 0.12, i * 0.7);
             }
@@ -463,13 +463,13 @@
                 [-0.12, 0.83, -0.02], [-0.09, 0.81, 0.07], [0.0, 0.77, 0.105], [0.09, 0.81, 0.07], [0.12, 0.83, -0.02]
             ], [0.014, 0.014, 0.014, 0.014, 0.014], [0.014, 0.014, 0.014, 0.014, 0.014], 8, 5.0, 0.02, 0.02);
 
-            // 3. Flowing Iconic Teal Necktie (flat sculpted ribbon mesh on chest)
+            // 3. Flowing Iconic Teal Necktie (flat sculpted ribbon mesh hugging chest cleanly)
             const tiePts = [], tieRx = [], tieRz = [];
             for (let k = 0; k <= 10; k++) {
                 const t = k / 10;
-                tiePts.push([0.0, 0.79 - t * 0.43, 0.112 + 0.026 * sin(t * PI) + 0.015 * t]);
-                const w = t < 0.15 ? 0.026 : (t > 0.88 ? 0.052 * (1 - (t - 0.88) / 0.13) : 0.024 + t * 0.036);
-                tieRx.push(w); tieRz.push(0.009);
+                tiePts.push([0.0, 0.79 - t * 0.42, 0.122 + 0.028 * sin(t * PI) + 0.012 * t]);
+                const w = t < 0.15 ? 0.028 : (t > 0.88 ? 0.052 * (1 - (t - 0.88) / 0.13) : 0.024 + t * 0.034);
+                tieRx.push(w); tieRz.push(0.011);
             }
             addTube(tiePts, tieRx, tieRz, 8, 2.0, 0.03, 0.42, 0.4);
 
@@ -680,58 +680,58 @@ void main(){
     float ndl = dot(n, l);
     float cel = smoothstep(-0.12, 0.24, ndl);
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
-    float matT = vMeta.x;
+    int matT = int(floor(vMeta.x + 0.5));
     vec3 col = vec3(0.5);
 
-    if(matT == 1.0){
+    if(matT == 1){
         // Anime face & skin: sample high-res hand-drawn face UV atlas on head front!
         vec3 tex = vPos.y > 0.87 ? texture(uAtlas, vUv).rgb : vec3(1.0, 0.90, 0.85);
-        vec3 shadeCol = mix(vec3(0.86, 0.72, 0.76), vec3(1.04, 1.01, 1.0), 0.42 + 0.58*cel);
-        col = tex * shadeCol + vec3(0.18, 0.95, 0.92) * fres * 0.26;
-    } else if(matT == 2.0){
-        // Iconic Hatsune Miku silky teal hair & necktie with anime Angel-Ring highlight
+        vec3 shadeCol = mix(vec3(0.84, 0.68, 0.73), vec3(1.03, 1.0, 0.99), 0.45 + 0.55*cel);
+        col = tex * shadeCol + vec3(0.16, 0.90, 0.88) * fres * 0.14;
+    } else if(matT == 2){
+        // Iconic Hatsune Miku silky teal hair & necktie with rich 3D depth & anime Angel-Ring highlight
         vec3 hTex = texture(uAtlas, vec2(fract(vUv.x*3.0), clamp(vUv.y, 0.52, 0.98))).rgb;
-        col = mix(hTex * 0.48, hTex * 1.08, 0.30 + 0.70*cel);
+        col = mix(hTex * 0.34, hTex * 0.98, 0.22 + 0.78*cel);
         // Bright anime Angel Ring specular halo
         vec3 hVec = normalize(l + v);
-        float angel = pow(max(0.0, dot(n, hVec)), 22.0) * smoothstep(-0.2, 0.75, n.y + 0.35);
-        col += vec3(0.58, 1.38, 1.32) * (angel * 0.72 + fres * (0.55 + 0.25*uAudio.z));
-    } else if(matT == 3.0){
-        // Sleeveless silver-white sailor blouse
-        vec3 base = vec3(0.84, 0.89, 0.94);
-        col = mix(base * 0.58, base * 1.06, 0.32 + 0.68*cel);
-        col += vec3(0.16, 0.95, 0.92) * fres * 0.34;
-    } else if(matT == 4.0){
+        float angel = pow(max(0.0, dot(n, hVec)), 26.0) * smoothstep(-0.15, 0.78, n.y + 0.35);
+        col += vec3(0.55, 1.32, 1.26) * (angel * 0.68 + fres * (0.24 + 0.16*uAudio.z));
+    } else if(matT == 3){
+        // Sleeveless silver-white sailor blouse with crisp cel fold shadow
+        vec3 base = vec3(0.80, 0.85, 0.91);
+        col = mix(base * 0.44, base * 1.04, 0.24 + 0.76*cel);
+        col += vec3(0.14, 0.92, 0.90) * fres * 0.18;
+    } else if(matT == 4){
         // Iconic black hair tie cuffs with bright glowing magenta rim
-        float edge = max(smoothstep(0.32, 0.78, fres), step(0.82, abs(vUv.y - 0.5)*2.0));
-        col = mix(vec3(0.07, 0.08, 0.12), vec3(1.55, 0.22, 0.66), edge * 0.95);
-    } else if(matT == 5.0){
+        float edge = max(smoothstep(0.32, 0.78, fres), step(0.80, abs(vUv.y - 0.5)*2.0));
+        col = mix(vec3(0.05, 0.06, 0.09), vec3(1.65, 0.22, 0.68), edge * 0.95);
+    } else if(matT == 5){
         // Glowing cyan collar & neon accents
-        col = vec3(0.10, 1.25, 1.15) * (0.90 + 0.45*uBeat.x);
-    } else if(matT == 6.0){
-        // 24-pleat black mini skirt with glowing teal hem line
-        float hem = smoothstep(0.85, 0.94, vUv.y);
-        float stripe = smoothstep(0.76, 0.80, vUv.y) * (1.0 - smoothstep(0.80, 0.84, vUv.y));
-        vec3 base = mix(vec3(0.06, 0.09, 0.14), vec3(0.14, 0.20, 0.28), cel);
-        col = mix(base, vec3(0.14, 1.22, 1.15)*(0.9+0.4*uBeat.x), max(hem, stripe*0.65));
-        col += vec3(0.15, 0.95, 0.92) * fres * 0.35;
-    } else if(matT == 7.0){
-        // Black futuristic arm warmers & thigh-high stockings with glowing teal cuff/top bands
-        vec3 base = mix(vec3(0.05, 0.07, 0.11), vec3(0.14, 0.18, 0.25), cel);
-        float band = smoothstep(0.88, 0.96, vUv.y) + (vMeta.w > 0.5 ? smoothstep(0.08, 0.01, vUv.y) : smoothstep(0.92, 0.99, sin(vUv.y*24.0)));
+        col = vec3(0.10, 1.22, 1.14) * (0.90 + 0.42*uBeat.x);
+    } else if(matT == 6){
+        // 24-pleat charcoal-black mini skirt with crisp pleat shading & glowing teal hem line
+        float hem = smoothstep(0.87, 0.95, vUv.y);
+        float stripe = smoothstep(0.77, 0.80, vUv.y) * (1.0 - smoothstep(0.80, 0.83, vUv.y));
+        vec3 base = mix(vec3(0.035, 0.050, 0.080), vec3(0.11, 0.15, 0.22), cel);
+        col = mix(base, vec3(0.14, 1.22, 1.15)*(0.9+0.35*uBeat.x), max(hem, stripe*0.60));
+        col += vec3(0.12, 0.88, 0.86) * fres * 0.14;
+    } else if(matT == 7){
+        // Charcoal-black futuristic arm warmers & thigh-high stockings with glowing teal cuff/top bands
+        vec3 base = mix(vec3(0.03, 0.045, 0.075), vec3(0.11, 0.14, 0.20), cel);
+        float band = smoothstep(0.88, 0.96, vUv.y) + (vMeta.w > 0.5 ? smoothstep(0.08, 0.01, vUv.y) : smoothstep(0.93, 0.99, sin(vUv.y*24.0)));
         col = mix(base, vec3(0.14, 1.22, 1.14), clamp(band, 0.0, 1.0));
-        col += vec3(0.15, 0.95, 0.92) * fres * 0.40;
-    } else if(matT == 8.0){
+        col += vec3(0.12, 0.88, 0.86) * fres * 0.16;
+    } else if(matT == 8){
         // Glowing magenta stage mic head
         col = vec3(1.55, 0.26, 0.72) * (0.85 + 0.55*uAudio.z);
-    } else if(matT == 9.0){
+    } else if(matT == 9){
         // Circular multi-tier holographic stage platform
         float r = length(vPos.xz);
         float ring1 = exp(-abs(r - 1.68)*26.0);
         float ring2 = exp(-abs(r - 2.15)*22.0);
         float ring3 = exp(-abs(r - 0.95)*24.0) * (0.4 + 0.6*uBeat.x);
         col = vec3(0.04, 0.08, 0.14) + vec3(0.12, 1.15, 1.08)*(ring1 + ring3*0.7) + vec3(1.35, 0.25, 0.68)*ring2;
-    } else if(matT == 10.0){
+    } else if(matT == 10){
         // Curved transparent holographic LED spectrum back wall
         float grid = step(0.88, fract(vUv.x * 42.0)) + step(0.88, fract(vUv.y * 22.0));
         float distC = abs(vUv.x - 0.5) * 2.0;
@@ -833,8 +833,9 @@ void main(){
 
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            // Pass 0: Volumetric concert backdrop
+            // Pass 0: Volumetric concert backdrop (do not write depth!)
             gl.disable(gl.DEPTH_TEST);
+            gl.depthMask(false);
             gl.disable(gl.CULL_FACE);
             gl.useProgram(bgProg);
             gl.uniform2f(bgLoc.res, w, h);
@@ -844,15 +845,16 @@ void main(){
             gl.drawArrays(gl.TRIANGLES, 0, 3);
 
             // Camera framing: hero concert shot (shifted slightly right on landscape so left lyrics never cover her)
-            const yaw = 0.22 * sin(time * 0.35) + 0.16 * (a.isChorus || 0) * sin(time * 0.6);
-            const dist = (tall ? 3.55 : 2.95) - 0.22 * (a.isChorus || 0);
-            const eye = [sin(yaw) * dist - (tall ? 0 : 0.28), 0.38 + 0.08 * sin(time * 0.24), cos(yaw) * dist];
-            const target = [tall ? 0 : -0.22, tall ? 0.10 : 0.28, 0];
+            const yaw = 0.18 * sin(time * 0.35) + 0.14 * (a.isChorus || 0) * sin(time * 0.6);
+            const dist = (tall ? 3.85 : 3.35) - 0.20 * (a.isChorus || 0);
+            const eye = [sin(yaw) * dist - (tall ? 0 : 0.26), 0.32 + 0.08 * sin(time * 0.24), cos(yaw) * dist];
+            const target = [tall ? 0 : -0.22, tall ? 0.02 : 0.22, 0];
             const proj = mat4Perspective((tall ? 48 : 42) * PI / 180, ar, 0.1, 30.0);
             const view = mat4LookAt(eye, target, [0, 1, 0]);
             const vp = mat4Mul(proj, view);
 
             gl.enable(gl.DEPTH_TEST);
+            gl.depthMask(true);
             gl.enable(gl.CULL_FACE);
             gl.useProgram(meshProg);
             gl.uniformMatrix4fv(mLoc.vp, false, vp);
@@ -865,13 +867,13 @@ void main(){
             gl.uniform1i(mLoc.atlas, 0);
             gl.bindVertexArray(vao);
 
-            // Pass 1: Inverted-hull anime outline
+            // Pass 1: Inverted-hull anime outline (cull front faces so only extruded back faces form crisp rim)
             gl.cullFace(gl.FRONT);
             gl.uniform1f(mLoc.outline, 1.0);
             gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0);
 
-            // Pass 2: Crisp cel-shaded anime character + holographic stage
-            gl.cullFace(gl.BACK);
+            // Pass 2: Crisp cel-shaded anime character + double-sided holographic stage/screen
+            gl.disable(gl.CULL_FACE);
             gl.uniform1f(mLoc.outline, 0.0);
             gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0);
 
