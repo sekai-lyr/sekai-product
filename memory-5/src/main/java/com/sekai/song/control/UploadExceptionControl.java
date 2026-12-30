@@ -11,6 +11,6 @@ public class UploadExceptionControl {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String handleMaxUploadSize(RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("error", "音频文件太大，当前最多支持 1GB。");
-        return "redirect:/songs";
+        return "redirect:/playlists";
     }
 }

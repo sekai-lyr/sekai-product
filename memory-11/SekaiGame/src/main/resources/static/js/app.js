@@ -1,3 +1,9 @@
+import { ELEMENT_NAMES, RACE_NAMES } from "./cards.js";
+import { posterPoolCards, POSTER_RULE_CATEGORIES } from "./poster-pool.js";
+import { SHOP_ARTS } from "./art-shop-catalog.js";
+import { getArtShop, purchaseCardArt, selectCardArtServer } from "./api.js?v=1.7.4";
+import { getRecruitPools, saveRecruitPool } from "./api.js?v=1.7.4";
+import { mountCircularCarousel } from "./circular-carousel.js?v=1.0.2";
 import { configureDuelMotion } from "./duel-motion.js";
 import { STRATEGY_DECKS, getStrategyDeck } from "./strategy-decks.js";
 import { GAME_CONFIG } from "./constants.js";
@@ -25,21 +31,22 @@ import { loadAuth } from "./auth.js";
 import { createDeck as createServerDeck, craftCardServer, deleteDeck as deleteServerDeck, dismantleCardServer, openPackServer, saveUserCollection, updateDeck as updateServerDeck } from "./api.js?v=1.7.4";
 import { cardArtHtml, cardEffectFieldsHtml, catalogCardHtml, escapeHtml, MEMBER_NAMES, TYPE_NAMES, rarityRank, sekaiCardBackHtml } from "./card-view.js?v=1.2.0-bca";
 import { AI_STAGES, buildStageDeck, isStageUnlocked } from "./stages.js?v=1.8.2";
-import { playDuelLaunch, playDimensionRecruitment } from "./card-ignition.js?v=1.0.7";
+import { playDuelLaunch, playDimensionRecruitment } from "./card-ignition.js?v=1.0.8";
 import { playSound, setSoundEnabled } from "./audio.js?v=1.0.0";
 import { analyzeOpening } from "./deck-insight.js";
 import { getCardPerformance } from "./card-performance.js?v=15-independent-atlases";
 import { playCardPerformance } from "./card-performance-fx.js?v=18-independent-atlases";
 import { getSiteTheme, setSiteTheme, siteThemeOptionsHtml } from "./site-theme.js?v=1.0.0-four-styles";
 
-const ROUTES = new Set(["home", "shop", "collection", "decks", "rules", "settings"]);// 注意：不要把这个别名叫做 NIGHTCORD_ONLY —— catalog.js 导出的同名常量只包含 80 张
+const ROUTES = new Set(["home", "shop", "artshop", "collection", "decks", "rules", "settings"]);// 注意：不要把这个别名叫做 NIGHTCORD_ONLY —— catalog.js 导出的同名常量只包含 80 张
 // nightcord 卡，同名不同义极易混淆。
 
-const GAME_PAGE_NAMES = { home: "主界面", shop: "世界回响", collection: "角色图鉴", decks: "卡组编成", rules: "决斗手册", settings: "游戏设置" };
+const GAME_PAGE_NAMES = { home: "主界面", shop: "世界回响", artshop: "卡面商店", collection: "角色图鉴", decks: "卡组编成", rules: "决斗手册", settings: "游戏设置" };
 
 function gameIcon(name) {
     const paths = {
         home: '<path d="M3 11 12 3l9 8M6 9v12h12V9M10 21v-7h4v7"/>',
+        artshop: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15" cy="8" r="1.5"/>',
         shop: '<path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>',
         collection: '<rect x="7" y="3" width="13" height="17" rx="2"/><path d="M4 7H2v15h14M11 8h5M11 12h5M11 16h3"/>',
         decks: '<path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/>',
@@ -55,7 +62,8 @@ function gameIcon(name) {
 }
 
 const ALL_PLAYABLE_CARDS = ALL_CARDS;
-const PACK_POOL = ALL_CARDS.filter(card => card.series !== "starter_ygo");
+const PACK_POOL = ALL_CARDS.filter(card => card.series !== "starter_ygo" && card.enabled !== false && !card.testOnly);
+const STANDARD_POOL = PACK_POOL.filter(card => card.series !== "ai_poster");
 
 /**
  * 给可能永不完成的 Promise 加超时：PvP 服务器不回应时，界面不能永久停在
@@ -162,14 +170,14 @@ export class CardGameApp {
     showCardDetail(card) {
         if (!card) return;
         const attr = card.attribute || card.element || "none";
-        const typeName = card.type === "monster" ? "怪兽卡" : card.type === "spell" ? "魔法卡" : "陷阱卡";
+        const typeName = card.type === "monster" ? "怪兽卡" : card.type === "rule" ? "规则卡" : card.type === "spell" ? "魔法卡" : "陷阱卡";
         const raceName = { dragon: "龙族", warrior: "战士族", spellcaster: "魔法师族", beast: "兽族", machine: "机械族", fiend: "恶魔族", fairy: "天使族", rock: "岩石族", aqua: "水族", winged_beast: "鸟兽族", insect: "昆虫族" }[card.race] || "";
         const rarityName = { N: "普通", R: "稀有", SR: "超稀有", SSR: "传说", UR: "究极" }[card.rarity] || "";
         const monsterStats = card.type === "monster"
             ? ` · ATK ${Number(card.attack) || 0} · DEF ${Number(card.defense) || 0}`
             : "";
         document.getElementById("detail-name").textContent = card.name;
-        document.getElementById("detail-type").textContent = `${typeName} · ${({ fire: "火", water: "水", wind: "风", earth: "地", light: "光", dark: "暗" })[attr] || ""}属性 · ${raceName} · Lv.${card.level || "?"} · ${rarityName}${monsterStats}`;
+        document.getElementById("detail-type").textContent = card.type === "rule" ? "规则卡 · PR" : `${typeName} · ${({ fire: "火", water: "水", wind: "风", earth: "地", light: "光", dark: "暗" })[attr] || ""}属性 · ${raceName} · Lv.${card.level || "?"} · ${rarityName}${monsterStats}`;
         document.getElementById("detail-desc").innerHTML = cardEffectFieldsHtml(card);
         document.getElementById("detail-card-display").innerHTML = `<div class="card detail-card">${cardArtHtml(card, "detail-art")}</div>`;
         document.getElementById("detail-overlay").classList.add("active");
@@ -183,11 +191,15 @@ export class CardGameApp {
     }
 
     hideShell() {
+        this.recruitCleanup?.();
+        this.recruitCleanup = null;
         this.stopLobbySlideshow();
         this.shell.classList.add("is-hidden");
     }
 
     navigate(route) {
+        this.recruitCleanup?.();
+        this.recruitCleanup = null;
         if (!ROUTES.has(route)) route = "home";
         this.cancelIgnitionAnimation();
         this.stopLobbySlideshow();
@@ -209,6 +221,7 @@ export class CardGameApp {
         });
         if (route === "home") this.renderHome();
         if (route === "shop") this.renderShop();
+        if (route === "artshop") this.renderArtShop();
         if (route === "collection") this.renderCollection();
         // 再次进入卡组页时保留未保存的草稿（原实现传 true 会静默丢弃所有改动）。
         if (route === "decks") this.renderDeckEditor(false);
@@ -281,7 +294,7 @@ export class CardGameApp {
                     <div class="lobby-sub">
                         <button class="lobby-adventure" id="home-stage-duel" ${validation.valid ? "" : "disabled"}>${gameIcon("stage")}<span><strong>关卡挑战</strong><small>跨越试炼</small></span></button>
                         <button class="lobby-adventure" id="home-pvp-create" ${validation.valid ? "" : "disabled"}>${gameIcon("room")}<span><strong>创建房间</strong><small>好友对战</small></span></button>
-                        <button class="lobby-adventure" id="home-strategy-duel"><span><strong>战术试炼</strong><small>三套主题卡组免费试用</small></span></button>
+                        <button class="lobby-adventure" id="home-strategy-duel"><span><strong>战术试炼</strong><small>主题卡组免费试用</small></span></button>
                         <button class="lobby-adventure" id="home-pvp-join">${gameIcon("play")}<span><strong>加入房间</strong><small>输入房号</small></span></button>
                         <button class="lobby-deck" data-jump="decks"><span><small>出战卡组</small><strong>${escapeHtml(deck?.name || "尚未选择")}</strong></span><em>${deck?.main?.length || 0} 张 · ${validation.valid ? "就绪" : "调整"} →</em></button>
                     </div>
@@ -487,35 +500,169 @@ export class CardGameApp {
         document.body.appendChild(root);
     }
 
+    applyArtShopState(result) {
+        this.collection.artCollection = { ...this.collection.artCollection, ...result.artCollection };
+        this.collection.selectedArtByCard = result.selectedArtByCard;
+        this.collection.currency.duelCoins = result.duelCoins;
+        saveData(this.collection);
+    }
+
+    renderArtShop() {
+        if (this.route !== "artshop") return;
+        const userId = loadAuth()?.userId;
+        if (userId && this.artShopLoadedFor !== userId && !this.artShopLoading) {
+            this.artShopLoading = true;
+            getArtShop(userId).then(result => {
+                this.artShopLoading = false;
+                if (result.success) { this.applyArtShopState(result); this.artShopLoadedFor = userId; }
+                else this.toast(result.reason || "卡面商店加载失败", "error");
+                if (this.route === "artshop" && result.success) this.renderArtShop();
+            });
+        }
+        this.screenRoot.innerHTML = `<section class="skin-shop"><header class="skin-shop-heading"><div><span class="eyebrow">ART ATELIER / VOL.01</span><h1>夜境 · 风景画廊</h1><p>月夜建筑、樱庭与星海 · 无人物插画卡面</p></div><div class="skin-shop-wallet"><small>可用次元币</small><strong>${formatNumber(this.collection.currency.duelCoins)}</strong></div></header>
+            <div class="skin-shop-intro"><span>卡面商店</span><p>需拥有对应卡牌 · 永久解锁 · 不改变卡牌能力</p></div>
+            <div class="skin-shop-grid">${SHOP_ARTS.map(art => {
+                const card = getCardById(art.cardId), owned = !!this.collection.artCollection?.[art.artId];
+                const equipped = this.collection.selectedArtByCard?.[art.cardId] === art.artId;
+                const eligible = getCardCount(this.collection, art.cardId) > 0;
+                return `<article class="skin-product"><button type="button" class="skin-product-image" data-preview-skin="${art.artId}" aria-label="预览${escapeHtml(art.name)}"><img src="${art.image.replace(".png", "-card.webp")}" alt="${escapeHtml(art.name)}完整卡面" loading="lazy"><span>${equipped ? "使用中" : owned ? "已解锁" : "风景珍藏"}</span></button><div class="skin-product-copy"><small>${escapeHtml(card?.name || "")}</small><h2>${escapeHtml(art.name)}</h2><div class="skin-product-buy"><span>${owned ? "永久卡面" : `${art.price} 次元币`}</span><button type="button" class="primary-action" data-buy-skin="${art.artId}" ${!userId || !eligible || equipped || this.artShopLoading || this.artShopLoadedFor !== userId ? "disabled" : ""}>${!userId ? "登录后购买" : !eligible ? "需先获得卡牌" : equipped ? "使用中" : owned ? "使用卡面" : "解锁卡面"}</button></div>${equipped ? `<button type="button" class="text-action" data-reset-skin="${art.cardId}">切回原卡面</button>` : ""}</div></article>`;
+            }).join("")}</div><p class="skin-shop-footnote">${this.artShopLoading ? "正在同步账号卡面…" : "购买后可在图鉴中切换。原卡面始终保留。"}</p></section>`;
+        this.screenRoot.querySelectorAll("[data-preview-skin]").forEach(button => button.addEventListener("click", () => {
+            const art = SHOP_ARTS.find(item => item.artId === button.dataset.previewSkin);
+            this.openModal(`<section class="modal-panel skin-preview"><button class="modal-close" data-close-modal aria-label="关闭">×</button><img src="${art.image}" alt="${escapeHtml(art.name)}"><h2>${escapeHtml(art.name)}</h2><p>${escapeHtml(getCardById(art.cardId)?.name || "")}</p></section>`);
+        }));
+        this.screenRoot.querySelectorAll("[data-buy-skin]").forEach(button => button.addEventListener("click", () => {
+            const art = SHOP_ARTS.find(item => item.artId === button.dataset.buySkin);
+            if (this.collection.artCollection?.[art.artId]) { this.selectShopArt(art.cardId, art.artId); return; }
+            this.openModal(`<section class="modal-panel skin-purchase"><button class="modal-close" data-close-modal aria-label="关闭">×</button><span class="eyebrow">UNLOCK ARTWORK</span><h2>解锁「${escapeHtml(art.name)}」</h2><p>${art.price} 次元币 · 永久卡面，不含卡牌本体</p><p class="validation-line" role="status"></p><div class="modal-actions"><button class="secondary-action" data-close-modal>取消</button><button class="primary-action" id="confirm-skin-purchase" ${this.collection.currency.duelCoins < art.price ? "disabled" : ""}>${this.collection.currency.duelCoins < art.price ? "次元币不足" : "确认解锁"}</button></div></section>`);
+            this.modalRoot.querySelector("#confirm-skin-purchase").addEventListener("click", async event => {
+                const submit = event.currentTarget; submit.disabled = true;
+                const result = await purchaseCardArt(userId, art.artId);
+                if (!result.success) { const line = this.modalRoot.querySelector(".skin-purchase .validation-line"); if (line) line.textContent = result.reason || "购买失败"; submit.disabled = false; return; }
+                this.applyArtShopState(result); this.closeModal(); this.renderTopbar();
+                this.toast("卡面已解锁，可点击使用", "success");
+                if (this.route === "artshop") this.renderArtShop();
+            });
+        }));
+        this.screenRoot.querySelectorAll("[data-reset-skin]").forEach(button => button.addEventListener("click", () => this.selectShopArt(button.dataset.resetSkin, "")));
+    }
+
+    async selectShopArt(cardId, artId) {
+        if (this.artSelectionBusy) return;
+        const userId = loadAuth()?.userId;
+        if (!userId) { this.toast("请先登录", "error"); return; }
+        this.artSelectionBusy = true;
+        try {
+            const result = await selectCardArtServer(userId, cardId, artId);
+            if (!result.success) { this.toast(result.reason || "切换失败", "error"); return; }
+            this.applyArtShopState(result);
+            if (this.route === "artshop") this.renderArtShop();
+            if (this.route === "collection") this.renderCollection();
+        } finally { this.artSelectionBusy = false; }
+    }
+
     renderShop() {
         // 迟到的异步回调（开包揭晓等）不得把用户此刻正在看的其它界面顶掉。
         if (this.route !== "shop") return;
-        const pity = getPityCount(this.collection, NIGHTCORD_PACK.id);
-        const cover = hydrateCardArt(getCardById("nc_sp_ur_001"), this.collection.selectedArtByCard);
+        this.recruitCleanup?.();
+        const userId = loadAuth()?.userId;
+        if (userId && !this.recruitPools && !this.recruitPoolsLoading) {
+            this.recruitPoolsLoading = true;
+            getRecruitPools(userId).then(result => {
+                this.recruitPoolsLoading = false;
+                this.recruitPools = result.success ? result.pools : [];
+                if (!result.success) this.toast(result.reason, "error");
+                if (this.route === "shop") this.renderShop();
+            });
+        }
+        const posterCards = posterPoolCards(PACK_POOL, this.activeRecruitPool);
+        const posterCategory = (this.activeRecruitPool || "").split(":")[1] || "";
+        const posterLabel = POSTER_RULE_CATEGORIES.find(([id]) => id === posterCategory)?.[1];
+        const activePool = posterCards ? { id: this.activeRecruitPool, name: `PR规则卡${posterLabel ? " · " + posterLabel : ""}` } : this.recruitPools?.find(pool => pool.id === this.activeRecruitPool);
+        const displayPool = posterCards || (activePool ? PACK_POOL.filter(card => activePool.cardIds.includes(card.id)) : STANDARD_POOL);
+        const pity = getPityCount(this.collection, activePool?.id || NIGHTCORD_PACK.id);
+        const rarities = new Set(displayPool.map(card => card.rarity));
+        const poolRates = { ...PACK_RATES, ...(rarities.has("PR") ? { PR: .035 } : {}) };
+        const totalRate = Object.entries(poolRates).reduce((sum, [rarity, rate]) => sum + (rarities.has(rarity) ? rate : 0), 0);
+        const displayRates = Object.fromEntries(Object.entries(poolRates).map(([rarity, rate]) => [rarity, rarities.has(rarity) ? rate / totalRate : 0]));
+        const spotlights = [...displayPool].sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity)).slice(0, 7)
+            .map(card => hydrateCardArt(card, this.collection.selectedArtByCard));
+        const selected = Math.max(0, spotlights.findIndex(card => card.id === this.shopSpotlightId));
         this.screenRoot.innerHTML = `
-            <section class="screen-heading"><div><span class="eyebrow">SEKAI MELODY</span><h1>世界回响招募</h1><p>以次元币奏响旋律，与不同世界的角色相遇。</p></div></section>
-            <section class="shop-layout">
-                <article class="featured-pack rarity-UR">
-                    <div class="featured-pack-image">${cardArtHtml(cover, "pack-cover-art", true)}<div class="pack-logo"><span>SEKAI MELODY</span><strong>世界回响</strong></div></div>
-                    <div class="featured-pack-content">
-                        <div class="pack-tags"><span>${PACK_POOL.length}张基础卡</span><span>全卡池</span><span>UR ${formatPercent(PACK_RATES.UR)}</span></div>
-                        <h2>次元全明星卡池</h2>
-                        <p>单抽获得1张卡；十连获得10张并至少包含1张SR。最晚第50抽获得UR。</p>
-                        <div class="pity-block"><div><span>UR保底</span><strong>${pity} / 50</strong></div><div class="progress-track"><span style="width:${Math.min(100, pity / 50 * 100)}%"></span></div></div>
-                        <div class="purchase-row">
-                            <button class="pack-buy" data-open-count="1"><span>单次召唤 · 1张</span><strong>300 次元币</strong></button>
-                            <button class="pack-buy featured" data-open-count="10"><span>十连召唤 · 10张</span><strong>2700 次元币</strong></button>
+            <div class="recruit-workspace"><section class="recruit-stage" aria-label="世界回响招募">
+                <div class="recruit-backdrops" aria-hidden="true">${spotlights.map((card, index) => `<div class="recruit-backdrop ${index === selected ? "is-selected" : ""}" data-recruit-background="${index}">${cardArtHtml(card, "", true)}</div>`).join("")}</div>
+                <header class="recruit-heading"><div><span class="eyebrow">SEKAI MELODY / RECRUITMENT</span><h1>世界回响</h1><p>跨越世界，与你相遇。</p></div><div class="recruit-pool-summary"><span class="recruit-pool-label">${escapeHtml(activePool?.name || "全明星常驻卡池")}</span><div class="recruit-pool-totals"><strong>${String(displayPool.length).padStart(2, "0")}</strong><span>可招募卡牌</span></div><div class="recruit-rarity-strip">${["PR", "UR", "SSR", "SR", "R", "N"].filter(rarity => rarities.has(rarity)).map(rarity => `<span><b>${rarity}</b> ${displayPool.filter(card => card.rarity === rarity).length}</span>`).join("")}</div></div></header>
+                ${posterCards ? `<div class="poster-pool-filters" role="group" aria-label="规则卡类别">${[["", "全部"], ...POSTER_RULE_CATEGORIES].map(([category, label]) => `<button type="button" data-poster-category="${category}" aria-pressed="${posterCategory === category}">${label}</button>`).join("")}<span>独立规则重做中 · 仅开放已实现的规则</span></div>` : ""}
+                <div class="recruit-gallery" role="region" aria-roledescription="3D 环形轮播" aria-label="卡池角色自动展示"><div class="recruit-ring">
+                    ${spotlights.map((card, index) => `<article class="recruit-card ${index === selected ? "is-selected" : ""}" data-recruit-card="${index}" data-card-name="${escapeHtml(card.name)}" data-rarity="${escapeHtml(card.rarity)}" tabindex="0" aria-label="${escapeHtml(card.name)}，右键查看详情" aria-haspopup="dialog">
+                        <div class="recruit-select" data-recruit-select="${index}">
+                            <div class="recruit-cover">${cardArtHtml(card, "recruit-art", true)}</div>
                         </div>
-                    </div>
-                </article>
-                <aside class="shop-side">
-                    <article class="dashboard-panel"><span class="eyebrow">BALANCE</span><div class="big-currency">${formatNumber(this.collection.currency.duelCoins)}</div><p>当前次元币</p></article>
-                    <article class="dashboard-panel probability-list"><span class="eyebrow">PROBABILITY</span><div><span>N</span><strong>${formatPercent(PACK_RATES.N)}</strong></div><div><span>R</span><strong>${formatPercent(PACK_RATES.R)}</strong></div><div><span>SR</span><strong>${formatPercent(PACK_RATES.SR)}</strong></div><div><span>SSR</span><strong>${formatPercent(PACK_RATES.SSR)}</strong></div><div><span>UR</span><strong>${formatPercent(PACK_RATES.UR)}</strong></div></article>
-                </aside>
-            </section>`;
-        this.screenRoot.querySelectorAll("[data-open-count]").forEach(button => {
-            button.addEventListener("click", () => this.confirmPackOpen(Number(button.dataset.openCount)));
+                    </article>`).join("")}
+                </div></div>
+                <p class="recruit-caption" aria-live="off"></p><p class="recruit-view-hint">右键卡面查看详情 · 键盘聚焦后按 Enter 查看</p>
+                <footer class="recruit-footer">
+                    <div class="recruit-info"><span class="eyebrow">${escapeHtml(activePool?.name || "次元全明星卡池")}</span><p>${rarities.size === 1 && rarities.has("PR") ? "PR 海报专属 · 每张等概率" : "十连至少 1 张 SR 或 PR"}${rarities.has("UR") ? " · 最晚第 50 抽获得 UR" : " · 当前卡池无 UR"}</p><div class="pity-block"><div><span>UR 保底进度</span><strong>${rarities.has("UR") ? `${pity} / 50` : "暂停 · 无 UR"}</strong></div><div class="progress-track"><span style="width:${Math.min(100, pity / 50 * 100)}%"></span></div></div><small>展示角色不影响抽取概率</small></div>
+                    <div class="recruit-purchase"><span class="recruit-balance"><span>可用次元币</span><strong>${formatNumber(this.collection.currency.duelCoins)}</strong><i aria-hidden="true">✦</i></span><div class="purchase-row"><button class="pack-buy" data-open-count="1" type="button"><span class="recruit-summon-index" aria-hidden="true">01</span><span>单次召唤</span><strong>300 <small>次元币</small></strong><i aria-hidden="true">↗</i></button><button class="pack-buy featured" data-open-count="10" type="button"><span class="recruit-summon-index" aria-hidden="true">10</span><span>十连召唤</span><strong>2700 <small>次元币</small></strong><i aria-hidden="true">↗</i></button></div><button class="recruit-rates" type="button">抽取概率与规则</button></div>
+                </footer>
+            </section>
+            <aside class="recruit-pools"><header><span class="eyebrow">CARD POOLS</span><h2>卡池种类</h2><p>选择本次招募的卡牌范围</p></header>
+                <button class="recruit-pool-item ${activePool ? "" : "active"}" data-pool="" type="button"><strong>世界回响</strong><small>${STANDARD_POOL.length} 张 · 常驻招募</small></button>
+                <button class="recruit-pool-item ${posterCards ? "active" : ""}" data-pool="poster" type="button"><strong>海报珍藏 · PR</strong><small>${PACK_POOL.filter(card => card.series === "ai_poster").length} 张 · 独立玩法，其他ID暂未开放</small></button>
+                ${(this.recruitPools || []).map(pool => `<div class="recruit-pool-row"><button class="recruit-pool-item ${activePool?.id === pool.id ? "active" : ""}" data-pool="${escapeHtml(pool.id)}" type="button"><strong>${escapeHtml(pool.name)}</strong><small>${pool.cardIds.length} 张卡牌</small></button><button class="recruit-pool-edit" data-edit-pool="${escapeHtml(pool.id)}" type="button" aria-label="编辑${escapeHtml(pool.name)}">编辑</button></div>`).join("")}
+                <div class="recruit-pool-preview" aria-hidden="true">${spotlights.slice(0, 3).map(card => cardArtHtml(card, "recruit-pool-mini")).join("")}</div><div class="recruit-pool-note"><span>当前卡池</span><strong>${escapeHtml(activePool?.name || "世界回响")}</strong><p>十连招募 · SR 及以上保障</p></div>
+                <button class="secondary-action recruit-create" type="button" ${userId ? "" : "disabled"}>＋ 创建种类包</button>
+                <small>${this.recruitPoolsLoading ? "正在加载卡池…" : "自建卡池保存到当前账号，各卡池独立保底。"}</small>
+            </aside></div>`;
+        this.screenRoot.querySelectorAll("[data-pool]").forEach(button => button.addEventListener("click", () => { this.activeRecruitPool = button.dataset.pool; this.renderShop(); }));
+        this.screenRoot.querySelectorAll("[data-poster-category]").forEach(button => button.addEventListener("click", () => { this.activeRecruitPool = "poster" + (button.dataset.posterCategory ? ":" + button.dataset.posterCategory : ""); this.renderShop(); }));
+        this.screenRoot.querySelector(".recruit-create").addEventListener("click", () => this.editRecruitPool());
+        this.screenRoot.querySelectorAll("[data-edit-pool]").forEach(button => button.addEventListener("click", () => this.editRecruitPool(this.recruitPools.find(pool => pool.id === button.dataset.editPool))));
+        const gallery = this.screenRoot.querySelector(".recruit-gallery");
+        const reducedMotion = this.collection.settings?.reduceAnimations || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        this.recruitCleanup = mountCircularCarousel(gallery, { selected, reducedMotion, onSelect: index => {
+            this.shopSpotlightId = spotlights[index].id;
+            this.screenRoot.querySelectorAll("[data-recruit-background]").forEach((item, position) => item.classList.toggle("is-selected", position === index));
+        } });
+        this.screenRoot.querySelectorAll("[data-recruit-card]").forEach(card => {
+            const showDetail = () => this.showCardDetail(spotlights[Number(card.dataset.recruitCard)]);
+            card.addEventListener("contextmenu", event => { event.preventDefault(); showDetail(); });
+            card.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDetail(); }
+            });
         });
+        this.screenRoot.querySelectorAll("[data-open-count]").forEach(button => button.addEventListener("click", () => this.confirmPackOpen(Number(button.dataset.openCount))));
+        this.screenRoot.querySelector(".recruit-rates").addEventListener("click", () => this.openModal(`<section class="modal-panel"><button class="modal-close" data-close-modal aria-label="关闭">×</button><h2>抽取概率与规则</h2><div class="probability-list">${Object.entries(displayRates).map(([rarity, rate]) => `<div><span>${rarity}</span><strong>${formatPercent(rate)}</strong></div>`).join("")}</div><p>以上为当前卡池基础概率；缺失稀有度的概率按比例分配到其他稀有度。连续 35 抽后 UR 概率逐步提升，含 UR 的卡池最晚第 50 抽获得 UR，无 UR 时暂停此保底；十连至少包含 1 张 SR、PR 或以上卡牌。展示角色不享有额外概率提升。</p></section>`));
+    }
+
+    editRecruitPool(pool) {
+        const chosen = new Set(pool?.cardIds || []);
+        this.openModal(`<section class="modal-panel recruit-editor"><button class="modal-close" data-close-modal aria-label="关闭">×</button><h2>${pool ? "编辑卡池" : "创建种类包"}</h2><label>卡池名称<input id="recruit-pool-name" maxlength="60" value="${escapeHtml(pool?.name || "")}" placeholder="例如：暗夜角色精选"></label><label>搜索卡牌<input id="recruit-pool-search" placeholder="卡名 / 稀有度 / 系列"></label><p>至少加入一张 SR、PR 或以上卡牌，以支持十连保底。无 UR 时暂停 UR 保底。</p><div class="recruit-editor-tools"><button class="secondary-action" id="recruit-select-visible" type="button">选中搜索结果</button><button class="secondary-action" id="recruit-clear" type="button">清空选择</button><span id="recruit-chosen-count"></span></div><div class="recruit-pool-cards"></div><p class="validation-line" id="recruit-pool-error" role="status"></p><div class="modal-actions"><button class="secondary-action" data-close-modal type="button">取消</button><button class="primary-action" id="recruit-pool-save" type="button">保存卡池</button></div></section>`);
+        const editor = this.modalRoot.querySelector(".recruit-editor");
+        let matches = PACK_POOL;
+        const render = () => {
+            const query = editor.querySelector("#recruit-pool-search").value.trim().toLowerCase();
+            matches = PACK_POOL.filter(card => `${card.name} ${card.rarity} ${card.series}`.toLowerCase().includes(query));
+            editor.querySelector(".recruit-pool-cards").innerHTML = matches.map(card => `<label class="recruit-pool-option"><input type="checkbox" value="${escapeHtml(card.id)}" ${chosen.has(card.id) ? "checked" : ""}><span>${escapeHtml(card.name)}<small>${escapeHtml(card.rarity)} · ${escapeHtml(card.series)}</small></span></label>`).join("") || '<p>没有匹配的卡牌</p>';
+            editor.querySelector("#recruit-chosen-count").textContent = `已选 ${chosen.size} 张`;
+        };
+        editor.querySelector("#recruit-pool-search").addEventListener("input", render);
+        editor.querySelector(".recruit-pool-cards").addEventListener("change", event => { if (event.target.checked) chosen.add(event.target.value); else chosen.delete(event.target.value); editor.querySelector("#recruit-chosen-count").textContent = `已选 ${chosen.size} 张`; });
+        editor.querySelector("#recruit-select-visible").addEventListener("click", () => { matches.forEach(card => chosen.add(card.id)); render(); });
+        editor.querySelector("#recruit-clear").addEventListener("click", () => { chosen.clear(); render(); });
+        editor.querySelector("#recruit-pool-save").addEventListener("click", async event => {
+            const name = editor.querySelector("#recruit-pool-name").value.trim();
+            const error = editor.querySelector("#recruit-pool-error");
+            if (!name || !PACK_POOL.some(card => chosen.has(card.id) && ["SR", "SSR", "UR", "PR"].includes(card.rarity))) { error.textContent = "请填写名称，并至少选择一张 SR、PR 或以上卡牌。"; return; }
+            const button = event.currentTarget; button.disabled = true;
+            const result = await saveRecruitPool(loadAuth()?.userId, { id: pool?.id, name, cardIds: [...chosen] });
+            if (!result.success) { error.textContent = result.reason; button.disabled = false; return; }
+            this.recruitPools = [...(this.recruitPools || []).filter(item => item.id !== result.pool.id), result.pool];
+            this.activeRecruitPool = result.pool.id;
+            if (editor.isConnected) this.closeModal();
+            if (this.route === "shop") this.renderShop();
+        });
+        render();
     }
 
     confirmPackOpen(count) {
@@ -525,7 +672,7 @@ export class CardGameApp {
             <section class="modal-panel purchase-confirm">
                 <button class="modal-close" data-close-modal aria-label="关闭">×</button>
                 <span class="eyebrow">PURCHASE CONFIRMATION</span>
-                <h2>${count === 10 ? "十连召唤 · 10张" : "单次召唤 · 1张"}</h2>
+                <h2>${count === 10 ? "十连召唤 · 10张" : "单次召唤 · 1张"}</h2><p>${escapeHtml(this.recruitPools?.find(pool => pool.id === this.activeRecruitPool)?.name || "世界回响")}</p>
                 <div class="purchase-math"><div><span>消耗</span><strong>${formatNumber(cost)}</strong></div><div><span>当前</span><strong>${formatNumber(balance)}</strong></div><div><span>抽取后</span><strong>${formatNumber(Math.max(0, balance - cost))}</strong></div></div>
                 ${balance < cost ? `<p class="validation-line">次元币不足，还差 ${formatNumber(cost - balance)}。</p>` : ""}
                 <div class="modal-actions"><button class="secondary-action" data-close-modal>取消</button><button class="primary-action" id="confirm-pack-open" ${balance < cost ? "disabled" : ""}>确认抽取</button></div>
@@ -551,10 +698,11 @@ export class CardGameApp {
     }
 
     async _openPacks(count) {
+        if (this.activeRecruitPool?.startsWith("poster") && !posterPoolCards(PACK_POOL, this.activeRecruitPool)) return this.toast("规则卡类别不存在", "error");
         const cost = count === 10 ? NIGHTCORD_PACK.tenCost.duelCoins : NIGHTCORD_PACK.cost.duelCoins;
         const auth = loadAuth();
         if (auth?.userId) {
-            const serverResult = await openPackServer(auth.userId, "nightcord", count);
+            const serverResult = await openPackServer(auth.userId, this.activeRecruitPool || "nightcord", count);
             if (!serverResult.success) {
                 this.toast(serverResult.reason || "卡包开启失败", "error");
                 return;
@@ -580,31 +728,34 @@ export class CardGameApp {
             this.toast("次元币不足", "error");
             return;
         }
-        const pity = getPityCount(this.collection, NIGHTCORD_PACK.id);
+        const chosenPool = posterPoolCards(PACK_POOL, this.activeRecruitPool) || STANDARD_POOL;
+        const pityKey = this.activeRecruitPool?.startsWith("poster") ? this.activeRecruitPool : NIGHTCORD_PACK.id;
+        const hasUr = chosenPool.some(card => card.rarity === "UR");
+        const pity = getPityCount(this.collection, pityKey);
         const opened = count === 10
-            ? openTenPacks(NIGHTCORD_PACK, PACK_POOL, undefined, pity)
-            : openPack(NIGHTCORD_PACK, PACK_POOL, undefined, pity);
+            ? openTenPacks(NIGHTCORD_PACK, chosenPool, undefined, pity)
+            : openPack(NIGHTCORD_PACK, chosenPool, undefined, pity);
         if (!opened.success) {
             this.collection.currency.duelCoins += cost;
             this.toast(opened.reason || "卡包开启失败", "error");
             return;
         }
         // 重复保护：整包没有新卡时替换一张未拥有的卡（详见 packs.applyDuplicateProtection）
-        const protection = applyDuplicateProtection(opened.cards, PACK_POOL, this.collection);
+        const protection = applyDuplicateProtection(opened.cards, chosenPool, this.collection);
         const finalCards = protection.cards;
 
         const reveals = finalCards.map(card => this.collectPulledCard(card));
         const gotUR = finalCards.some(card => card.rarity === "UR");
-        if (count === 10) {
+        if (hasUr && count === 10) {
             // openTenPacks 已经逐包维护了正确的保底计数（命中归零，之后每包 +1）。
             // 之前只要本批出现过 UR 就把计数强制写 0，会丢掉同一批里 UR 之后开掉
             // 的包数（最多 9 包保底进度）。
             this.collection.pityCounters[NIGHTCORD_PACK.id] = {
                 packsSinceUR: Number(opened.packsSinceUR) || 0,
             };
-        } else if (gotUR) {
+        } else if (hasUr && gotUR) {
             resetPity(this.collection, NIGHTCORD_PACK.id);
-        } else {
+        } else if (hasUr) {
             incrementPity(this.collection, NIGHTCORD_PACK.id);
         }
         this.collection.statistics.packsOpened += count;
@@ -617,7 +768,7 @@ export class CardGameApp {
     collectPulledCard(card) {
         const previousCount = getCardCount(this.collection, card.id);
         const addResult = addCard(this.collection, card.id, 1, ALL_CARDS);
-        const variants = getCardArts(card.id);
+        const variants = getCardArts(card.id).filter(art => !art.isDefault && !SHOP_ARTS.some(skin => skin.artId === art.artId));
         const art = variants.length ? variants[Math.floor(Math.random() * variants.length)] : null;
         const newArt = art ? addArt(this.collection, art.artId) : false;
         if (art && !this.collection.selectedArtByCard[card.id]) setSelectedArt(this.collection, card.id, art.artId);
@@ -632,71 +783,59 @@ export class CardGameApp {
     showPackAnimation(reveals, count) {
         const highest = [...reveals].sort((a, b) => rarityRank(b.card.rarity) - rarityRank(a.card.rarity))[0]?.card.rarity || "N";
         const previewCards = reveals.slice(0, 10);
-        // 整齐一排：最高稀有度的卡换到正中间，其余等高等距排开、无歪斜
-        // （原先的扇形排布高低角度不一，聚光时显得凌乱）
-        let heroIndex = previewCards.findIndex(item => item.card.rarity === highest);
         const ordered = [...previewCards];
-        if (heroIndex >= 0) {
-            const [hero] = ordered.splice(heroIndex, 1);
-            ordered.splice(Math.floor(ordered.length / 2), 0, hero);
-            heroIndex = ordered.indexOf(hero);
-        }
-        const slotCount = ordered.length;
-        const heroItem = heroIndex >= 0 ? ordered[heroIndex] : null;
-        const mobile = window.innerWidth < 760;
-        const columns = count === 10 ? 5 : 1;
-        const cardWidth = Math.min(mobile ? 66 : 146, (window.innerWidth - 56) / columns - 12);
-        const spacing = cardWidth + (mobile ? 10 : 22);
-        const previewPositions = ordered.map((_, index) => [
-            (index % columns - (Math.min(columns, slotCount) - 1) / 2) * spacing,
-            count === 10 ? (Math.floor(index / columns) - .5) * cardWidth * 1.55 : 0,
-        ]);
-        // Use an existing character as the opening host; never present it as an extra reward.
-        const hostCard = hydrateCardArt(ALL_CARDS.find(card => card.id === "water_009") || heroItem?.card);
+        const heroItem = ordered.find(item => item.card.rarity === highest);
+        const hero = heroItem?.card;
+        const element = ELEMENT_NAMES[hero?.attribute || hero?.element];
+        const traits = [element && element !== "无" ? element + "属性" : "",
+            RACE_NAMES[hero?.race] || TYPE_NAMES[hero?.type], hero?.level ? hero.level + " 星" : ""].filter(Boolean);
+        const skills = [...new Set((hero?.effects || []).map(effect => effect.skillName).filter(Boolean))].slice(0, 2);
+        if (!skills.length && hero?.description) skills.push(hero.description.split(/[。\n]/)[0]);
+        const stats = hero?.attack != null && hero?.defense != null ? `攻击 ${hero.attack}　防御 ${hero.defense}` : "";
+        const compact = window.innerHeight <= 510;
+        const mobile = window.innerWidth < 760 && !compact;
+        const columns = count === 10 ? (mobile ? 3 : 5) : 1;
+        const rows = Math.ceil(ordered.length / columns);
+        const header = compact ? 48 : mobile ? 94 : 112;
+        const footer = compact ? 56 : 80;
+        const gap = compact ? 20 : mobile ? 25 : 32;
+        const cardWidth = Math.min(count === 10 ? 180 : 295,
+            (window.innerWidth - 26) / columns - 14,
+            Math.max(18, (window.innerHeight - header - footer) / rows - gap) * 9 / 16);
         const art = (card, className) => cardArtHtml(card, className, true).replaceAll('loading="lazy"', 'loading="eager"');
-        const elementPaths = [
-            "M28 3C33 16 44 18 43 32A19 19 0 016 32C6 22 16 18 18 10C19 19 24 20 25 27C31 20 32 13 28 3Z",
-            "M25 3C19 14 7 26 7 35A18 18 0 0043 35C43 25 31 13 25 3Z",
-            "M4 38C6 13 23 5 47 6C43 30 27 46 8 40L34 18Z",
-            "M25 5L45 22L38 45H12L5 22Z",
-            "M25 1L31 18L49 25L31 31L25 49L18 31L1 25L18 18Z",
-            "M34 3A23 23 0 103 34A24 24 0 0047 23A20 20 0 0134 3Z",
-        ];
-        const elementField = elementPaths.map((path, index) =>
-            `<span class="melody-element element-${index}" style="--element-index:${index}" aria-hidden="true"><svg viewBox="0 0 50 50"><path d="${path}"/></svg></span>`).join("");
-        const petals = Array.from({ length: 22 }, (_, index) =>
-            `<i style="--x:${(index * 29 + 3) % 100}%;--y:${(index * 17) % 100}%;--tilt:${index * 37}deg"></i>`).join("");
         const flipRail = ordered.map((item, index) => {
-            const [x, y] = previewPositions[index];
-            return `<div class="pack-flip-card rarity-${escapeHtml(item.card.rarity)}" style="--result-width:${cardWidth}px" data-pack-x="${x}" data-pack-y="${y}">
-                <div class="pack-flip-inner">
-                    <div class="pack-flip-back">${sekaiCardBackHtml({ label: "SEKAI" })}</div>
-                    <div class="pack-flip-face">${art(item.card, "pack-preview-art")}<span class="pack-flip-rarity">${escapeHtml(item.card.rarity)}</span></div>
-                </div>
-            </div>`;
+            const row = Math.floor(index / columns);
+            const rowSize = Math.min(columns, ordered.length - row * columns);
+            const x = (index % columns - (rowSize - 1) / 2) * (cardWidth + 14);
+            const y = (row - (rows - 1) / 2) * (cardWidth * 16 / 9 + gap) - gap / 2;
+            return `<div class="pack-flip-card rarity-${escapeHtml(item.card.rarity)}" style="--result-width:${cardWidth}px" data-featured="${item === heroItem}" data-pack-x="${x}" data-pack-y="${y}">
+                <div class="pack-flip-inner"><div class="pack-flip-back">${sekaiCardBackHtml({ label: "SEKAI" })}</div>
+                <div class="pack-flip-face">${art(item.card, "pack-preview-art")}<span class="pack-flip-rarity">${escapeHtml(item.card.rarity)}</span></div></div>
+                <div class="echo-card-name">${escapeHtml(item.card.name)}</div></div>`;
         }).join("");
         this.openModal(`
-            <section class="recruitment-cinema" id="pack-opening-stage" role="dialog" aria-modal="true" aria-label="世界回响招募演出" data-rarity="${escapeHtml(highest)}">
-                <div class="melody-paper" aria-hidden="true"></div>
-                <div class="melody-petals" aria-hidden="true">${petals}</div>
-                <div class="melody-opening" aria-hidden="true">
-                    <div class="melody-host-shadow">${art(hostCard, "melody-host-art")}</div>
-                    <div class="melody-host">${art(hostCard, "melody-host-art")}</div>
-                    <div class="melody-title"><span>次元决斗 · 元素召唤</span><h2>世界回响</h2><p>让心意，奏成旋律。</p></div>
-                    <div class="melody-staff"><i></i><i></i><i></i><i></i><i></i><b>♪</b><b>♫</b><b>♩</b></div>
-                </div>
-                <div class="melody-gather" aria-hidden="true">${elementField}<div class="melody-orb"><span>♪</span></div></div>
-                <div class="melody-flight" aria-hidden="true"><div class="melody-cloud cloud-one"></div><div class="melody-cloud cloud-two"></div><div class="melody-trail"></div><div class="melody-flying-card">${sekaiCardBackHtml({ label: "SEKAI" })}</div></div>
-                <div class="melody-cutins" aria-hidden="true"><div>${art(hostCard, "melody-cutin-art")}</div><div>${art(hostCard, "melody-cutin-art")}</div></div>
+            <section class="recruitment-cinema echo-cinema" id="pack-opening-stage" role="dialog" aria-modal="true" aria-label="世界回响招募演出" data-rarity="${escapeHtml(highest)}">
+                <canvas class="echo-scene" aria-hidden="true"></canvas>
+                <header class="echo-cinema-header"><span>SEKAI / WORLD ECHO</span><span class="echo-phase" role="status">回响汇聚</span></header>
                 <div class="melody-reveal" aria-hidden="true">
                     <div class="melody-reveal-echo">${art(heroItem?.card, "melody-reveal-art")}</div>
+                    <div class="echo-hero-halo" aria-hidden="true"></div>
+                    <div class="echo-resonance" data-element="${escapeHtml(hero?.attribute || hero?.element || "none")}">
+                        ${Array.from({ length: 24 }, (_, i) => `<i style="--bearing:${i * 137.5}deg;--reach:${33 + i * 13 % 30}vmin;--delay:${i * 83}ms"></i>`).join("")}
+                    </div>
+                    <div class="echo-reveal-sweep" aria-hidden="true"></div>
                     <div class="melody-reveal-picture">${art(heroItem?.card, "melody-reveal-art")}</div>
-                    <div class="melody-reveal-ink"></div>
-                    <div class="melody-reveal-caption"><span>${escapeHtml(highest)}</span><h2>${escapeHtml(heroItem?.card?.name || "")}</h2><p>${escapeHtml(TYPE_NAMES[heroItem?.card?.type] || "角色")} · 世界回响</p></div>
+                    <div class="melody-reveal-caption">
+                        <span>${escapeHtml(highest)}</span>
+                        <h2>${escapeHtml(hero?.name || "")}</h2>
+                        <p>${escapeHtml(traits.join("　·　"))}</p>
+                        ${stats ? `<div class="echo-stats">${escapeHtml(stats)}</div>` : ""}
+                        ${skills.length ? `<div class="echo-skills">${skills.map(name => `<strong>${escapeHtml(name)}</strong>`).join("")}</div>` : ""}
+                    </div>
                 </div>
                 <div class="melody-white" aria-hidden="true"></div>
-                <div class="pack-flip-rail" aria-label="抽取预览">${flipRail}</div>
-                <div class="melody-result-title"><span>世界回响</span><h2>与你相遇</h2><p>获得 ${count} 张卡牌</p></div>
+                <div class="pack-flip-rail" style="top:${header}px;bottom:${footer}px" aria-label="已获得卡牌预览">${flipRail}</div>
+                <div class="melody-result-title"><h2>回响已至</h2><p>获得 ${count} 张卡牌　·　右键查看效果</p></div>
                 <div class="pack-stage-actions"><button class="primary-action" id="reveal-pack-results" hidden>查看结果</button><button class="secondary-action" id="skip-pack-animation">跳过演出</button></div>
             </section>`);
         const stage = this.modalRoot.querySelector("#pack-opening-stage");
@@ -706,11 +845,14 @@ export class CardGameApp {
         };
         this.packAnimation = playDimensionRecruitment(stage, {
             reducedMotion: this.collection.settings?.reduceAnimations,
-            heroCard: heroItem?.card || null,
+            heroCard: hero || null,
+            onFeature: () => playSound("spell"),
+            onReveal: () => playSound("reveal"),
             highestRarity: highest,
             onComplete: () => {
                 const revealButton = stage.querySelector("#reveal-pack-results");
                 revealButton.hidden = false;
+                this.bindPackCardDetails(stage.querySelectorAll(".pack-flip-card"), ordered.map(item => item.card));
                 revealButton.focus({ preventScroll: true });
             },
         });
@@ -718,66 +860,109 @@ export class CardGameApp {
         this.modalRoot.querySelector("#reveal-pack-results")?.addEventListener("click", () => this.showPackResults(reveals, count));
     }
 
+    bindPackCardDetails(elements, cards) {
+        elements.forEach((element, index) => {
+            element.tabIndex = 0;
+            element.setAttribute("role", "button");
+            element.setAttribute("aria-label", `${cards[index].name}，查看卡牌效果`);
+            element.title = "右键查看卡牌效果 · Enter 查看";
+            element.addEventListener("contextmenu", event => {
+                event.preventDefault();
+                this.showCardDetail(cards[index]);
+            });
+            element.addEventListener("keydown", event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                this.showCardDetail(cards[index]);
+            });
+        });
+    }
+
     showPackResults(reveals, count) {
+        this.packAnimation?.cancel?.();
+        this.packAnimation = null;
         const summary = reveals.reduce((acc, item) => {
             acc[item.card.rarity] = (acc[item.card.rarity] || 0) + 1;
             acc.newCards += item.newCard ? 1 : 0;
             acc.newArts += item.newArt ? 1 : 0;
             acc.shards += item.shards || 0;
             return acc;
-        }, { N: 0, R: 0, SR: 0, SSR: 0, UR: 0, newCards: 0, newArts: 0, shards: 0 });
+        }, { N: 0, R: 0, SR: 0, SSR: 0, UR: 0, PR: 0, newCards: 0, newArts: 0, shards: 0 });
         const sorted = [...reveals].sort((a, b) => rarityRank(b.card.rarity) - rarityRank(a.card.rarity));
         this.modalRoot.innerHTML = `
-            <section class="modal-panel pack-results-panel">
+            <section class="modal-panel pack-results-panel" data-count="${count}" role="dialog" aria-modal="true" aria-label="召唤结果">
                 <button class="modal-close" data-close-modal aria-label="关闭">×</button>
-                <div class="section-heading"><div><span class="eyebrow">SUMMON RESULTS</span><h2>${count === 10 ? "十连召唤结果" : "单次召唤结果"}</h2></div><div class="result-summary"><span>R ${summary.R}</span><span>SR ${summary.SR}</span><span>SSR ${summary.SSR}</span><span>UR ${summary.UR}</span></div></div>
+                <div class="section-heading"><div><span class="eyebrow">SUMMON RESULTS</span><h2>${count === 10 ? "十连召唤结果" : "单次召唤结果"}</h2></div><div class="result-summary"><span>R ${summary.R}</span><span>SR ${summary.SR}</span><span>SSR ${summary.SSR}</span><span>UR ${summary.UR}</span>${summary.PR ? `<span>PR ${summary.PR}</span>` : ""}</div></div>
                 <div class="pack-result-grid">${sorted.map(item => `
                     <article class="result-card rarity-${escapeHtml(item.card.rarity)}">
-                        ${cardArtHtml(item.card, "result-art")}
+                        ${cardArtHtml(item.card, "result-art", true)}
                         <div class="result-card-copy"><span>${escapeHtml(item.card.rarity)} · ${escapeHtml(TYPE_NAMES[item.card.type])}</span><strong>${escapeHtml(item.card.name)}</strong><small>${item.newCard ? "NEW CARD" : item.newArt ? "NEW ART" : item.shards ? `重复 · +${item.shards}碎片` : "已拥有"}</small></div>
                     </article>`).join("")}</div>
                 <div class="pack-result-footer"><div><strong>${summary.newCards}</strong><span>新卡</span></div><div><strong>${summary.newArts}</strong><span>新插画</span></div><div><strong>${summary.shards}</strong><span>碎片</span></div><button class="primary-action" data-close-modal>完成</button></div>
             </section>`;
+        this.bindPackCardDetails(this.modalRoot.querySelectorAll(".result-card"), sorted.map(item => item.card));
+        this.modalRoot.querySelector("[data-close-modal]")?.focus({ preventScroll: true });
         this.renderShop();
     }
 
     renderCollection() {
         // 同上：搜索防抖定时器与制作/分解请求的迟到回调都可能落在这里。
         if (this.route !== "collection") return;
-        const filtered = ALL_CARDS
+        const collectionCards = ALL_CARDS.filter(card => card.enabled !== false && !card.testOnly);
+        const filtered = collectionCards
             .filter(card => this.filterCollectionCard(card))
             .sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity) || a.name.localeCompare(b.name, "zh-CN"));
-        const selectedBase = filtered.find(card => card.id === this.selectedCollectionCardId) || filtered[0];
+        const pageSize = 72;
+        const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+        this.collectionPage = Math.min(pageCount, Math.max(1, this.collectionPage || 1));
+        const pageCards = filtered.slice((this.collectionPage - 1) * pageSize, this.collectionPage * pageSize);
+        const selectedBase = pageCards.find(card => card.id === this.selectedCollectionCardId) || pageCards[0];
         const selected = hydrateCardArt(selectedBase, this.collection.selectedArtByCard);
         const owned = getCardCount(this.collection, selected?.id);
         const arts = selected ? getCardArts(selected.id) : [];
 
         this.screenRoot.innerHTML = `
-            <section class="screen-heading"><div><span class="eyebrow">CARD LIBRARY</span><h1>角色图鉴</h1><p>已拥有 ${Object.keys(this.collection.cards).filter(cardId => (this.collection.cards[cardId] || 0) > 0 && getCardById(cardId)).length} / ${ALL_CARDS.length} 种卡牌。</p></div></section>
-            <section class="collection-layout">
+            <section class="screen-heading"><div><span class="eyebrow">CARD LIBRARY</span><h1>角色图鉴</h1><p>已拥有 ${collectionCards.filter(card => getCardCount(this.collection, card.id) > 0).length} / ${collectionCards.length} 种卡牌。</p></div></section>
+            <section class="collection-layout" data-card-size="${this.collectionCardSize || "large"}">
                 <div class="collection-browser">
                     <div class="filter-bar">
                         <label class="search-control"><span>搜索</span><input id="collection-search" value="${escapeHtml(this.collectionFilters.search)}" placeholder="卡名、技能、效果 · 空格组合搜索"></label>
                         ${selectHtml("collection-member", "成员", this.collectionFilters.member, [["all", "全部"], ["ena", "东云绘名"], ["kanade", "宵崎奏"], ["mafuyu", "朝比奈真冬"], ["mizuki", "晓山瑞希"], ["group", "四人共同"]])}
-                        ${selectHtml("collection-rarity", "稀有度", this.collectionFilters.rarity, [["all", "全部"], ["N", "N"], ["R", "R"], ["SR", "SR"], ["SSR", "SSR"], ["UR", "UR"]])}
-                        ${selectHtml("collection-type", "类型", this.collectionFilters.type, [["all", "全部"], ["monster", "角色"], ["spell", "魔法"], ["trap", "陷阱"]])}
+                        ${selectHtml("collection-rarity", "稀有度", this.collectionFilters.rarity, [["all", "全部"], ["N", "N"], ["R", "R"], ["SR", "SR"], ["SSR", "SSR"], ["UR", "UR"], ["PR", "PR 海报"]])}
+                        ${selectHtml("collection-type", "类型", this.collectionFilters.type, [["all", "全部"], ["monster", "角色"], ["spell", "魔法"], ["trap", "陷阱"], ["rule", "规则"]])}
                         ${selectHtml("collection-owned", "状态", this.collectionFilters.owned, [["all", "全部"], ["yes", "已拥有"], ["no", "未拥有"]])}
                     </div>
-                    <div class="collection-results"><span>找到 ${filtered.length} / ${ALL_CARDS.length} 种卡牌</span><button type="button" class="text-action" id="collection-reset">重置筛选</button></div>
-                    <div class="collection-grid">${filtered.map(card => catalogCardHtml(hydrateCardArt(card, this.collection.selectedArtByCard), getCardCount(this.collection, card.id))).join("") || "<p class='empty-copy'>没有符合条件的卡牌，试试减少关键词或重置筛选。</p>"}</div>
+                    <div class="collection-results"><span>找到 ${filtered.length} / ${collectionCards.length} 种卡牌</span><div class="collection-view-tools"><div class="collection-size-control" role="group" aria-label="卡牌显示尺寸"><button type="button" data-card-size-option="large" aria-pressed="${this.collectionCardSize !== "standard"}">大卡面</button><button type="button" data-card-size-option="standard" aria-pressed="${this.collectionCardSize === "standard"}">标准</button></div><button type="button" class="text-action" id="collection-reset">重置筛选</button></div></div>
+                    <div class="collection-grid">${pageCards.map(card => catalogCardHtml(hydrateCardArt(card, this.collection.selectedArtByCard), getCardCount(this.collection, card.id))).join("") || "<p class='empty-copy'>没有符合条件的卡牌，试试减少关键词或重置筛选。</p>"}</div>
+                    <div class="collection-results"><button type="button" class="text-action" data-collection-page="${this.collectionPage - 1}" ${this.collectionPage === 1 ? "disabled" : ""}>上一页</button><span>第 ${this.collectionPage} / ${pageCount} 页 · 共 ${filtered.length} 张</span><button type="button" class="text-action" data-collection-page="${this.collectionPage + 1}" ${this.collectionPage === pageCount ? "disabled" : ""}>下一页</button></div>
                 </div>
                 <aside class="collection-detail">
                     ${selected ? `
                         ${cardArtHtml(selected, "detail-art-wide", true)}
                         <div class="detail-copy"><span class="eyebrow">${escapeHtml(selected.rarity)} · ${escapeHtml(MEMBER_NAMES[selected.member] || TYPE_NAMES[selected.type])}</span><h2>${escapeHtml(selected.name)}</h2>${cardEffectFieldsHtml(selected)}
                         <div class="detail-stats"><div><span>拥有</span><strong>${owned}</strong></div>${selected.type === "monster" ? `<div><span>ATK</span><strong>${selected.attack}</strong></div><div><span>DEF</span><strong>${selected.defense}</strong></div>` : `<div><span>类型</span><strong>${escapeHtml(TYPE_NAMES[selected.type])}</strong></div>`}</div>
-                        <div class="detail-actions"><button class="secondary-action" id="craft-card" ${canCraft(this.collection, selected.id, ALL_CARDS).canCraft ? "" : "disabled"}>制作1张 · ${canCraft(this.collection, selected.id, ALL_CARDS).cost || "—"}碎片</button><button class="secondary-action" id="dismantle-card" ${owned > 0 ? "" : "disabled"}>分解1张 · +${({ N: 5, R: 15, SR: 50, SSR: 100, UR: 200 })[selected.rarity] || 5}碎片</button></div>
+                        <div class="detail-actions"><button class="secondary-action" id="craft-card" ${canCraft(this.collection, selected.id, ALL_CARDS).canCraft ? "" : "disabled"}>制作1张 · ${canCraft(this.collection, selected.id, ALL_CARDS).cost || "—"}碎片</button><button class="secondary-action" id="dismantle-card" ${owned > 0 ? "" : "disabled"}>分解1张 · +${({ N: 5, R: 15, SR: 50, SSR: 100, PR: 120, UR: 200 })[selected.rarity] || 5}碎片</button></div>
                         <p class="empty-copy">当前 ${selected.rarity} 碎片：${this.collection.currency.shards?.[selected.rarity] || 0} · 同名卡最多拥有3张</p>
-                        <div class="art-selector"><div class="section-heading"><h3>已解锁插画</h3><span>${arts.filter(art => this.collection.artCollection[art.artId]).length}/${arts.length}</span></div><div class="art-strip">${arts.map(art => `<button class="art-choice ${this.collection.selectedArtByCard[selected.id] === art.artId ? "selected" : ""} ${this.collection.artCollection[art.artId] ? "" : "locked"}" data-art-id="${escapeHtml(art.artId)}" ${this.collection.artCollection[art.artId] ? "" : "disabled"}><img src="${escapeHtml(art.thumbnail || art.image)}" alt="${escapeHtml(selected.name)}插画" loading="lazy"></button>`).join("") || "<p class='empty-copy'>暂无插画。</p>"}</div></div></div>` : ""}
+                        <div class="art-selector"><div class="section-heading"><h3>已解锁插画</h3><span>${arts.filter(art => art.isDefault || this.collection.artCollection[art.artId]).length}/${arts.length}</span></div><div class="art-strip">${arts.map(art => `<button class="art-choice ${(art.isDefault && (!this.collection.selectedArtByCard[selected.id] || this.collection.selectedArtByCard[selected.id].endsWith("__default"))) || this.collection.selectedArtByCard[selected.id] === art.artId ? "selected" : ""} ${art.isDefault || this.collection.artCollection[art.artId] ? "" : "locked"}" data-art-id="${escapeHtml(art.artId)}" ${art.isDefault || this.collection.artCollection[art.artId] ? "" : "disabled"}><img src="${escapeHtml(art.thumbnail || art.image)}" alt="${escapeHtml(selected.name)}插画" loading="lazy"></button>`).join("") || "<p class='empty-copy'>暂无插画。</p>"}</div></div></div>` : ""}
                 </aside>
             </section>`;
 
         this.bindCollectionControls();
+        this.screenRoot.querySelectorAll("[data-collection-page]").forEach(button => button.addEventListener("click", () => {
+            this.collectionPage = Number(button.dataset.collectionPage);
+            this.renderCollection();
+            this.screenRoot.querySelector(".collection-results")?.scrollIntoView({ block: "start" });
+        }));
+        this.screenRoot.querySelectorAll("[data-card-size-option]").forEach(button => button.addEventListener("click", () => {
+            this.collectionCardSize = button.dataset.cardSizeOption;
+            this.screenRoot.querySelector(".collection-layout").dataset.cardSize = this.collectionCardSize;
+            this.screenRoot.querySelectorAll("[data-card-size-option]").forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+        }));
+        this.screenRoot.querySelectorAll(".collection-grid .catalog-card").forEach(card => {
+            const current = card.dataset.cardId === selected?.id;
+            card.classList.toggle("is-current", current);
+            if (current) card.setAttribute("aria-current", "true");
+        });
         if (selected) {
             const preview = document.createElement("button");
             preview.type = "button";
@@ -795,9 +980,7 @@ export class CardGameApp {
             card.addEventListener("contextmenu", e => { e.preventDefault(); this.showCardDetail(getCardById(card.dataset.cardId)); });
         });
         this.screenRoot.querySelectorAll("[data-art-id]").forEach(button => button.addEventListener("click", () => {
-            setSelectedArt(this.collection, selected.id, button.dataset.artId);
-            saveData(this.collection);
-            this.renderCollection();
+            this.selectShopArt(selected.id, button.dataset.artId.endsWith("__default") ? "" : button.dataset.artId);
         }));
         this.screenRoot.querySelector("#craft-card")?.addEventListener("click", async () => {
             const auth = loadAuth();
@@ -894,6 +1077,7 @@ export class CardGameApp {
         this.screenRoot.querySelector("#collection-reset")?.addEventListener("click", () => {
             clearTimeout(this.searchTimer);
             this.collectionFilters = { search: "", member: "all", rarity: "all", type: "all", owned: "all" };
+            this.collectionPage = 1;
             this.renderCollection();
         });
         const mapping = {
@@ -907,6 +1091,7 @@ export class CardGameApp {
             const element = this.screenRoot.querySelector(`#${id}`);
             element?.addEventListener(id === "collection-search" ? "input" : "change", () => {
                 this.collectionFilters[key] = element.value;
+                this.collectionPage = 1;
                 if (id === "collection-search") clearTimeout(this.searchTimer);
                 this.searchTimer = setTimeout(() => {
                     this.renderCollection();
@@ -957,6 +1142,7 @@ export class CardGameApp {
         const monsterCount = allDeckCards.filter(i => i.card.type === "monster").reduce((s, i) => s + i.count, 0);
         const spellCount = allDeckCards.filter(i => i.card.type === "spell").reduce((s, i) => s + i.count, 0);
         const trapCount = allDeckCards.filter(i => i.card.type === "trap").reduce((s, i) => s + i.count, 0);
+        const ruleCount = allDeckCards.filter(i => i.card.type === "rule").reduce((s, i) => s + i.count, 0);
         const totalCards = this.deckDraft?.main.length || 0;
         const opening = analyzeOpening(allDeckCards.flatMap(({ card, count }) => Array(count).fill(card)));
 
@@ -966,6 +1152,7 @@ export class CardGameApp {
             { key: "monster", label: "角色" },
             { key: "spell", label: "魔法" },
             { key: "trap", label: "陷阱" },
+            { key: "rule", label: "规则" },
         ];
         const attrFilters = [
             { key: "all", label: "全属性" },
@@ -980,6 +1167,7 @@ export class CardGameApp {
             { key: "all", label: "全稀有" },
             { key: "UR", label: "UR", color: "#ff8c00" },
             { key: "SSR", label: "SSR", color: "#cc44ff" },
+            { key: "PR", label: "PR", color: "#c7a86c" },
             { key: "SR", label: "SR", color: "#4488ff" },
             { key: "R", label: "R", color: "#44bb44" },
             { key: "N", label: "N", color: "#888" },
@@ -999,6 +1187,7 @@ export class CardGameApp {
             { key: "monster", label: `角色 (${monsterCount})` },
             { key: "spell", label: `魔法 (${spellCount})` },
             { key: "trap", label: `陷阱 (${trapCount})` },
+            { key: "rule", label: `规则 (${ruleCount})` },
         ];
 
         const makeFilterButtons = (items, activeKey, dataAttr) =>
@@ -1015,8 +1204,8 @@ export class CardGameApp {
                     <label class="search-control deck-search-control"><span>关键词</span><input id="deck-card-search" value="${escapeHtml(sf.search || "")}" placeholder="搜索卡名、效果、属性或类型" autocomplete="off"></label>
                     <div class="deck-filter-row">${makeFilterButtons(ownershipFilters, sf.owned, "source-owned")}</div>
                     <div class="deck-filter-row">${makeFilterButtons(typeFilters, sf.type, "source-type")}</div>
-                    <div class="deck-filter-row deck-level-filter">${makeFilterButtons(levelFilters, sf.level, "source-level")}</div>
-                    <div class="deck-filter-row">${makeFilterButtons(attrFilters, sf.attribute, "source-attr")}</div>
+                    ${sf.type === "rule" ? "" : `<div class="deck-filter-row deck-level-filter">${makeFilterButtons(levelFilters, sf.level, "source-level")}</div>`}
+                    ${sf.type === "rule" ? "" : `<div class="deck-filter-row">${makeFilterButtons(attrFilters, sf.attribute, "source-attr")}</div>`}
                     <div class="deck-filter-row">${makeFilterButtons(rarityFilters, sf.rarity, "source-rarity")}</div>
                     <div class="deck-source-grid">${available.map(card => catalogCardHtml(hydrateCardArt(card, this.collection.selectedArtByCard), getCardCount(this.collection, card.id), { compact: true })).join("") || "<p class='empty-copy'>没有匹配的卡牌。</p>"}</div>
                 </div>
@@ -1068,7 +1257,7 @@ export class CardGameApp {
             this.renderDeckEditor(false);
         });
         // 绑定左侧筛选
-        this.screenRoot.querySelectorAll("[data-source-type]").forEach(btn => btn.addEventListener("click", () => { this.deckSourceFilter.type = btn.dataset.sourceType; this._resetDeckScroll(); this.renderDeckEditor(false); }));
+        this.screenRoot.querySelectorAll("[data-source-type]").forEach(btn => btn.addEventListener("click", () => { this.deckSourceFilter.type = btn.dataset.sourceType; if (btn.dataset.sourceType === "rule") { this.deckSourceFilter.attribute = "all"; this.deckSourceFilter.level = "all"; this.deckSourceFilter.rarity = "all"; } this._resetDeckScroll(); this.renderDeckEditor(false); }));
         this.screenRoot.querySelectorAll("[data-source-level]").forEach(btn => btn.addEventListener("click", () => { this.deckSourceFilter.level = btn.dataset.sourceLevel; this._resetDeckScroll(); this.renderDeckEditor(false); }));
         this.screenRoot.querySelectorAll("[data-source-attr]").forEach(btn => btn.addEventListener("click", () => { this.deckSourceFilter.attribute = btn.dataset.sourceAttr; this._resetDeckScroll(); this.renderDeckEditor(false); }));
         this.screenRoot.querySelectorAll("[data-source-rarity]").forEach(btn => btn.addEventListener("click", () => { this.deckSourceFilter.rarity = btn.dataset.sourceRarity; this._resetDeckScroll(); this.renderDeckEditor(false); }));
@@ -1296,7 +1485,7 @@ export class CardGameApp {
         </section>`);
         const playerSelect = this.modalRoot.querySelector("#strategy-player");
         const opponentSelect = this.modalRoot.querySelector("#strategy-opponent");
-        opponentSelect.value = "charge";
+        opponentSelect.value = "portrait_starter";
         const renderGuide = () => {
             const deck = getStrategyDeck(playerSelect.value), opponent = getStrategyDeck(opponentSelect.value);
             this.modalRoot.querySelector("#strategy-guide").innerHTML = `<h3>${escapeHtml(deck.name)}</h3><p>${escapeHtml(deck.plan)}</p><p><strong>起手思路：</strong>${escapeHtml(deck.opening)}</p><p><strong>自身弱点：</strong>${escapeHtml(deck.counter)}</p>
@@ -1307,7 +1496,7 @@ export class CardGameApp {
         playerSelect.addEventListener("change", renderGuide); opponentSelect.addEventListener("change", renderGuide); renderGuide();
         this.modalRoot.querySelector("#start-strategy-practice").addEventListener("click", () => {
             const deck = getStrategyDeck(playerSelect.value), opponentDeck = getStrategyDeck(opponentSelect.value);
-            if (!validateDeck(deck, ALL_CARDS).valid || !validateDeck(opponentDeck, ALL_CARDS).valid) return this.toast("试炼卡组校验失败", "error");
+            if (!validateDeck(deck, ALL_CARDS.map(card => card.testOnly ? { ...card, enabled: true } : card)).valid || !validateDeck(opponentDeck, ALL_CARDS.map(card => card.testOnly ? { ...card, enabled: true } : card)).valid) return this.toast("试炼卡组校验失败", "error");
             this.closeModal(); this.hideShell(); this.onStartDuel({ mode: "practice", deck, opponentDeck });
         });
     }

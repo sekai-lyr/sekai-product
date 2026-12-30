@@ -1,0 +1,73 @@
+server:
+  port: ${SERVER_PORT:8098}
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: sekai-watch-monitor
+  datasource:
+    url: ${MYSQL_JDBC_URL:jdbc:mysql://127.0.0.1:3306/sekai_friend?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8}
+    username: ${MYSQL_USERNAME:sekai}
+    password: ${MYSQL_PASSWORD:20070831miku}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 16
+      minimum-idle: 4
+      connection-timeout: 5000
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: Asia/Shanghai
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+    serialization:
+      write-dates-as-timestamps: false
+
+monitor:
+  scheduler:
+    enabled: ${MONITOR_SCHEDULER_ENABLED:true}
+    tick-ms: ${MONITOR_TICK_MS:5000}
+  telemetry:
+    offline-timeout-ms: ${MONITOR_TELEMETRY_OFFLINE_MS:5000}
+    history-limit: 120
+    retention-hours: 24
+  cache:
+    prefix: "sekai:monitor:"
+    summary-ttl-seconds: 15
+    targets-ttl-seconds: 20
+    issues-ttl-seconds: 30
+    issue-detail-ttl-seconds: 60
+    recent-events-limit: 60
+  seed:
+    enabled: ${MONITOR_SEED_ENABLED:true}
+
+logging:
+  level:
+    com.sekai.monitor: INFO
+    org.hibernate.SQL: WARN

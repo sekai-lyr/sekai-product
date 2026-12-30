@@ -156,3 +156,14 @@ export function getUserDuelStats(userId) {
 export function healthCheck() {
     return request("/api/health");
 }
+
+export function getRecruitPools(userId) {
+    return request(`/api/users/${userId}/recruit-pools`, { cache: "no-store" });
+}
+export function saveRecruitPool(userId, pool) {
+    return request(`/api/users/${userId}/recruit-pools`, { method: "POST", body: JSON.stringify(pool) });
+}
+
+export function getArtShop(userId) { return request(`/api/users/${userId}/art-shop`, { cache: "no-store" }); }
+export function purchaseCardArt(userId, artId) { return request(`/api/users/${userId}/art-shop/purchase`, { method: "POST", body: JSON.stringify({ artId }) }); }
+export function selectCardArtServer(userId, cardId, artId) { return request(`/api/users/${userId}/art-shop/select`, { method: "POST", body: JSON.stringify({ cardId, artId }) }); }

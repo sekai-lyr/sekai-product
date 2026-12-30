@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html data-show="traps" lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -19,6 +19,8 @@
     .controls{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px 20px}.controls button{border:1px solid #42658c;background:#172944;color:white;border-radius:9px;padding:10px 16px;cursor:pointer}.controls .play{background:#19778b;border-color:#67e8f9}.frame{min-width:72px;text-align:center;color:var(--cyan);font-family:ui-monospace,monospace}
     @media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:6px}.name{font-size:14px}.sub{font-size:9px}.stage{grid-template-columns:1fr;padding:10px}.sheet{display:none}.player-wrap{min-height:auto}.controls{padding-top:10px}}
   </style>
+<script defer src="/js/astral-orbit.js?v=3"></script>
+<link rel="stylesheet" href="/css/showcase.css?v=1">
 </head>
 <body>
   <header><h1>陷阱卡独立逐帧图集 <span class="count" id="count">加载中…</span></h1><p>每张卡牌对应一份独立 1536×1536、4×4、16 帧图集。点击卡牌检查原图并播放动画。</p></header>

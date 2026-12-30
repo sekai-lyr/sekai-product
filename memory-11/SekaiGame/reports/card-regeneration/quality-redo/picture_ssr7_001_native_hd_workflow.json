@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "An exquisite painterly anime illustration of two ivory-haired twin actresses after their final performance, one seated sideways on a weathered marble balustrade, the other kneeling beside her tying a loose satin shoe ribbon. Both adult women have amber eyes, one with flowing long hair and a pearl-ivory embroidered jacket, the other with braided hair and a flowing midnight-black silk dress. A deserted white rose garden theatre at blue hour. Richly carved marble arcade rises above them, torn burgundy velvet curtain, intricate wrought iron and tangled blooming vines, one discarded theatrical mask. Strong asymmetrical diagonal portrait composition, natural candid gestures, eye-level three-quarter view. The faces are the crispest focal plane. Elaborate gold brocade, translucent layered lace, individual luminous hair strands, softly painted skin tones, wet weathered stone, dappled shadows through foliage. A shaft of warm golden stage light cuts through cool violet-blue twilight, brilliant rim light, deep luminous shadow, complex reflected light, dramatic chiaroscuro, restrained jewel-tone accents, intricate illustration with bold expressive brush marks, delicate linework, editorial fantasy art, painterly cel shading with nuanced gradients, strong environmental depth, foreground blurred white roses, far archways dissolve into mist, cinematic atmosphere. Full bleed vertical 2:3 illustration, no text or typography, no frame, no logo."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612020101,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_001_native_hd"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.65
+    }
+  }
+}

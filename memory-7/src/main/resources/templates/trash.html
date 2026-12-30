@@ -17,7 +17,7 @@
                 <span class="account-avatar" aria-hidden="true">S</span>
                 <span th:text="${loginUser.nickName != null ? loginUser.nickName : loginUser.userName}">sekai</span>
             </div>
-            <a class="logout-link" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
+            <a class="logout-link" th:href="@{/logout(_csrf=${_csrf})}" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
         </div>
     </aside>
 
@@ -27,7 +27,7 @@
 <section class="wallpaper-grid"><article class="wallpaper-card" th:each="wallpaper : ${wallpapers}">
 <figure class="wallpaper-preview"><img th:src="@{/media/{id}/thumbnail(id=${wallpaper.id})}" th:alt="${wallpaper.title}" loading="lazy"><button class="image-open" type="button" th:attr="data-lightbox-src=@{/media/{id}(id=${wallpaper.id})},data-lightbox-alt=${wallpaper.title}">预览</button></figure>
 <div class="card-body"><h2 th:text="${wallpaper.title}"></h2><p th:text="${'移入时间：' + #temporals.format(wallpaper.deletedAt, 'yyyy-MM-dd HH:mm')}"></p><div class="actions">
-<form method="post" th:action="@{/wallpaper/{id}/restore(id=${wallpaper.id})}"><button type="submit">恢复到图库</button></form>
-<form method="post" th:action="@{/wallpaper/{id}/purge(id=${wallpaper.id})}"><button type="submit" class="danger-button" data-confirm="彻底删除后无法恢复，确认删除图片及文件？">彻底删除</button></form>
+<form method="post" th:action="@{/wallpaper/{id}/restore(id=${wallpaper.id})}"><input type="hidden" name="_csrf" th:value="${_csrf}"><button type="submit">恢复到图库</button></form>
+<form method="post" th:action="@{/wallpaper/{id}/purge(id=${wallpaper.id})}"><input type="hidden" name="_csrf" th:value="${_csrf}"><button type="submit" class="danger-button" data-confirm="彻底删除后无法恢复，确认删除图片及文件？">彻底删除</button></form>
 </div></div></article></section><section class="empty-state" th:if="${#lists.isEmpty(wallpapers)}"><h2>回收站是空的</h2><p>移除的图片会先放在这里，方便找回。</p><a href="/home">浏览图库</a></section></main></div>
 <script src="/js/ui.js"></script><script src="/js/gallery.js" defer></script></body></html>

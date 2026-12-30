@@ -13,4 +13,7 @@ public interface SekaiLearnUserProgressMapper {
     int update(SekaiLearnUserProgressDO progress);
     int countCompletedByUserId(@Param("userId") Long userId);
     int countCompletedByUserIdAndCourseIds(@Param("userId") Long userId, @Param("courseIds") List<Long> courseIds);
+    List<SekaiLearnUserProgressDO> findByUserIdAndCourseId(@Param("userId") Long userId, @Param("courseId") Long courseId);
+    int countCompletedByUserIdAndCourseId(@Param("userId") Long userId, @Param("courseId") Long courseId);
+    int countCompletedToday(@Param("userId") Long userId);
 }

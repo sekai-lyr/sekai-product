@@ -4,14 +4,23 @@ import com.sekai.sekai_form.dataobject.Live2DChatConfigDO;
 import com.sekai.sekai_form.dataobject.SekaiFormFoodDO;
 import com.sekai.sekai_form.mapper.Live2DChatConfigMapper;
 import com.sekai.sekai_form.mapper.SekaiFormFoodMapper;
+import com.sekai.sekai_form.security.SecretCipher;
+import com.sekai.sekai_form.service.Live2DCharacterBindingService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
     private final SekaiFormFoodMapper foodMapper;
     private final Live2DChatConfigMapper chatConfigMapper;
+    private final SecretCipher secretCipher;
+    private final Live2DCharacterBindingService characterBindingService;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${AI_API_URL:}")
     private String aiApiUrlProperty;
@@ -48,10 +57,16 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${spring.ai.openai.chat.options.model:}")
     private String springAiModelProperty;
 
-    public DataInitializer(SekaiFormFoodMapper foodMapper, Live2DChatConfigMapper chatConfigMapper) {
+    public DataInitializer(SekaiFormFoodMapper foodMapper, Live2DChatConfigMapper chatConfigMapper,
+                           SecretCipher secretCipher, Live2DCharacterBindingService characterBindingService,
+                           JdbcTemplate jdbcTemplate) {
         this.foodMapper = foodMapper;
         this.chatConfigMapper = chatConfigMapper;
+        this.secretCipher = secretCipher;
+        this.characterBindingService = characterBindingService;
+        this.jdbcTemplate = jdbcTemplate;
     }
+
     @Override
     public void run(String... args) {
         if (foodMapper.listAll().isEmpty()) {
@@ -59,7 +74,12 @@ public class DataInitializer implements CommandLineRunner {
             SekaiFormFoodDO f2 = new SekaiFormFoodDO(); f2.setName("蛋糕"); f2.setSatietyValue(20); f2.setMoodValue(15); f2.setAffectionValue(10); foodMapper.insert(f2);
             SekaiFormFoodDO f3 = new SekaiFormFoodDO(); f3.setName("糖果"); f3.setSatietyValue(8); f3.setMoodValue(10); foodMapper.insert(f3);
         }
-        // Initialize the default OpenAI-compatible chat config for modelId=1
+        initializeChatConfig();
+        encryptExistingKeys();
+        characterBindingService.ensureAll();
+    }
+
+    private void initializeChatConfig() {
         Live2DChatConfigDO existing = chatConfigMapper.getByModelId(1L);
         String explicitUrl = firstNonBlank(env("AI_API_URL"), aiApiUrlProperty,
                 env("ANIME_LLM_BASE_URL"), animeLlmBaseUrlProperty,
@@ -82,33 +102,34 @@ public class DataInitializer implements CommandLineRunner {
                 : explicitUrl;
         String resolvedKey = useDashScope ? dashScopeKey : aiKey;
         String resolvedModel = firstNonBlank(model, useDashScope ? "qwen-plus" : "deepseek-chat");
+        String existingKey = existing == null ? "" : secretCipher.decrypt(existing.getApiKey());
         if (existing == null) {
             Live2DChatConfigDO config = new Live2DChatConfigDO();
             config.setModelId(1L);
             config.setApiUrl(resolvedUrl);
-            config.setApiKey(resolvedKey);
+            config.setApiKey(secretCipher.encrypt(resolvedKey));
             config.setModelName(resolvedModel);
             config.setMaxTokens(1024);
             config.setTemperature(0.85);
             config.setEnabled(true);
             chatConfigMapper.insert(config);
-        } else if (!aiKey.isBlank() && isAutoSeededDashScope(existing, dashScopeKey)) {
+        } else if (!aiKey.isBlank() && isAutoSeededDashScope(existing, existingKey, dashScopeKey)) {
             // Switch the auto-seeded DashScope record when an explicit DeepSeek key
             // is supplied. User-saved records are never overwritten by this path.
             existing.setApiUrl(resolvedUrl);
-            existing.setApiKey(resolvedKey);
+            existing.setApiKey(secretCipher.encrypt(resolvedKey));
             existing.setModelName(resolvedModel);
             chatConfigMapper.update(existing);
-        } else if (!aiKey.isBlank() && isAutoSeededDeepSeek(existing, aiKey)) {
+        } else if (!aiKey.isBlank() && isAutoSeededDeepSeek(existing, existingKey, aiKey)) {
             existing.setApiUrl(resolvedUrl);
-            existing.setApiKey(resolvedKey);
+            existing.setApiKey(secretCipher.encrypt(resolvedKey));
             existing.setModelName(resolvedModel);
             chatConfigMapper.update(existing);
-        } else if (isLegacyDashScopeSeed(existing, dashScopeKey)) {
+        } else if (isLegacyDashScopeSeed(existing, existingKey, dashScopeKey)) {
             // Previous versions paired DASHSCOPE_API_KEY with the DeepSeek endpoint.
             // Migrate only that exact auto-seeded shape; never overwrite a user-saved key.
             existing.setApiUrl("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions");
-            existing.setApiKey(dashScopeKey);
+            existing.setApiKey(secretCipher.encrypt(dashScopeKey));
             existing.setModelName(firstNonBlank(model, "qwen-plus"));
             chatConfigMapper.update(existing);
         } else {
@@ -117,8 +138,8 @@ public class DataInitializer implements CommandLineRunner {
                 existing.setApiUrl(explicitUrl);
                 changed = true;
             }
-            if (blank(existing.getApiKey()) && !resolvedKey.isBlank()) {
-                existing.setApiKey(resolvedKey);
+            if (blank(existingKey) && !resolvedKey.isBlank()) {
+                existing.setApiKey(secretCipher.encrypt(resolvedKey));
                 changed = true;
             }
             if (blank(existing.getModelName()) && !model.isBlank()) {
@@ -126,6 +147,20 @@ public class DataInitializer implements CommandLineRunner {
                 changed = true;
             }
             if (changed) chatConfigMapper.update(existing);
+        }
+    }
+
+    /** Encrypts any provider key that older versions stored as plain text. */
+    private void encryptExistingKeys() {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList("SELECT id, api_key FROM live2d_chat_config");
+        for (Map<String, Object> row : rows) {
+            Object rawValue = row.get("API_KEY");
+            if (rawValue == null) rawValue = row.get("api_key");
+            String raw = rawValue == null ? "" : rawValue.toString();
+            if (raw.isBlank() || secretCipher.isEncrypted(raw)) continue;
+            Object id = row.get("ID");
+            if (id == null) id = row.get("id");
+            jdbcTemplate.update("UPDATE live2d_chat_config SET api_key = ? WHERE id = ?", secretCipher.encrypt(raw), id);
         }
     }
 
@@ -139,23 +174,23 @@ public class DataInitializer implements CommandLineRunner {
         return "";
     }
 
-    private static boolean isLegacyDashScopeSeed(Live2DChatConfigDO config, String dashScopeKey) {
+    private static boolean isLegacyDashScopeSeed(Live2DChatConfigDO config, String existingKey, String dashScopeKey) {
         return config != null && !dashScopeKey.isBlank()
-                && dashScopeKey.equals(config.getApiKey())
+                && dashScopeKey.equals(existingKey)
                 && config.getApiUrl() != null
                 && config.getApiUrl().contains("api.deepseek.com");
     }
 
-    private static boolean isAutoSeededDashScope(Live2DChatConfigDO config, String dashScopeKey) {
+    private static boolean isAutoSeededDashScope(Live2DChatConfigDO config, String existingKey, String dashScopeKey) {
         return config != null && !dashScopeKey.isBlank()
-                && dashScopeKey.equals(config.getApiKey())
+                && dashScopeKey.equals(existingKey)
                 && config.getApiUrl() != null
                 && config.getApiUrl().contains("dashscope.aliyuncs.com");
     }
 
-    private static boolean isAutoSeededDeepSeek(Live2DChatConfigDO config, String deepSeekKey) {
+    private static boolean isAutoSeededDeepSeek(Live2DChatConfigDO config, String existingKey, String deepSeekKey) {
         return config != null && !deepSeekKey.isBlank()
-                && deepSeekKey.equals(config.getApiKey())
+                && deepSeekKey.equals(existingKey)
                 && config.getApiUrl() != null
                 && config.getApiUrl().contains("api.deepseek.com");
     }

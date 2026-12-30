@@ -4,8 +4,8 @@ import { ALL_CARDS } from "../../main/resources/static/js/catalog.js";
 import { ANIME_DESIGN_DIRECTIONS, rarityPowerBudget } from "../../main/resources/static/js/anime-direction-profiles.js";
 
 test("308张自制卡覆盖全部92个动漫设计方向，60张游戏王基础卡不参与", () => {
-    const custom = ALL_CARDS.filter(card => card.series !== "starter_ygo");
-    const starter = ALL_CARDS.filter(card => card.series === "starter_ygo");
+    const custom = ALL_CARDS.filter(card => card.type !== "rule" && card.series !== "starter_ygo");
+    const starter = ALL_CARDS.filter(card => card.type !== "rule" && card.series === "starter_ygo");
     assert.equal(custom.length, 308);
     assert.equal(starter.length, 60);
     const covered = new Set(custom.map(card => card.designNotes?.direction));

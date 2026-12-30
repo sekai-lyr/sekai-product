@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>二次元数据锡通 - 登录</title>
-    <link rel="stylesheet" th:href="@{/css/login.css}" href="/css/login.css">
-    <meta name="theme-color" content="#0b0c0e">
-</head>
+<head th:replace="~{fragments/common :: authHead('二次元数据锡通 - 登录')}"></head>
 <body>
 <!-- THESIS: 登录页先让用户记住资料中心的身份，再用一个直接的表单进入真实数据。 OWN-WORLD: 深色档案室、幽灵段码、暖橙红强调色和生成的资料氛围素材。 STORY: 认识 Sekai Data Object，输入账号，进入番剧、人物和台词关系。 FIRST VIEWPORT: 左侧是资料氛围图和产品范围，右侧是高对比登录表单。 FORM: 候选 5，七段数码显示器家族，seed 35146822。 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
 <main class="login-page">

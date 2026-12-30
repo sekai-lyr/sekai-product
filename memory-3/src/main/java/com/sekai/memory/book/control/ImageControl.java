@@ -1,6 +1,7 @@
 package com.sekai.memory.book.control;
 
 import com.sekai.memory.book.model.Result;
+import com.sekai.memory.book.util.RemoteUrlGuard;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,15 +29,21 @@ import java.util.UUID;
 public class ImageControl {
 
     private static final int MAX_PROXY_IMAGE_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_CACHE_IMAGE_BYTES = 8 * 1024 * 1024;
 
     @GetMapping("/image/proxy")
     public ResponseEntity<byte[]> proxy(@RequestParam("url") String url) {
-        URI uri = parseRemoteImageUri(url);
-        if (uri == null) {
+        URI uri;
+        try {
+            uri = RemoteUrlGuard.requirePublicHttpUrl(url);
+        } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().build();
         }
         try {
             URLConnection connection = uri.toURL().openConnection();
+            if (connection instanceof java.net.HttpURLConnection httpConnection) {
+                httpConnection.setInstanceFollowRedirects(false);
+            }
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(16000);
             connection.setRequestProperty("User-Agent",
@@ -71,12 +78,17 @@ public class ImageControl {
     @PostMapping(value = "/image/cache", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Result<Map<String, Object>> cache(@RequestParam("url") String url) {
-        if (url == null || url.isBlank() || !url.startsWith("http")) {
-            return fail("Invalid image URL.");
+        URI uri;
+        try {
+            uri = RemoteUrlGuard.requirePublicHttpUrl(url);
+        } catch (IllegalArgumentException ex) {
+            return fail("Invalid image URL: " + ex.getMessage());
         }
         try {
-            URI uri = URI.create(url.trim());
             URLConnection connection = uri.toURL().openConnection();
+            if (connection instanceof java.net.HttpURLConnection httpConnection) {
+                httpConnection.setInstanceFollowRedirects(false);
+            }
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(16000);
             connection.setRequestProperty("User-Agent", "SekaiMemoryBook/1.0");
@@ -87,9 +99,14 @@ public class ImageControl {
             Files.createDirectories(dir);
             Path file = dir.resolve(UUID.randomUUID() + extension);
 
+            byte[] bytes;
             try (InputStream input = connection.getInputStream()) {
-                Files.copy(input, file);
+                bytes = input.readNBytes(MAX_CACHE_IMAGE_BYTES + 1);
             }
+            if (bytes.length > MAX_CACHE_IMAGE_BYTES) {
+                return fail("Image is too large (max 8 MB).");
+            }
+            Files.write(file, bytes);
 
             BufferedImage image = ImageIO.read(file.toFile());
             if (image == null) {
@@ -132,23 +149,6 @@ public class ImageControl {
         result.setCode("FAIL");
         result.setMessage(message);
         return result;
-    }
-
-    private URI parseRemoteImageUri(String url) {
-        if (url == null || url.isBlank()) {
-            return null;
-        }
-        try {
-            URI uri = URI.create(url.trim());
-            String scheme = uri.getScheme();
-            if (scheme == null || uri.getHost() == null) {
-                return null;
-            }
-            String lowerScheme = scheme.toLowerCase(Locale.ROOT);
-            return ("http".equals(lowerScheme) || "https".equals(lowerScheme)) ? uri : null;
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
     }
 
     private MediaType resolveMediaType(String contentType, String path, byte[] bytes) {

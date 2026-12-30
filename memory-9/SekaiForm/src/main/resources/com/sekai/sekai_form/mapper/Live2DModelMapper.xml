@@ -15,6 +15,9 @@
     <select id="findById" resultMap="BaseResultMap">
         SELECT * FROM live2d_model WHERE id = #{id}
     </select>
+    <select id="findByModelName" resultMap="BaseResultMap">
+        SELECT * FROM live2d_model WHERE model_name = #{modelName} LIMIT 1
+    </select>
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO live2d_model (character_id, model_name, model_path, display_name, create_time)
         VALUES (#{characterId}, #{modelName}, #{modelPath}, #{displayName}, NOW())
@@ -24,4 +27,5 @@
         model_path=#{modelPath}, display_name=#{displayName} WHERE id=#{id}
     </update>
     <delete id="deleteById">DELETE FROM live2d_model WHERE id=#{id}</delete>
+    <delete id="deleteByModelName">DELETE FROM live2d_model WHERE model_name=#{modelName}</delete>
 </mapper>

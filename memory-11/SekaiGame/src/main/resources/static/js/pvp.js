@@ -65,6 +65,8 @@ export class PvPClient {
             case "opponent_joined": this.onRoomJoined?.(this.roomId, msg.name); break;
             // game_start 包含 seed、opponentDeck、firstPlayer
             case "game_start": this.playerIndex = msg.yourIndex; this.onGameStart?.(msg); break;
+            case "action_confirmed":
+            case "action_rejected": this.onDecision?.(msg); break;
             case "game_action": this.onAction?.(msg.action, msg.playerIndex); break;
             case "turn_changed": this.onTurnChange?.(msg.turn, msg.requestId || null); break;
             case "game_over": this.onGameOver?.(msg.winner, msg.reason); break;
@@ -98,10 +100,9 @@ export class PvPClient {
     joinRoom(roomId, name) { this.send({ type: "join_room", roomId, name }); }
     /** 发送卡组数据（卡牌ID数组） */
     setDeck(cardIds) { this.send({ type: "set_deck", deck: cardIds }); }
-    /** 中继游戏动作到对手 */
-    sendAction(action) { this.send({ type: "game_action", action }); }
+    /** 提交动作，由服务器裁定。 */
+    sendAction(action) { return this.send({ type: "game_action", action }); }
     endTurn(state = null, requestId = null) { return this.send({ type: "end_turn", state, requestId }); }
-    gameOver(winner, reason) { this.send({ type: "game_over", winner, reason }); }
     /**
      * 释放客户端：停止心跳、关闭 socket 并复位连接状态（幂等，可重复调用）。
      * 回调保留，调用方在销毁后仍能收到最后一次提示。

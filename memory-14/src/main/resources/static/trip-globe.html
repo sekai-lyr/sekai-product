@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旅行足迹 · 航线地图 · 远行向导</title>
+<style>
+  :root{
+    --bg:#050b16;
+    --panel:rgba(12,24,42,.86);
+    --line:rgba(255,255,255,.1);
+    --text:#e6eef6;
+    --muted:rgba(204,215,226,.66);
+    --faint:rgba(204,215,226,.36);
+    --warm:#ffb46b;
+    --warm-strong:#ff8f5a;
+    --cool:#6fd3ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--text);overflow:hidden;
+    background:radial-gradient(ellipse at 52% 46%,#0d1b30 0%,#060d18 48%,#03060d 100%);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit}
+  /* ---------- 顶栏 ---------- */
+  .bar{
+    position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:12px;
+    padding:13px 20px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(5,11,22,.94),rgba(5,11,22,0));
+  }
+  .bar>*{pointer-events:auto}
+  .back{
+    color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);flex:none;
+  }
+  .back:hover{color:var(--text)}
+  .bar-title{font-size:15px;font-weight:600;letter-spacing:.5px;flex:none}
+  .bar-title span{margin-left:9px;font-size:12px;font-weight:400;color:var(--muted)}
+  .bar-spacer{flex:1}
+  .seg{display:flex;padding:3px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+  .seg button{padding:6px 12px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;transition:.18s}
+  .seg button.on{background:linear-gradient(135deg,var(--warm),var(--warm-strong));color:#2a1608;font-weight:600}
+  .seg button:not(.on):hover{color:var(--text)}
+  .ghost{
+    padding:7px 13px;border-radius:10px;border:1px solid var(--line);cursor:pointer;
+    background:rgba(255,255,255,.05);color:var(--text);font-size:12.5px;
+  }
+  .ghost:hover{background:rgba(255,255,255,.1)}
+  /* ---------- 搜索 ---------- */
+  .search{position:relative;width:220px;flex:none}
+  .search input{
+    width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:var(--text);font-size:12.5px;font-family:inherit;outline:none;
+  }
+  .search input::placeholder{color:var(--faint)}
+  .search input:focus{border-color:rgba(255,180,107,.55)}
+  .results{
+    position:absolute;top:40px;left:0;right:0;max-height:260px;overflow:auto;z-index:35;
+    border-radius:12px;border:1px solid var(--line);background:rgba(10,20,36,.98);
+    box-shadow:0 16px 34px rgba(0,0,0,.55);backdrop-filter:blur(12px);
+  }
+  .results[hidden]{display:none}
+  .res{padding:9px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;gap:10px}
+  .res:last-child{border-bottom:0}
+  .res:hover{background:rgba(255,180,107,.12)}
+  .res em{font-style:normal;color:var(--faint);font-size:11px}
+  .res-empty{padding:10px 12px;font-size:12px;color:var(--faint)}
+  /* ---------- 面板 ---------- */
+  .panel{
+    position:fixed;z-index:20;top:70px;bottom:92px;left:20px;width:250px;padding:14px;
+    border-radius:16px;border:1px solid var(--line);background:var(--panel);
+    backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:11px;
+  }
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+  .stat i{display:block;font-style:normal;font-size:10.5px;color:var(--faint);letter-spacing:.4px;margin-bottom:3px}
+  .stat b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stat b em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:2px;font-weight:400}
+  .panel h4{margin:2px 0 0;font-size:11px;font-weight:500;color:var(--faint);letter-spacing:1px}
+  .items{flex:1;overflow:auto;display:flex;flex-direction:column;gap:3px;padding-right:2px;margin:0 -4px}
+  .items::-webkit-scrollbar{width:5px}
+  .items::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
+  .item{
+    display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:10px;cursor:pointer;
+    border:1px solid transparent;transition:.16s;
+  }
+  .item:hover,.item.hot{background:rgba(255,180,107,.09);border-color:rgba(255,180,107,.3)}
+  .item .dot{width:6px;height:6px;border-radius:50%;background:var(--warm);flex:none;box-shadow:0 0 8px rgba(255,180,107,.75)}
+  .item.home .dot{background:var(--cool);box-shadow:0 0 9px rgba(111,211,255,.9)}
+  .item .nm{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .nm small{display:block;color:var(--faint);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .dt{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums;flex:none}
+  .empty{color:var(--muted);font-size:12px;line-height:1.75;padding:8px 4px}
+  .empty[hidden]{display:none}
+  /* ---------- 卡片 / 编辑器 ---------- */
+  .card{padding:12px;border-radius:12px;border:1px solid rgba(255,180,107,.3);background:rgba(255,180,107,.07);display:none}
+  .card.on{display:block}
+  .card b{display:block;font-size:14px;margin-bottom:4px}
+  .card p{margin:0;font-size:12px;line-height:1.7;color:var(--muted)}
+  .card .meta{margin-top:7px;font-size:10.5px;color:var(--faint)}
+  .editor{right:20px;left:auto;width:298px;z-index:24;gap:9px}
+  .editor[hidden]{display:none}
+  .editor-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600}
+  .editor-head button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;line-height:1}
+  .editor label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);flex:none}
+  .editor input,.editor textarea{
+    width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--text);font-size:13px;font-family:inherit;outline:none;
+  }
+  .editor input:focus,.editor textarea:focus{border-color:rgba(255,180,107,.55)}
+  .editor textarea{resize:vertical;min-height:74px}
+  .cover-preview{
+    flex:none;height:104px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);cursor:pointer;
+    display:grid;place-items:center;font-size:12px;color:var(--faint);overflow:hidden;background:rgba(255,255,255,.03);
+  }
+  .cover-preview img{width:100%;height:100%;object-fit:cover}
+  .editor-actions{display:flex;gap:8px;margin-top:2px;flex:none}
+  .editor-actions button{
+    flex:1;padding:10px 0;border-radius:10px;border:1px solid var(--line);cursor:pointer;
+    background:rgba(255,255,255,.05);color:var(--text);font-size:13px;
+  }
+  .editor-actions button.primary{background:linear-gradient(135deg,var(--warm),var(--warm-strong));border-color:transparent;color:#2a1608;font-weight:600}
+  .editor-actions button.danger{flex:0 0 76px;color:#ff9b9b;border-color:rgba(255,120,120,.35)}
+  .editor-foot{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--faint);flex:none}
+  .linkbtn{background:none;border:0;color:var(--warm);font-size:10.5px;cursor:pointer;padding:0}
+  .linkbtn[hidden]{display:none}
+  /* ---------- 舞台 ---------- */
+  .stage{position:fixed;inset:0;z-index:1;display:none;align-items:center;justify-content:center;padding:62px 22px 88px 290px}
+  .stage.on{display:flex}
+  #svg2d{width:100%;height:100%;display:block;cursor:grab}
+  #svg2d.drag{cursor:grabbing}
+  #svg3d{width:100%;height:100%;display:block;cursor:grab}
+  .prov{fill:rgba(104,146,205,.13);stroke:rgba(162,198,240,.34);stroke-width:1;stroke-linejoin:round;transition:fill .2s,stroke .2s;cursor:pointer}
+  .prov.visited{fill:rgba(255,176,107,.11);stroke:rgba(255,198,152,.42)}
+  .prov:hover{fill:rgba(140,185,240,.24)}
+  .prov.visited:hover{fill:rgba(255,176,107,.24)}
+  .sea{fill:none;stroke:rgba(162,198,240,.34);stroke-width:1}
+  .frame{fill:none;stroke:rgba(162,198,240,.26);stroke-width:1}
+  .seatip{font-size:11px;fill:rgba(200,216,236,.55)}
+  .arc{fill:none;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s ease}
+  .halo{fill:none;stroke-linecap:round;filter:blur(4px)}
+  .comet{fill:none;stroke:#ffe3c6;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(255,190,130,.95))}
+  .lab{font-size:22px;fill:rgba(232,242,253,.92);paint-order:stroke;stroke:rgba(3,7,14,.95);stroke-width:6.2;stroke-linejoin:round;pointer-events:none;letter-spacing:.3px}
+  .lab3{font-size:14px;fill:rgba(230,240,252,.86);paint-order:stroke;stroke:rgba(3,7,14,.95);stroke-width:4;stroke-linejoin:round;pointer-events:none;letter-spacing:.2px}
+  .nd{cursor:pointer}
+  .nd:hover circle.core{r:8.5}
+  .dimmed{opacity:.1}
+  .grat{fill:none;stroke:rgba(130,175,235,.10);stroke-width:.8}
+  /* ---------- 时间轴 ---------- */
+  .timebar{
+    position:fixed;z-index:22;left:50%;bottom:20px;transform:translateX(-50%);
+    display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;
+    border:1px solid var(--line);background:rgba(9,17,30,.86);backdrop-filter:blur(14px);
+  }
+  .timebar[hidden]{display:none}
+  .timebar .play{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer;font-size:11px;display:grid;place-items:center}
+  .timebar .play:hover{background:rgba(255,180,107,.16)}
+  .chip{padding:6px 12px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.04);color:var(--muted);font-size:12px;cursor:pointer;transition:.16s;font-variant-numeric:tabular-nums}
+  .chip.on{background:rgba(255,180,107,.14);border-color:rgba(255,180,107,.55);color:#ffd9b6}
+  .chip:not(.on):hover{color:var(--text)}
+  .vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
+  /* ---------- 浮层 ---------- */
+  .tip{
+    position:fixed;z-index:40;padding:8px 11px;border-radius:10px;pointer-events:none;
+    background:rgba(9,18,32,.96);border:1px solid rgba(255,255,255,.16);font-size:12px;line-height:1.55;
+    white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 10px 26px rgba(0,0,0,.5);
+  }
+  .tip.on{opacity:1}
+  .tip b{font-weight:600;font-size:12.5px}
+  .tip em{font-style:normal;color:var(--faint);font-size:10.5px;margin-left:6px}
+  .tip s{display:block;text-decoration:none;color:var(--muted);font-size:11px;margin-top:2px;max-width:240px;white-space:normal}
+  .toast{
+    position:fixed;left:50%;bottom:78px;transform:translate(-50%,12px);z-index:45;
+    padding:9px 16px;border-radius:10px;background:rgba(20,32,52,.96);border:1px solid var(--line);
+    font-size:12px;color:var(--text);opacity:0;pointer-events:none;transition:all .24s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .hint{position:fixed;z-index:20;right:22px;bottom:26px;font-size:11px;color:var(--faint);text-align:right;line-height:1.8}
+  @media (max-width:1080px){
+    .panel.left{display:none}
+    .stage{padding:56px 8px 88px 8px}
+    .bar-title span{display:none}
+    .search{width:150px}
+    .ghost{display:none}
+    .editor{left:12px;right:12px;width:auto;top:auto;bottom:12px;max-height:70vh;overflow:auto}
+    .hint{display:none}
+  }
+  @keyframes flow{to{stroke-dashoffset:0}}
+  @keyframes pulse{0%{r:6;opacity:.8}70%{r:22;opacity:0}100%{r:22;opacity:0}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="back" href="/chat?assistant=travel">← 返回对话</a>
+  <div class="bar-title">旅行足迹<span id="count">0 个足迹</span></div>
+  <div class="search">
+    <input id="q" placeholder="搜索城市，例如 杭州" autocomplete="off" aria-label="搜索城市">
+    <div class="results" id="results" hidden></div>
+  </div>
+  <div class="bar-spacer"></div>
+  <div class="seg" id="viewSeg">
+    <button data-view="2d" class="on">航线地图</button>
+    <button data-view="3d">球面</button>
+  </div>
+  <div class="seg" id="modeSeg">
+    <button data-mode="trace" class="on">按时间</button>
+    <button data-mode="hub">常驻地</button>
+  </div>
+  <button class="ghost" id="resetBtn">重置视图</button>
+</header>
+
+<aside class="panel left">
+  <div class="stats">
+    <div class="stat"><i>足迹城市</i><b id="sCity">0</b></div>
+    <div class="stat"><i>点亮省份</i><b id="sProv">0</b></div>
+    <div class="stat"><i>航线里程</i><b id="sKm">0<em>km</em></b></div>
+    <div class="stat"><i>最长一程</i><b id="sMax">0<em>km</em></b></div>
+  </div>
+  <div class="card" id="card"><b></b><p></p><div class="meta"></div></div>
+  <h4>足迹清单</h4>
+  <div class="items" id="items"></div>
+  <div class="empty" id="empty">搜索城市，或点击地图上的省份，记录第一段旅程。</div>
+</aside>
+
+<main class="stage on" id="stage2d">
+  <svg id="svg2d" preserveAspectRatio="xMidYMid meet"><g id="w2d"></g></svg>
+</main>
+
+<main class="stage" id="stage3d">
+  <svg id="svg3d" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet"><g id="w3d"></g></svg>
+</main>
+
+<aside class="panel editor" id="editor" hidden>
+  <div class="editor-head"><span id="editorTitle">新建记录</span><button id="closeEditor" title="关闭">✕</button></div>
+  <label>标题<input id="fTitle" maxlength="120" placeholder="例如：西湖的黄昏"></label>
+  <label>到访日期<input id="fDate" type="date"></label>
+  <label>位置<input id="fLocation" maxlength="200" placeholder="自动带入城市与省份"></label>
+  <label>笔记<textarea id="fNote" placeholder="记录这一次的感受…"></textarea></label>
+  <div class="cover-preview" id="coverPreview">点击上传图片</div>
+  <input type="file" id="fImage" accept="image/*" hidden>
+  <div class="editor-actions">
+    <button class="primary" id="saveBtn">保存</button>
+    <button class="danger" id="deleteBtn" hidden>删除</button>
+  </div>
+  <div class="editor-foot"><span id="fCoords">—</span><button class="linkbtn" id="homeBtn" hidden>设为常驻地</button></div>
+</aside>
+
+<div class="timebar" id="timebar" hidden>
+  <button class="play" id="play" title="播放航线生长">▶</button>
+  <div id="chips" style="display:flex;gap:7px"></div>
+  <div class="vsep"></div>
+  <button class="chip" id="allBtn">全部</button>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<div class="hint" id="hint">滚轮缩放 · 拖拽平移<br>点击省份可直接记录</div>
+
+<script>
+/* ================= 基础工具 ================= */
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n};
+const RAD=Math.PI/180;
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOME_KEY='sekai.trip.home';
+
+function toast(msg){
+  const box=$('toast');
+  box.textContent=msg;box.classList.add('show');
+  clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('show'),2600);
+}
+async function api(url,opt){
+  const response=await fetch(url,Object.assign({credentials:'same-origin'},opt||{}));
+  if(response.status===401){location.href='/login';throw new Error('请先登录')}
+  const text=await response.text();
+  let body=null;
+  try{body=JSON.parse(text)}catch(ignored){}
+  if(!response.ok){
+    const msg=(body&&(body.message||body.detail))||('请求失败（'+response.status+'）');
+    throw new Error(msg);
+  }
+  return body;
+}
+function haversine(a,b){
+  const dLat=(b.lat-a.lat)*RAD,dLng=(b.lng-a.lng)*RAD;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.sin(dLng/2)**2;
+  return 2*6371*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+
+/* ================= 状态 ================= */
+const state={items:[],view:'2d',mode:'trace',year:'ALL',segs:[],stops:[],current:null,cover:'',home:localStorage.getItem(HOME_KEY)||''};
+let CHINA=null;
+const provNames={};
+let worldLoaded=false;
+
+/* ================= 数据整理 ================= */
+const cityName=it=>(it.city||it.regionName||it.locationName||'未命名').trim();
+function provCodeOf(it){
+  const code=String(it.regionCode||it.adcode||'');
+  return /^\d{6}$/.test(code)?code.slice(0,2)+'0000':'';
+}
+function provNameOf(it){
+  if(it.parentName)return it.parentName;
+  const code=provCodeOf(it);
+  return provNames[code]||'';
+}
+const dateOf=it=>it.visitDate||'';
+const hasCoord=it=>Number.isFinite(Number(it.lng))&&Number.isFinite(Number(it.lat));
+function byDateAsc(a,b){
+  const da=dateOf(a),db=dateOf(b);
+  if(da&&db)return da.localeCompare(db);
+  if(da)return -1;
+  if(db)return 1;
+  return String(a.createdTime||'').localeCompare(String(b.createdTime||''));
+}
+function visibleItems(){
+  const list=state.items.filter(hasCoord);
+  if(state.year==='ALL')return list;
+  return list.filter(it=>!it.visitDate||it.visitDate.slice(0,4)<=state.year);
+}
+function buildStops(){
+  const map=new Map();
+  for(const it of visibleItems()){
+    const key=cityName(it);
+    let node=map.get(key);
+    if(!node){node={name:key,lng:Number(it.lng),lat:Number(it.lat),prov:provNameOf(it),items:[],visits:0,date:'',first:'',last:''};map.set(key,node)}
+    node.items.push(it);
+  }
+  for(const node of map.values()){
+    node.items.sort(byDateAsc);
+    node.visits=node.items.length;
+    node.first=dateOf(node.items[0]);
+    node.last=dateOf(node.items[node.items.length-1]);
+    node.date=node.last||node.first;
+    node.lng=Number(node.items[node.items.length-1].lng);
+    node.lat=Number(node.items[node.items.length-1].lat);
+    node.prov=provNameOf(node.items[node.items.length-1])||node.prov;
+  }
+  return [...map.values()];
+}
+function stopOf(it){
+  return {name:cityName(it),lng:Number(it.lng),lat:Number(it.lat),prov:provNameOf(it)};
+}
+function homeStop(){
+  const stops=state.stops;
+  if(!stops.length)return null;
+  if(state.home){
+    const found=stops.find(s=>s.name===state.home);
+    if(found)return found;
+  }
+  const dated=visibleItems().slice().sort(byDateAsc);
+  if(dated.length){
+    const first=cityName(dated[0]);
+    const found=stops.find(s=>s.name===first);
+    if(found)return found;
+  }
+  return stops[0];
+}
+function buildSegments(){
+  const list=visibleItems().sort(byDateAsc);
+  const home=homeStop();
+  if(state.mode==='hub'&&home){
+    const out=[];
+    for(const it of list){
+      const target=stopOf(it);
+      if(target.name===home.name)continue;
+      out.push({a:home,b:target,date:dateOf(it)});
+    }
+    return out;
+  }
+  const out=[];
+  let prev=null;
+  for(const it of list){
+    const cur=stopOf(it);
+    if(prev&&prev.name!==cur.name)out.push({a:prev,b:cur,date:dateOf(it)});
+    prev=cur;
+  }
+  return out;
+}
+
+/* ================= 2D 投影 ================= */
+const B={lng0:73.0,lng1:135.6,lat0:16.6,lat1:54.6};
+const COS=Math.cos(36*RAD);
+const W2=1180,SCALE=W2/((B.lng1-B.lng0)*COS),H2=Math.round((B.lat1-B.lat0)*SCALE);
+const p2=(lng,lat)=>[(lng-B.lng0)*COS*SCALE,(B.lat1-lat)*SCALE];
+const IB={lng0:105.5,lng1:123.5,lat0:3.0,lat1:23.6};
+const IS=150,ICOS=Math.cos(13*RAD);
+const ISC=IS/((IB.lng1-IB.lng0)*ICOS),IH=Math.round((IB.lat1-IB.lat0)*ISC);
+const IX=W2-IS-14,IY=H2-IH-14;
+const ps=(lng,lat)=>[IX+(lng-IB.lng0)*ICOS*ISC,IY+(IB.lat1-lat)*ISC];
+
+const svg2d=$('svg2d'),g2d=$('w2d');
+const defs=el('defs',{});
+defs.innerHTML='<clipPath id="clip2d"><rect x="0" y="0" width="'+W2+'" height="'+H2+'"/></clipPath>'
+ +'<clipPath id="clipSea"><rect x="'+IX+'" y="'+IY+'" width="'+IS+'" height="'+IH+'"/></clipPath>'
+ +'<linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#6fd3ff"/><stop offset="55%" stop-color="#a8cdf6"/><stop offset="100%" stop-color="#ffb46b"/></linearGradient>';
+g2d.appendChild(defs);
+const vp=el('g',{'clip-path':'url(#clip2d)'});
+const tz=el('g',{});
+vp.appendChild(tz);g2d.appendChild(vp);
+const provG=el('g',{}),seaG=el('g',{'clip-path':'url(#clipSea)'}),arcs2=el('g',{id:'arcs'}),nodes2=el('g',{id:'nodes'});
+tz.appendChild(provG);tz.appendChild(seaG);tz.appendChild(arcs2);tz.appendChild(nodes2);
+const provPaths=new Map();
+
+function ringD(ring,proj){
+  let d='';
+  for(let i=0;i<ring.length;i++){const p=proj(ring[i][0],ring[i][1]);d+=(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}
+  return d+'Z';
+}
+function buildBase(){
+  svg2d.setAttribute('viewBox','0 0 '+W2+' '+H2);
+  for(const f of CHINA.features){
+    const props=f.properties||{};
+    if(props.adcode&&String(props.adcode).indexOf('100000')===0)continue;
+    let d='';
+    for(const poly of f.geometry.coordinates)for(const ring of poly)d+=ringD(ring,p2);
+    const path=el('path',{d,class:'prov','data-name':props.name||''});
+    path.addEventListener('mouseenter',e=>{
+      const visited=visitedProv.has(props.name);
+      tip.innerHTML='<b>'+esc(props.name)+'</b><em>'+(visited?'已点亮 · 点击添加记录':'未点亮 · 点击记录')+'</em>';
+      tip.classList.add('on');moveTip(e);
+    });
+    path.addEventListener('mousemove',moveTip);
+    path.addEventListener('mouseleave',()=>tip.classList.remove('on'));
+    path.addEventListener('click',()=>{
+      if(dragMoved>6)return;
+      const c=props.center;
+      if(!c){toast('该区域缺少中心点');return}
+      openNew({name:props.name,lng:Number(c[0]),lat:Number(c[1]),regionCode:String(props.adcode||''),parentName:'中国'});
+    });
+    provG.appendChild(path);
+    provPaths.set(props.name,path);
+    if(props.adcode)provNames[String(props.adcode)]=props.name;
+  }
+  let sd='';
+  for(const f of CHINA.features){
+    for(const poly of f.geometry.coordinates)for(const ring of poly){
+      let minLat=90;
+      for(const pt of ring)minLat=Math.min(minLat,pt[1]);
+      if(minLat>IB.lat1)continue;
+      sd+=ringD(ring,ps);
+    }
+  }
+  seaG.appendChild(el('path',{d:sd,class:'sea'}));
+  tz.appendChild(el('rect',{x:IX,y:IY,width:IS,height:IH,class:'frame'}));
+  const label=el('text',{x:IX+IS/2,y:IY+IH-6,class:'seatip','text-anchor':'middle'});
+  label.textContent='南海诸岛';
+  tz.appendChild(label);
+}
+
+let visitedProv=new Set();
+function paintProv(){
+  visitedProv=new Set();
+  for(const it of visibleItems()){
+    const code=provCodeOf(it);
+    if(code)visitedProv.add(provNames[code]||provNameOf(it));
+  }
+  provPaths.forEach((path,name)=>path.classList.toggle('visited',visitedProv.has(name)));
+  $('sProv').textContent=new Set([...visitedProv].filter(Boolean)).size;
+}
+
+/* ================= 2D 绘制 ================= */
+function arcD(a,b,curve){
+  const p0=p2(a.lng,a.lat),p1=p2(b.lng,b.lat);
+  const dx=p1[0]-p0[0],dy=p1[1]-p0[1];
+  const len=Math.hypot(dx,dy);
+  if(len<1)return '';
+  const nx=dy/len,ny=-dx/len,k=curve*len;
+  const cx=(p0[0]+p1[0])/2+nx*k,cy=(p0[1]+p1[1])/2+ny*k;
+  return 'M'+p0[0].toFixed(1)+' '+p0[1].toFixed(1)+'Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+p1[0].toFixed(1)+' '+p1[1].toFixed(1);
+}
+function drawArcs(){
+  while(arcs2.firstChild)arcs2.removeChild(arcs2.firstChild);
+  const home=homeStop();
+  state.segs.forEach((seg,i)=>{
+    const dist=haversine(seg.a,seg.b);
+    const train=dist<1500;
+    let curve=Math.min(0.34,0.1+dist/9000);
+    if(home&&(seg.a.name===home.name||seg.b.name===home.name))curve*=1.15;
+    const d=arcD(seg.a,seg.b,curve);
+    if(!d)return;
+    const g=el('g',{'data-idx':i});
+    g.appendChild(el('path',{d,class:'halo',stroke:'rgba(255,180,107,.26)','stroke-width':train?3.4:4}));
+    g.appendChild(el('path',{d,class:'arc',pathLength:100,stroke:train?'rgba(255,198,152,.62)':'url(#arcGrad)','stroke-width':train?1.4:2,'stroke-dasharray':train?'6 5':'none'}));
+    const comet=el('path',{d,class:'comet',pathLength:100,'stroke-dasharray':'9 91','stroke-dashoffset':100});
+    if(train)comet.setAttribute('stroke','#ffd9b0');
+    comet.style.animation='flow '+(3.2+(i%7)*0.28).toFixed(2)+'s linear '+(i*0.25).toFixed(2)+'s infinite';
+    g.appendChild(comet);
+    arcs2.appendChild(g);
+  });
+}
+const prio=s=>(s.name===(homeStop()||{}).name?0:2)+(s.prov==='江苏省'?1:0);
+function drawNodes(){
+  while(nodes2.firstChild)nodes2.removeChild(nodes2.firstChild);
+  const home=homeStop();
+  const placed=[];
+  const order=state.stops.slice().sort((a,b)=>prio(a)-prio(b)||b.lat-a.lat);
+  for(const s of order){
+    const p=p2(s.lng,s.lat),isHome=home&&s.name===home.name;
+    const g=el('g',{class:'nd'});
+    g.appendChild(el('circle',{cx:p[0],cy:p[1],r:isHome?15:10+Math.min(4.5,(s.visits-1)*1.4),fill:isHome?'rgba(111,211,255,.3)':'rgba(255,180,107,.24)'}));
+    const pulse=el('circle',{cx:p[0],cy:p[1],r:isHome?8:5.8,fill:'none',stroke:isHome?'rgba(111,211,255,.55)':'rgba(255,190,140,.5)','stroke-width':1.3});
+    pulse.style.animation='pulse 3s ease-out infinite';
+    pulse.style.animationDelay=((s.visits*0.7)%2.4).toFixed(2)+'s';
+    g.appendChild(pulse);
+    g.appendChild(el('circle',{cx:p[0],cy:p[1],r:isHome?6.4:4.6+Math.min(1.8,(s.visits-1)*0.55),class:'core',fill:isHome?'#bfe9ff':'#ffd0a4',stroke:isHome?'#6fd3ff':'#ffb46b','stroke-width':1.1}));
+    const lab=el('text',{x:p[0],y:p[1]<24?p[1]+26:p[1]-13,class:'lab','text-anchor':'middle'});
+    lab.textContent=s.name;
+    const clash=placed.some(q=>Math.abs(q[0]-p[0])<88&&Math.abs(q[1]-p[1])<27);
+    if(clash)lab.style.opacity=0;else placed.push(p);
+    g.appendChild(lab);
+    g.addEventListener('mouseenter',e=>{lab.style.opacity=1;hoverStop(s,e)});
+    g.addEventListener('mousemove',moveTip);
+    g.addEventListener('mouseleave',()=>{if(clash)lab.style.opacity=0;leaveStop()});
+    g.addEventListener('click',()=>{
+      if(dragMoved>6)return;
+      openRecord(s.items[s.items.length-1]);
+    });
+    nodes2.appendChild(g);
+  }
+}
+const view={k:1,tx:0,ty:0};
+function applyView(){tz.setAttribute('transform','translate('+view.tx.toFixed(1)+' '+view.ty.toFixed(1)+') scale('+view.k.toFixed(3)+')')}
+
+/* ================= 3D 球面 ================= */
+const R3=436,CX=470,CY=424;
+const rot={lon:104,lat:33};
+let spin=true,built3=false;
+function p3(lng,lat){
+  const l=(lng-rot.lon)*RAD,p=lat*RAD,p0=rot.lat*RAD;
+  const cosc=Math.sin(p0)*Math.sin(p)+Math.cos(p0)*Math.cos(p)*Math.cos(l);
+  return [CX+R3*Math.cos(p)*Math.sin(l),CY-R3*(Math.cos(p0)*Math.sin(p)-Math.sin(p0)*Math.cos(p)*Math.cos(l)),cosc];
+}
+function hz(a,b){
+  let lo=0,hi=1,pt=p3(a[0],a[1]);
+  for(let k=0;k<11;k++){
+    const m=(lo+hi)/2;
+    pt=p3(a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m);
+    if(pt[2]>0)lo=m;else hi=m;
+  }
+  return pt;
+}
+function ringVisible(ring){
+  let d='',cur=null;
+  let prev=p3(ring[0][0],ring[0][1]);
+  if(prev[2]>0)cur='M'+prev[0].toFixed(1)+' '+prev[1].toFixed(1);
+  for(let i=1;i<ring.length;i++){
+    const pt=p3(ring[i][0],ring[i][1]);
+    const pv=prev[2]>0,pn=pt[2]>0;
+    if(pv&&pn)cur+='L'+pt[0].toFixed(1)+' '+pt[1].toFixed(1);
+    else if(pv&&!pn){const h=hz(ring[i-1],ring[i]);cur+='L'+h[0].toFixed(1)+' '+h[1].toFixed(1);d+=cur+'Z';cur=null}
+    else if(!pv&&pn){const h=hz(ring[i-1],ring[i]);cur='M'+h[0].toFixed(1)+' '+h[1].toFixed(1)+'L'+pt[0].toFixed(1)+' '+pt[1].toFixed(1)}
+    prev=pt;
+  }
+  if(cur)d+=cur+'Z';
+  return d;
+}
+const g3=$('w3d');
+g3.appendChild(el('circle',{cx:CX,cy:CY,r:R3+9,fill:'none',stroke:'rgba(111,211,255,.1)','stroke-width':3}));
+g3.appendChild(el('circle',{cx:CX,cy:CY,r:R3,fill:'#08121f',stroke:'rgba(140,190,255,.28)','stroke-width':1}));
+const grat3=el('g',{}),landW=el('g',{}),prov3=el('g',{}),arcs3=el('g',{}),nodes3=el('g',{});
+g3.appendChild(grat3);g3.appendChild(landW);g3.appendChild(prov3);g3.appendChild(arcs3);g3.appendChild(nodes3);
+const ringsW=[],ringsC=[],gratRings=[],arcEls=[],nodeEls=[];
+
+function build3dStatic(){
+  if(worldLoaded&&window.__WORLD__){
+    for(const f of window.__WORLD__.features)for(const poly of f.geometry.coordinates)for(const ring of poly){
+      const path=el('path',{fill:'rgba(118,158,212,.05)',stroke:'rgba(150,190,235,.11)','stroke-width':.7,'stroke-linejoin':'round'});
+      landW.appendChild(path);ringsW.push({ring,node:path});
+    }
+  }
+  for(const f of CHINA.features)for(const poly of f.geometry.coordinates)for(const ring of poly){
+    const path=el('path',{fill:'rgba(122,162,216,.3)',stroke:'rgba(172,206,246,.45)','stroke-width':.9,'stroke-linejoin':'round'});
+    prov3.appendChild(path);ringsC.push({ring,node:path});
+  }
+  for(let lat=-60;lat<=60;lat+=30){
+    const r=[];for(let lng=-180;lng<=180;lng+=4)r.push([lng,lat]);
+    const path=el('path',{class:'grat'});grat3.appendChild(path);gratRings.push({ring:r,node:path});
+  }
+  for(let lng=-180;lng<180;lng+=30){
+    const r=[];for(let lat=-88;lat<=88;lat+=4)r.push([lng,lat]);
+    const path=el('path',{class:'grat'});grat3.appendChild(path);gratRings.push({ring:r,node:path});
+  }
+  built3=true;
+}
+function rebuild3d(){
+  while(arcs3.firstChild)arcs3.removeChild(arcs3.firstChild);
+  while(nodes3.firstChild)nodes3.removeChild(nodes3.firstChild);
+  arcEls.length=0;nodeEls.length=0;
+  state.segs.forEach((seg,i)=>{
+    const train=haversine(seg.a,seg.b)<1500;
+    const pts=gcSample(seg.a,seg.b,64);
+    if(!pts)return;
+    const line=el('path',{class:'arc',stroke:train?'rgba(255,198,152,.55)':'rgba(255,180,107,.55)','stroke-width':train?1.2:1.7});
+    const comet=el('path',{class:'comet',pathLength:100,'stroke-dasharray':'9 91','stroke-dashoffset':100});
+    comet.style.animation='flow '+(3.2+(i%7)*0.28).toFixed(2)+'s linear '+(i*0.25).toFixed(2)+'s infinite';
+    arcs3.appendChild(line);arcs3.appendChild(comet);
+    arcEls.push({pts,line,comet});
+  });
+  const home=homeStop();
+  for(const s of state.stops){
+    const isHome=home&&s.name===home.name;
+    const g=el('g',{class:'nd'});
+    const g1=el('circle',{r:isHome?10:6.5,fill:isHome?'rgba(111,211,255,.3)':'rgba(255,180,107,.24)'});
+    const c1=el('circle',{r:isHome?5:3.6,class:'core',fill:isHome?'#bfe9ff':'#ffd0a4',stroke:isHome?'#6fd3ff':'#ffb46b','stroke-width':1});
+    const lab=el('text',{class:'lab3','text-anchor':'middle'});lab.textContent=s.name;
+    g.appendChild(g1);g.appendChild(c1);g.appendChild(lab);
+    g.addEventListener('mouseenter',e=>hoverStop(s,e));
+    g.addEventListener('mousemove',moveTip);
+    g.addEventListener('mouseleave',leaveStop);
+    g.addEventListener('click',()=>openRecord(s.items[s.items.length-1]));
+    nodes3.appendChild(g);
+    nodeEls.push({s,g,g1,c1,lab});
+  }
+}
+function frame3d(){
+  for(const r of ringsW)r.node.setAttribute('d',ringVisible(r.ring));
+  for(const r of ringsC)r.node.setAttribute('d',ringVisible(r.ring));
+  for(const r of gratRings)r.node.setAttribute('d',ringVisible(r.ring).replace(/Z/g,''));
+  for(const a of arcEls){
+    let d='',cur='';
+    for(const p of a.pts){
+      const q=p3(p[0],p[1]);
+      if(q[2]>0)cur+=(cur?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);
+      else{if(cur)d+=cur;cur=''}
+    }
+    d+=cur;
+    a.line.setAttribute('d',d);a.comet.setAttribute('d',d);
+  }
+  const placed=[];
+  const ordered=nodeEls.slice().sort((a,b)=>prio(a.s)-prio(b.s)||b.s.lat-a.s.lat);
+  for(const n of ordered){
+    const p=p3(n.s.lng,n.s.lat);
+    const vis=p[2]>0.02;
+    n.g.style.display=vis?'':'none';
+    if(!vis)continue;
+    n.g1.setAttribute('cx',p[0]);n.g1.setAttribute('cy',p[1]);
+    n.c1.setAttribute('cx',p[0]);n.c1.setAttribute('cy',p[1]);
+    n.lab.setAttribute('x',p[0]);n.lab.setAttribute('y',p[1]-12);
+    const clash=placed.some(q=>Math.abs(q[0]-p[0])<44&&Math.abs(q[1]-p[1])<18);
+    n.lab.style.display=clash?'none':'';
+    if(!clash)placed.push(p);
+  }
+}
+function gcSample(a,b,n){
+  const f1=a.lat*RAD,l1=a.lng*RAD,f2=b.lat*RAD,l2=b.lng*RAD;
+  const d=2*Math.asin(Math.min(1,Math.sqrt(Math.sin((f2-f1)/2)**2+Math.cos(f1)*Math.cos(f2)*Math.sin((l2-l1)/2)**2)));
+  if(d<1e-9)return null;
+  const out=[];
+  for(let i=0;i<=n;i++){
+    const f=i/n,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d);
+    const x=A*Math.cos(f1)*Math.cos(l1)+B*Math.cos(f2)*Math.cos(l2);
+    const y=A*Math.cos(f1)*Math.sin(l1)+B*Math.cos(f2)*Math.sin(l2);
+    const z=A*Math.sin(f1)+B*Math.sin(f2);
+    out.push([Math.atan2(y,x)/RAD,Math.atan2(z,Math.hypot(x,y))/RAD]);
+  }
+  return out;
+}
+async function ensureWorld(){
+  if(worldLoaded)return true;
+  try{
+    const response=await fetch('/lib/world-land.json');
+    if(!response.ok)throw new Error('底图加载失败');
+    window.__WORLD__=await response.json();
+    worldLoaded=true;
+    return true;
+  }catch(error){
+    return false;
+  }
+}
+async function show3d(){
+  if(!built3){
+    const ok=await ensureWorld();
+    if(!ok)toast('球面底图未加载，仅显示中国范围');
+    build3dStatic();
+  }
+  rebuild3d();frame3d();
+}
+
+/* ================= 提示联动 ================= */
+const tip=$('tip');
+function moveTip(e){tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY+18)+'px'}
+function hoverStop(s,e){
+  const range=s.visits>1?(s.first||'—')+' → '+(s.last||'—'):(s.last||'未填日期');
+  const related=state.segs.filter(g=>g.a.name===s.name||g.b.name===s.name);
+  const km=related.reduce((n,g)=>n+haversine(g.a,g.b),0);
+  tip.innerHTML='<b>'+esc(s.name)+'</b><em>'+esc(s.prov||'')+'</em>'
+    +'<s>去过 '+s.visits+' 次 · '+esc(range)+'</s>'
+    +'<s style="color:rgba(255,180,107,.85)">关联航线 '+related.length+' 段 · '+fmt(km)+' km</s>';
+  tip.classList.add('on');moveTip(e);
+  document.querySelectorAll('#arcs > g').forEach(g=>{
+    const seg=state.segs[Number(g.dataset.idx)];
+    g.classList.toggle('dimmed',!(seg&&(seg.a.name===s.name||seg.b.name===s.name)));
+  });
+  document.querySelectorAll('.item').forEach(r=>r.classList.toggle('hot',r.dataset.city===s.name));
+}
+function leaveStop(){
+  tip.classList.remove('on');
+  document.querySelectorAll('#arcs > g').forEach(g=>g.classList.remove('dimmed'));
+  document.querySelectorAll('.item').forEach(r=>r.classList.remove('hot'));
+}
+
+/* ================= 编辑面板 ================= */
+function trailOf(it,pName,cName){
+  return ['中国',pName,cName].filter((v,i,a)=>v&&v!=='中国'&&a.indexOf(v)===i).join(' · ');
+}
+function openRecord(record){
+  const regionName=cityName(record);
+  state.current={
+    id:record.id,
+    lng:Number(record.lng),
+    lat:Number(record.lat),
+    regionCode:String(record.regionCode||record.adcode||''),
+    regionName,
+    city:record.city||regionName,
+    adcode:record.adcode||'',
+    parentCode:record.parentCode||provCodeOf(record),
+    parentName:record.parentName||provNameOf(record),
+    countryCode:record.countryCode||'CN'
+  };
+  state.cover=record.coverImage||'';
+  $('editorTitle').textContent='编辑 · '+regionName;
+  $('fTitle').value=record.title||'';
+  $('fDate').value=record.visitDate||'';
+  $('fLocation').value=record.locationName||trailOf(record,state.current.parentName,regionName);
+  $('fNote').value=record.note||'';
+  $('deleteBtn').hidden=false;
+  $('deleteBtn').dataset.id=record.id;
+  $('homeBtn').hidden=(state.home===regionName);
+  $('fCoords').textContent='坐标 '+Number(record.lng).toFixed(3)+', '+Number(record.lat).toFixed(3);
+  renderCover();
+  $('editor').hidden=false;
+}
+function openNew(target){
+  state.current={
+    id:null,
+    lng:Number(target.lng),
+    lat:Number(target.lat),
+    regionCode:String(target.regionCode||''),
+    regionName:target.name||'',
+    city:target.name||'',
+    adcode:String(target.regionCode||''),
+    parentCode:target.parentName==='中国'?'CN':(target.parentCode||''),
+    parentName:target.parentName||'中国',
+    countryCode:'CN'
+  };
+  state.cover='';
+  $('editorTitle').textContent='记录 · '+(target.name||'新足迹');
+  $('fTitle').value=target.name||'';
+  $('fDate').value=new Date().toISOString().slice(0,10);
+  $('fLocation').value=trailOf(null,target.parentName,target.name)||target.name||'';
+  $('fNote').value='';
+  $('deleteBtn').hidden=true;
+  $('homeBtn').hidden=true;
+  $('fCoords').textContent='坐标 '+Number(target.lng).toFixed(3)+', '+Number(target.lat).toFixed(3);
+  renderCover();
+  $('editor').hidden=false;
+  setTimeout(()=>$('fTitle').focus(),30);
+}
+function closeEditor(){
+  $('editor').hidden=true;
+  state.current=null;state.cover='';
+}
+function renderCover(){
+  $('coverPreview').innerHTML=state.cover?'<img src="'+esc(state.cover)+'" alt="封面">':'点击上传图片';
+}
+
+/* ================= 保存 / 删除 ================= */
+$('saveBtn').onclick=async()=>{
+  const cur=state.current;
+  if(!cur)return;
+  const payload={
+    title:$('fTitle').value.trim(),
+    visitDate:$('fDate').value||'',
+    lng:cur.lng,lat:cur.lat,
+    locationName:$('fLocation').value.trim(),
+    city:cur.city,
+    adcode:cur.adcode,
+    note:$('fNote').value.trim(),
+    coverImage:state.cover,
+    regionCode:cur.regionCode,
+    regionName:cur.regionName,
+    parentCode:cur.parentCode,
+    parentName:cur.parentName,
+    countryCode:cur.countryCode||'CN'
+  };
+  if(!payload.title){toast('请填写标题');return}
+  const cover=state.cover;
+  try{
+    const url=cur.id?'/api/travel/footprints/'+cur.id:'/api/travel/footprints';
+    await api(url,{method:cur.id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!cur.id&&!state.home){state.home=cur.regionName;localStorage.setItem(HOME_KEY,state.home)}
+    toast(cur.id?'已更新':'已保存');
+    closeEditor();
+    await load();
+    focusPoint(cur.lng,cur.lat);
+  }catch(error){
+    toast(error.message||'保存失败');
+  }
+};
+$('deleteBtn').onclick=async()=>{
+  const id=$('deleteBtn').dataset.id;
+  if(!id||!confirm('确定删除这条足迹吗？'))return;
+  try{
+    await api('/api/travel/footprints/'+id,{method:'DELETE'});
+    toast('已删除');
+    closeEditor();
+    await load();
+  }catch(error){
+    toast(error.message||'删除失败');
+  }
+};
+$('homeBtn').onclick=()=>{
+  const cur=state.current;
+  if(!cur)return;
+  state.home=cur.regionName;
+  localStorage.setItem(HOME_KEY,state.home);
+  $('homeBtn').hidden=true;
+  toast('已设为常驻地：'+state.home);
+  refresh();
+};
+$('closeEditor').onclick=closeEditor;
+$('coverPreview').onclick=()=>$('fImage').click();
+$('fImage').onchange=async event=>{
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  const form=new FormData();
+  form.append('file',file);
+  try{
+    const result=await api('/api/travel/footprints/images',{method:'POST',body:form});
+    state.cover=(result&&result.data&&result.data.url)||'';
+    renderCover();
+    toast('图片已上传');
+  }catch(error){
+    toast(error.message||'图片上传失败');
+  }finally{
+    event.target.value='';
+  }
+};
+
+/* ================= 城市搜索 ================= */
+const CITY_FALLBACK=[
+  {n:'北京',p:'北京市',pc:'110000',lng:116.41,lat:39.90},{n:'天津',p:'天津市',pc:'120000',lng:117.20,lat:39.13},
+  {n:'石家庄',p:'河北省',pc:'130000',lng:114.51,lat:38.04},{n:'秦皇岛',p:'河北省',pc:'130000',lng:119.60,lat:39.94},
+  {n:'承德',p:'河北省',pc:'130000',lng:117.96,lat:40.99},{n:'太原',p:'山西省',pc:'140000',lng:112.55,lat:37.87},
+  {n:'大同',p:'山西省',pc:'140000',lng:113.30,lat:40.08},{n:'平遥',p:'山西省',pc:'140000',lng:112.18,lat:37.19},
+  {n:'呼和浩特',p:'内蒙古自治区',pc:'150000',lng:111.75,lat:40.84},{n:'呼伦贝尔',p:'内蒙古自治区',pc:'150000',lng:119.77,lat:49.22},
+  {n:'沈阳',p:'辽宁省',pc:'210000',lng:123.43,lat:41.80},{n:'大连',p:'辽宁省',pc:'210000',lng:121.62,lat:38.91},
+  {n:'丹东',p:'辽宁省',pc:'210000',lng:124.38,lat:40.13},{n:'长春',p:'吉林省',pc:'220000',lng:125.32,lat:43.82},
+  {n:'延吉',p:'吉林省',pc:'220000',lng:129.51,lat:42.89},{n:'哈尔滨',p:'黑龙江省',pc:'230000',lng:126.53,lat:45.80},
+  {n:'漠河',p:'黑龙江省',pc:'230000',lng:122.53,lat:52.97},{n:'牡丹江',p:'黑龙江省',pc:'230000',lng:129.63,lat:44.55},
+  {n:'上海',p:'上海市',pc:'310000',lng:121.47,lat:31.23},{n:'南京',p:'江苏省',pc:'320000',lng:118.80,lat:32.06},
+  {n:'苏州',p:'江苏省',pc:'320000',lng:120.62,lat:31.30},{n:'无锡',p:'江苏省',pc:'320000',lng:120.31,lat:31.49},
+  {n:'扬州',p:'江苏省',pc:'320000',lng:119.41,lat:32.39},{n:'杭州',p:'浙江省',pc:'330000',lng:120.16,lat:30.28},
+  {n:'宁波',p:'浙江省',pc:'330000',lng:121.55,lat:29.87},{n:'温州',p:'浙江省',pc:'330000',lng:120.70,lat:28.00},
+  {n:'绍兴',p:'浙江省',pc:'330000',lng:120.58,lat:30.05},{n:'舟山',p:'浙江省',pc:'330000',lng:122.21,lat:29.99},
+  {n:'合肥',p:'安徽省',pc:'340000',lng:117.28,lat:31.86},{n:'黄山',p:'安徽省',pc:'340000',lng:118.17,lat:30.13},
+  {n:'芜湖',p:'安徽省',pc:'340000',lng:118.38,lat:31.33},{n:'福州',p:'福建省',pc:'350000',lng:119.30,lat:26.08},
+  {n:'厦门',p:'福建省',pc:'350000',lng:118.09,lat:24.48},{n:'泉州',p:'福建省',pc:'350000',lng:118.68,lat:24.87},
+  {n:'武夷山',p:'福建省',pc:'350000',lng:118.04,lat:27.76},{n:'南昌',p:'江西省',pc:'360000',lng:115.86,lat:28.68},
+  {n:'景德镇',p:'江西省',pc:'360000',lng:117.18,lat:29.27},{n:'上饶',p:'江西省',pc:'360000',lng:117.94,lat:28.45},
+  {n:'济南',p:'山东省',pc:'370000',lng:117.00,lat:36.65},{n:'青岛',p:'山东省',pc:'370000',lng:120.38,lat:36.07},
+  {n:'烟台',p:'山东省',pc:'370000',lng:121.45,lat:37.46},{n:'泰安',p:'山东省',pc:'370000',lng:117.09,lat:36.20},
+  {n:'郑州',p:'河南省',pc:'410000',lng:113.63,lat:34.75},{n:'洛阳',p:'河南省',pc:'410000',lng:112.45,lat:34.62},
+  {n:'开封',p:'河南省',pc:'410000',lng:114.31,lat:34.80},{n:'武汉',p:'湖北省',pc:'420000',lng:114.30,lat:30.59},
+  {n:'宜昌',p:'湖北省',pc:'420000',lng:111.29,lat:30.69},{n:'恩施',p:'湖北省',pc:'420000',lng:109.49,lat:30.27},
+  {n:'长沙',p:'湖南省',pc:'430000',lng:112.94,lat:28.23},{n:'张家界',p:'湖南省',pc:'430000',lng:110.48,lat:29.12},
+  {n:'凤凰',p:'湖南省',pc:'430000',lng:109.60,lat:27.95},{n:'广州',p:'广东省',pc:'440000',lng:113.26,lat:23.13},
+  {n:'深圳',p:'广东省',pc:'440000',lng:114.06,lat:22.55},{n:'珠海',p:'广东省',pc:'440000',lng:113.58,lat:22.27},
+  {n:'汕头',p:'广东省',pc:'440000',lng:116.68,lat:23.35},{n:'南宁',p:'广西壮族自治区',pc:'450000',lng:108.37,lat:22.82},
+  {n:'桂林',p:'广西壮族自治区',pc:'450000',lng:110.29,lat:25.27},{n:'阳朔',p:'广西壮族自治区',pc:'450000',lng:110.50,lat:24.78},
+  {n:'海口',p:'海南省',pc:'460000',lng:110.20,lat:20.04},{n:'三亚',p:'海南省',pc:'460000',lng:109.51,lat:18.25},
+  {n:'重庆',p:'重庆市',pc:'500000',lng:106.55,lat:29.56},{n:'成都',p:'四川省',pc:'510000',lng:104.07,lat:30.57},
+  {n:'九寨沟',p:'四川省',pc:'510000',lng:103.92,lat:33.26},{n:'乐山',p:'四川省',pc:'510000',lng:103.76,lat:29.55},
+  {n:'稻城',p:'四川省',pc:'510000',lng:100.30,lat:29.04},{n:'贵阳',p:'贵州省',pc:'520000',lng:106.63,lat:26.65},
+  {n:'西江千户苗寨',p:'贵州省',pc:'520000',lng:108.17,lat:26.49},{n:'昆明',p:'云南省',pc:'530000',lng:102.71,lat:25.04},
+  {n:'大理',p:'云南省',pc:'530000',lng:100.16,lat:25.61},{n:'丽江',p:'云南省',pc:'530000',lng:100.23,lat:26.87},
+  {n:'香格里拉',p:'云南省',pc:'530000',lng:99.70,lat:27.83},{n:'西双版纳',p:'云南省',pc:'530000',lng:100.80,lat:22.01},
+  {n:'拉萨',p:'西藏自治区',pc:'540000',lng:91.13,lat:29.65},{n:'林芝',p:'西藏自治区',pc:'540000',lng:94.36,lat:29.65},
+  {n:'日喀则',p:'西藏自治区',pc:'540000',lng:88.88,lat:29.27},{n:'西安',p:'陕西省',pc:'610000',lng:108.94,lat:34.34},
+  {n:'延安',p:'陕西省',pc:'610000',lng:109.49,lat:36.59},{n:'华山',p:'陕西省',pc:'610000',lng:110.09,lat:34.49},
+  {n:'兰州',p:'甘肃省',pc:'620000',lng:103.83,lat:36.06},{n:'敦煌',p:'甘肃省',pc:'620000',lng:94.66,lat:40.14},
+  {n:'张掖',p:'甘肃省',pc:'620000',lng:100.45,lat:38.93},{n:'西宁',p:'青海省',pc:'630000',lng:101.78,lat:36.62},
+  {n:'青海湖',p:'青海省',pc:'630000',lng:100.20,lat:36.90},{n:'银川',p:'宁夏回族自治区',pc:'640000',lng:106.23,lat:38.49},
+  {n:'乌鲁木齐',p:'新疆维吾尔自治区',pc:'650000',lng:87.62,lat:43.83},{n:'喀什',p:'新疆维吾尔自治区',pc:'650000',lng:75.99,lat:39.47},
+  {n:'伊宁',p:'新疆维吾尔自治区',pc:'650000',lng:81.32,lat:43.92},{n:'吐鲁番',p:'新疆维吾尔自治区',pc:'650000',lng:89.19,lat:42.95},
+  {n:'台北',p:'台湾省',pc:'710000',lng:121.51,lat:25.04},{n:'高雄',p:'台湾省',pc:'710000',lng:120.30,lat:22.63},
+  {n:'香港',p:'香港特别行政区',pc:'810000',lng:114.17,lat:22.32},{n:'澳门',p:'澳门特别行政区',pc:'820000',lng:113.55,lat:22.20}
+];
+let searchTimer=null;
+function localSearch(keyword){
+  const k=keyword.toLowerCase();
+  return CITY_FALLBACK
+    .filter(c=>c.n.toLowerCase().indexOf(k)>=0||(c.p||'').indexOf(k)>=0)
+    .slice(0,8)
+    .map(c=>({name:c.n,sub:c.p,lng:c.lng,lat:c.lat,regionCode:c.pc,parentName:c.p}));
+}
+function renderResults(list,note){
+  const box=$('results');
+  box.innerHTML='';
+  if(!list.length){
+    box.innerHTML='<div class="res-empty">'+esc(note||'没有找到匹配的城市')+'</div>';
+    box.hidden=false;return;
+  }
+  for(const item of list){
+    const row=document.createElement('div');
+    row.className='res';
+    row.innerHTML='<span>'+esc(item.name)+'</span><em>'+esc(item.sub||item.address||'')+'</em>';
+    row.onclick=()=>{
+      box.hidden=true;$('q').value=item.name;
+      openNew({name:item.name,lng:item.lng,lat:item.lat,regionCode:item.regionCode,parentName:item.parentName||''});
+      focusPoint(item.lng,item.lat);
+    };
+    box.appendChild(row);
+  }
+  box.hidden=false;
+}
+async function doSearch(keyword){
+  if(!keyword){$('results').hidden=true;return}
+  try{
+    const result=await api('/api/travel/footprints/geocode?keyword='+encodeURIComponent(keyword));
+    const d=(result&&result.data)||null;
+    if(!d)throw new Error('未找到');
+    const sub=[d.province,d.city,d.district].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
+    renderResults([{name:d.regionName||keyword,sub,lng:d.lng,lat:d.lat,regionCode:d.regionCode,parentName:d.province||'',address:d.address}]);
+  }catch(error){
+    const list=localSearch(keyword);
+    renderResults(list,list.length?'':'未找到匹配的城市，试试省名或城市名');
+  }
+}
+$('q').addEventListener('input',e=>{
+  const value=e.target.value.trim();
+  clearTimeout(searchTimer);
+  if(!value){$('results').hidden=true;return}
+  searchTimer=setTimeout(()=>doSearch(value),320);
+});
+$('q').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('results').hidden=true;e.target.blur()}
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const first=$('results').querySelector('.res');
+    if(first)first.click();
+  }
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.search'))$('results').hidden=true;
+});
+
+/* ================= 视图与交互 ================= */
+let dragMoved=0,pan=null,spinning=false,lastPt=null;
+svg2d.addEventListener('pointerdown',e=>{
+  pan={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty};dragMoved=0;
+  svg2d.classList.add('drag');
+});
+$('svg3d').addEventListener('pointerdown',e=>{spinning=true;spin=false;lastPt={x:e.clientX,y:e.clientY}});
+window.addEventListener('pointermove',e=>{
+  if(pan){
+    const m=svg2d.getScreenCTM();if(!m)return;
+    dragMoved=Math.max(dragMoved,Math.hypot(e.clientX-pan.x,e.clientY-pan.y));
+    view.tx=pan.tx+(e.clientX-pan.x)/m.a;
+    view.ty=pan.ty+(e.clientY-pan.y)/m.d;
+    applyView();
+  }
+  if(spinning&&lastPt){
+    rot.lon-=(e.clientX-lastPt.x)*0.3;
+    rot.lat=Math.max(-72,Math.min(72,rot.lat+(e.clientY-lastPt.y)*0.24));
+    lastPt={x:e.clientX,y:e.clientY};
+    frame3d();
+  }
+});
+window.addEventListener('pointerup',()=>{
+  pan=null;svg2d.classList.remove('drag');
+  if(spinning){spinning=false;lastPt=null;spin=true}
+});
+svg2d.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const m=svg2d.getScreenCTM();if(!m)return;
+  const px=(e.clientX-m.e)/m.a,py=(e.clientY-m.f)/m.d;
+  const next=Math.min(7,Math.max(1,view.k*Math.exp(-e.deltaY*0.0014)));
+  const lx=(px-view.tx)/view.k,ly=(py-view.ty)/view.k;
+  view.k=next;view.tx=px-lx*next;view.ty=py-ly*next;
+  applyView();
+},{passive:false});
+function focusPoint(lng,lat){
+  if(state.view==='3d'){rot.lon=lng;rot.lat=Math.max(-60,Math.min(66,lat*0.85));spin=false;frame3d();return}
+  const p=p2(lng,lat);
+  view.k=Math.max(view.k,1.9);
+  view.tx=W2/2-p[0]*view.k;view.ty=H2/2-p[1]*view.k;
+  applyView();
+}
+
+$('viewSeg').onclick=async e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  document.querySelectorAll('#viewSeg button').forEach(x=>x.classList.toggle('on',x===btn));
+  state.view=btn.dataset.view;
+  $('stage2d').classList.toggle('on',state.view==='2d');
+  $('stage3d').classList.toggle('on',state.view==='3d');
+  $('hint').innerHTML=state.view==='3d'?'拖拽旋转地球 · 松手后缓慢自转':'滚轮缩放 · 拖拽平移<br>点击省份可直接记录';
+  if(state.view==='3d'){spin=true;await show3d()}else{drawArcs();drawNodes();applyView()}
+};
+$('modeSeg').onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===btn));
+  state.mode=btn.dataset.mode;
+  refresh();
+};
+$('resetBtn').onclick=()=>{
+  view.k=1;view.tx=0;view.ty=0;applyView();
+  rot.lon=104;rot.lat=33;spin=state.view==='3d';
+  if(state.view==='3d')frame3d();
+  $('card').classList.remove('on');
+};
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!$('editor').hidden){closeEditor();return}
+  $('results').hidden=true;
+});
+
+/* ================= 时间轴与清单 ================= */
+function allYears(){
+  return [...new Set(state.items.map(dateOf).filter(Boolean).map(d=>d.slice(0,4)))].sort();
+}
+function buildChips(){
+  const years=allYears();
+  const box=$('chips');box.innerHTML='';
+  $('timebar').hidden=years.length<2;
+  for(const y of years){
+    const btn=document.createElement('button');
+    btn.className='chip'+(state.year===y?' on':'');
+    btn.textContent=y;
+    btn.onclick=()=>{state.year=y;refresh()};
+    box.appendChild(btn);
+  }
+  $('allBtn').classList.toggle('on',state.year==='ALL');
+}
+$('allBtn').onclick=()=>{state.year='ALL';refresh()};
+let playing=null;
+$('play').onclick=()=>{
+  const years=allYears();
+  if(playing){clearInterval(playing);playing=null;$('play').textContent='▶';return}
+  if(!years.length)return;
+  let i=0;state.year=years[0];refresh();
+  $('play').textContent='❚❚';
+  playing=setInterval(()=>{
+    i++;
+    if(i>=years.length){clearInterval(playing);playing=null;$('play').textContent='▶';return}
+    state.year=years[i];refresh();
+  },1700);
+};
+
+function renderList(){
+  const box=$('items');box.innerHTML='';
+  const list=visibleItems().slice().sort((a,b)=>byDateAsc(b,a));
+  $('empty').hidden=list.length>0;
+  $('count').textContent=list.length+' 个足迹';
+  const home=homeStop();
+  for(const it of list){
+    const row=document.createElement('div');
+    row.className='item'+(home&&cityName(it)===home.name?' home':'');
+    row.dataset.city=cityName(it);
+    row.innerHTML='<span class="dot"></span><span class="nm">'+esc(it.title||cityName(it))
+      +'<small>'+esc(cityName(it)+(provNameOf(it)?' · '+provNameOf(it):''))+'</small></span>'
+      +'<span class="dt">'+esc((it.visitDate||'').slice(0,7)||'—')+'</span>';
+    row.onclick=()=>{openRecord(it);if(hasCoord(it))focusPoint(Number(it.lng),Number(it.lat))};
+    box.appendChild(row);
+  }
+}
+function updateStats(){
+  $('sCity').textContent=state.stops.length;
+  const km=state.segs.reduce((n,g)=>n+haversine(g.a,g.b),0);
+  const mx=state.segs.reduce((n,g)=>Math.max(n,haversine(g.a,g.b)),0);
+  $('sKm').innerHTML=fmt(km)+'<em>km</em>';
+  $('sMax').innerHTML=fmt(mx)+'<em>km</em>';
+}
+function refresh(){
+  state.stops=buildStops();
+  state.segs=buildSegments();
+  paintProv();
+  updateStats();
+  renderList();
+  buildChips();
+  if(state.view==='3d'){rebuild3d();frame3d()}else{drawArcs();drawNodes()}
+}
+
+/* ================= 数据加载 ================= */
+async function load(){
+  try{
+    const result=await api('/api/travel/footprints');
+    state.items=((result&&result.data)||[]).filter(hasCoord);
+    if(state.home&&!state.items.some(it=>cityName(it)===state.home)){
+      state.home='';localStorage.removeItem(HOME_KEY);
+    }
+    refresh();
+  }catch(error){
+    toast(error.message||'足迹加载失败');
+  }
+}
+
+/* ================= 启动 ================= */
+let lastSpin=0;
+function loop(t){
+  if(state.view==='3d'&&spin&&t-lastSpin>40){rot.lon+=0.09;frame3d();lastSpin=t}
+  requestAnimationFrame(loop);
+}
+fetch('/lib/china-lite.json')
+  .then(r=>{if(!r.ok)throw new Error('底图加载失败');return r.json()})
+  .then(data=>{
+    CHINA=data;
+    buildBase();
+    load();
+  })
+  .catch(()=>toast('中国地图加载失败，请刷新重试'));
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

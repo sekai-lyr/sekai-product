@@ -1,0 +1,26 @@
+<Slide style={{ width: 1280, height: 720, background: '#F5F5F5', padding: 60, fontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 88, flexDirection: 'column', gap: 10 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>08 / 创新点 ③</Text>
+    <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.2 }}>Redis 挂了，服务仍在</Text>
+  </Box>
+  <Box style={{ height: 1, background: '#D4D7E0', marginBottom: 32 }} />
+  <Box style={{ flexDirection: 'row', gap: 58, height: 440 }}>
+  <Box style={{ width: 520, height: 440, background: '#ECECEC', padding: 28, flexDirection: 'column', gap: 16, borderRadius: 8 }}>
+    <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>常见做法</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.55 }}>缓存中间件连接失败 → 请求直接报错。</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.55 }}>健康检查只有 UP / DOWN 两级，一抖动就全量摘除。</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.55 }}>云上 DCS 要求 AUTH 与 TLS，本地代码常常连不上。</Text>
+  </Box>
+  <Box style={{ width: 1, height: 440, background: '#D4D7E0' }} />
+  <Box style={{ width: 520, height: 440, background: '#334EAC', padding: 28, flexDirection: 'column', gap: 16, borderRadius: 8 }}>
+    <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.3 }}>本作品</Text>
+    <Text style={{ fontSize: 18, color: '#D8E0F5', lineHeight: 1.55 }}>MySQL 持久化 + Redis 缓存 + 内存降级，三级记忆。</Text>
+    <Text style={{ fontSize: 18, color: '#D8E0F5', lineHeight: 1.55 }}>数据库不可用才返回 503；Redis 不可用只标记 DEGRADED。</Text>
+    <Text style={{ fontSize: 18, color: '#D8E0F5', lineHeight: 1.55 }}>RedisConfig 补上 RedisPassword.of() 与 useSsl()，本地与 DCS 同一份代码。</Text>
+    <Text style={{ fontSize: 18, color: '#D8E0F5', lineHeight: 1.55 }}>实测：默认 profile 返回 DEGRADED，cloud 联调返回 UP + PONG。</Text>
+  </Box>
+  </Box>
+  <Box style={{ position: 'absolute', top: 670, left: 60, width: 1160, height: 20 }}>
+    <Text style={{ fontSize: 14, color: '#737FA1' }}>SekaiAI 多 Agent 助手平台 · 第十一届华为 ICT 大赛创新赛 · 赛题 1</Text>
+  </Box>
+</Slide>

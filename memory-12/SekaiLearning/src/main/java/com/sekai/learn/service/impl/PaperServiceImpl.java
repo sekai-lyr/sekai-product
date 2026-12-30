@@ -2,8 +2,10 @@ package com.sekai.learn.service.impl;
 
 import com.sekai.learn.dataobject.SekaiLearnPaperDO;
 import com.sekai.learn.dataobject.SekaiLearnSceneDO;
+import com.sekai.learn.dataobject.SekaiLearnStudyRecordDO;
 import com.sekai.learn.mapper.SekaiLearnPaperMapper;
 import com.sekai.learn.mapper.SekaiLearnSceneMapper;
+import com.sekai.learn.mapper.SekaiLearnStudyRecordMapper;
 import com.sekai.learn.model.Paper;
 import com.sekai.learn.model.Scene;
 import com.sekai.learn.service.PaperService;
@@ -23,6 +25,9 @@ public class PaperServiceImpl implements PaperService {
 
     @Autowired
     private SekaiLearnSceneMapper sceneMapper;
+
+    @Autowired
+    private SekaiLearnStudyRecordMapper studyRecordMapper;
 
     @Override
     @Transactional
@@ -102,6 +107,16 @@ public class PaperServiceImpl implements PaperService {
 
         paperDO.setStatus("ready");
         paperMapper.update(paperDO);
+
+        SekaiLearnStudyRecordDO record = new SekaiLearnStudyRecordDO();
+        record.setUserId(paperDO.getUserId());
+        record.setStudyType("paper_read");
+        record.setTargetId(paperId);
+        record.setDurationSec(0);
+        record.setProgressPct(100);
+        record.setExpEarned(0);
+        studyRecordMapper.insert(record);
+
         return toModel(paperDO);
     }
 

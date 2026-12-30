@@ -352,8 +352,62 @@
         });
     }
 
+    function initCharacterSelects() {
+        document.querySelectorAll('select[data-character-source]').forEach(function (source) {
+            var target = document.getElementById(source.getAttribute('data-character-target'));
+            if (!target) {
+                return;
+            }
+            var selected = target.getAttribute('data-selected');
+
+            function render(items, keep) {
+                target.innerHTML = '';
+                var placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = items.length ? '未选择' : '先选择番剧';
+                target.appendChild(placeholder);
+                items.forEach(function (item) {
+                    var option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    if (keep != null && String(item.id) === String(keep)) {
+                        option.selected = true;
+                    }
+                    target.appendChild(option);
+                });
+            }
+
+            function load(keep) {
+                var seriesId = source.value;
+                if (!seriesId) {
+                    render([], null);
+                    return;
+                }
+                window.fetch('/characters/options?seriesId=' + encodeURIComponent(seriesId), {
+                    headers: { 'Accept': 'application/json' }
+                }).then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('load failed');
+                    }
+                    return response.json();
+                }).then(function (items) {
+                    render(items, keep);
+                }).catch(function () {
+                    render([], null);
+                });
+            }
+
+            source.addEventListener('change', function () {
+                load(null);
+            });
+            if (source.value) {
+                load(selected);
+            }
+        });
+    }
+
     function initSubmitFeedback() {
-        document.querySelectorAll('form:not(#loginForm):not(#registerForm)').forEach(function (form) {
+        document.querySelectorAll('form:not(#loginForm):not(#registerForm):not(.logout-form)').forEach(function (form) {
             form.addEventListener('submit', function () {
                 if (form.dataset.motionSubmitted === 'true' || (form.checkValidity && !form.checkValidity())) {
                     return;
@@ -406,6 +460,7 @@
         initHeroParallax();
         initCardTilt();
         initAudioState();
+        initCharacterSelects();
         initSubmitFeedback();
         initAuthMotion();
     });

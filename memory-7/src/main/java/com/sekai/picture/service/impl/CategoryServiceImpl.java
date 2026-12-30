@@ -6,6 +6,7 @@ import com.sekai.picture.model.Category;
 import com.sekai.picture.model.Result;
 import com.sekai.picture.service.CategoryService;
 import jakarta.annotation.Resource;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +25,17 @@ public class CategoryServiceImpl implements CategoryService {
             return Result.fail("分类名称不能为空");
         }
         category.setName(category.getName().trim());
-        categoryMapper.insert(new SekaiPictureCategoryDO(category));
+        if (category.getName().length() > 64) {
+            return Result.fail("分类名称最多 64 个字符");
+        }
+        if (category.getDescription() != null && category.getDescription().length() > 255) {
+            return Result.fail("分类描述最多 255 个字符");
+        }
+        try {
+            categoryMapper.insert(new SekaiPictureCategoryDO(category));
+        } catch (DuplicateKeyException e) {
+            return Result.fail("该分类名称已存在，请换一个名字");
+        }
         return Result.ok(category, "分类创建成功");
     }
 

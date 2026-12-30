@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS ykd_ebusiness_user (
                       `gmt_created` datetime COMMENT '创建时间',
                       `gmt_modified` datetime COMMENT '修改时间',
                       `user_name` VARCHAR (20) NOT NULL COMMENT '用户名',
-                      `password` VARCHAR(50) NOT NULL COMMENT '加密过的密码',
+                      `password` VARCHAR(100) NOT NULL COMMENT '加密过的密码',
                       `mobile` VARCHAR(20) NOT NULL COMMENT '手机号',
                       `email` VARCHAR(50) COMMENT '邮箱',
                       `name` VARCHAR(50) NOT NULL COMMENT '真实姓名',

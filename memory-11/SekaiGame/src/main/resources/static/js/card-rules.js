@@ -171,6 +171,7 @@ function inferMember(card) {
 
 export function applyPlayableRules(card) {
     if (!card) return card;
+    if (card.type === "rule" || card.series === "ai_poster") return { ...card, enabled: card.enabled !== false, aiHints: { role: card.type === "monster" ? "attacker" : "support", priority: 0 } };
     const normalized = balanceMonsterStats({ ...card, enabled: card.enabled !== false });
     normalized.lore = typeof normalized.lore === "string" ? normalized.lore : "";
     normalized.aiHints = {
@@ -214,7 +215,17 @@ export function applyPlayableRules(card) {
     return normalized;
 }
 
+// 保留逐卡平衡后的守备值，避免按稀有度重算覆盖既有卡面。
+const authoredDefense = {
+    picture_ssr7_023: 2330, picture_ssr7_024: 2330, picture_ex_093: 2000,
+    picture_ex_094: 2000, picture_ex_095: 2140, picture_ex_098: 2000, picture_ex_099: 2000,
+    water_010: 1730, water_011: 1950, source_monster_008: 2350, source_monster_010: 2380,
+};
+
 export function normalizeCardPool(cards) {
     prepareSignatureParams(cards);
-    return cards.map(applyPlayableRules);
+    return cards.map(card => {
+        const playable = applyPlayableRules(card);
+        return Object.hasOwn(authoredDefense, card.id) ? { ...playable, defense: authoredDefense[card.id] } : playable;
+    });
 }

@@ -76,3 +76,19 @@ CREATE TABLE IF NOT EXISTS sekai_memory_book_order (
 
 CREATE INDEX IF NOT EXISTS idx_order_user_id ON sekai_memory_book_order(user_id);
 CREATE INDEX IF NOT EXISTS idx_order_status ON sekai_memory_book_order(status);
+
+CREATE TABLE IF NOT EXISTS sekai_memory_book_anime_order (
+    user_id BIGINT NOT NULL,
+    anime_id BIGINT NOT NULL,
+    position_index INT NOT NULL,
+    PRIMARY KEY (user_id, anime_id)
+);
+
+CREATE TABLE IF NOT EXISTS sekai_memory_book_login_daily (
+    user_id BIGINT NOT NULL,
+    login_day DATE NOT NULL,
+    login_count INT NOT NULL DEFAULT 0,
+    last_login_ms BIGINT,
+    last_seen_ms BIGINT NOT NULL,
+    PRIMARY KEY (user_id, login_day)
+);

@@ -41,6 +41,23 @@
         ORDER BY score DESC, id DESC
     </select>
 
+    <select id="selectOptions" resultMap="BaseResultMap">
+        SELECT id, title
+        FROM sekai_dataobject_anime_series
+        ORDER BY score DESC, id DESC
+    </select>
+
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sekai_dataobject_anime_series
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY score DESC, id DESC
+    </select>
+
     <select id="selectPage" resultMap="BaseResultMap">
         SELECT
         <include refid="Base_Column_List"/>

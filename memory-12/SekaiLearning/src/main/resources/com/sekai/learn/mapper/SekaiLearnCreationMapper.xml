@@ -65,4 +65,12 @@
         UPDATE sekai_learning_creations SET comments_count = comments_count + 1 WHERE id = #{id}
     </update>
 
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*) FROM sekai_learning_creations WHERE user_id = #{userId}
+    </select>
+
+    <select id="countTodayByUserId" resultType="int">
+        SELECT COUNT(*) FROM sekai_learning_creations WHERE user_id = #{userId} AND DATE(created_at) = CURDATE()
+    </select>
+
 </mapper>

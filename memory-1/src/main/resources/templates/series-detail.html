@@ -1,45 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${series.title + ' - 二次元数据锡通'}">番剧详情</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <meta name="theme-color" content="#0b0c0e">
-</head>
+<head th:replace="~{fragments/common :: head(${series.title + ' - 二次元数据锡通'})}"></head>
 <body>
 <!-- THESIS: 番剧详情页是关系档案，不是海报放大页，作品信息、登场人物和经典台词必须在一个连续阅读路径中成立。 OWN-WORLD: 深色档案室、幽灵段码、暖橙红强调色、软角边框和真实本地素材。 STORY: 用户确认作品身份，再向下读角色和台词，必要时切换到编辑状态。 FIRST VIEWPORT: 左侧封面建立作品锚点，右侧大标题与字段建立身份，操作位于关系信息之前。 FORM: 候选 5，七段数码显示器家族，seed 35146822。 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
-<nav class="top-nav" aria-label="主导航">
-    <a class="nav-brand" href="/home">
-        <span class="nav-logo">SDO</span>
-        <span>
-            <span class="nav-title">二次元数据锡通</span>
-            <span class="nav-subtitle">Sekai Data Object</span>
-        </span>
-    </a>
-    <div class="nav-links">
-        <a href="/home">首页</a>
-        <a href="/series" class="active">番剧</a>
-        <a href="/characters">人物</a>
-        <a href="/quotes">台词</a>
-    </div>
-    <div class="nav-user">
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题">浅色</button>
-        <span class="user-nick" th:text="${loginUser.nickName != null and !loginUser.nickName.isEmpty() ? loginUser.nickName : loginUser.userName}">成员</span>
-        <a href="/logout" class="logout-link">退出</a>
-        <button class="mobile-menu-toggle" type="button" data-mobile-menu aria-expanded="false" aria-controls="mobileNavPanel">菜单</button>
-    </div>
-</nav>
-<nav id="mobileNavPanel" class="mobile-nav-panel" aria-label="移动端导航" hidden>
-    <a href="/home">首页</a>
-    <a href="/series" class="active">番剧</a>
-    <a href="/characters">人物</a>
-    <a href="/quotes">台词</a>
-</nav>
+<th:block th:replace="~{fragments/common :: nav('series')}"></th:block>
 
 <main class="container">
-    <div class="flash-message success" th:if="${message}" th:text="${message}" role="status" aria-live="polite"></div>
-    <div class="flash-message error" th:if="${error}" th:text="${error}" role="alert"></div>
+    <th:block th:replace="~{fragments/common :: flash}"></th:block>
 
     <section class="detail-card" aria-labelledby="series-detail-title">
         <div class="detail-cover">
@@ -184,7 +151,7 @@
     </section>
 </main>
 
-<footer class="page-footer">© 2026 Sekai Data Object / 二次元数据锡通</footer>
-<script th:src="@{/js/app.js}" src="/js/app.js"></script>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
 </body>
 </html>

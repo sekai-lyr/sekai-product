@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Japanese 2D anime character illustration, expressive stylized anime face and eyes, delicate drawn nose and mouth, intentional hand-drawn lines, richly painted anime background. No photographic people, no live-action face, no realistic portrait. A forceful cinematic industrial fantasy anime painting of Blaze from Arknights, adult feline woman with long dark navy-blue hair, black cat ears, amber eyes, a black tactical sleeveless outfit with blue panels, orange headband and practical gloves, carrying one enormous industrial chainsaw with a clearly continuous toothed blade and solid mechanical handles. Card concept Flame-Saw Suppressing the Mountain. She works on a ruined mountain viaduct during a rescue, cutting a fallen steel beam blocking the path; no injured people, no gore. Orange sparks light her focused face, cool misty mountains and a deep city gorge behind, hanging cables, wet riveted girders and broken concrete, dark blue cape-like coat caught in the wind. Detailed painted anime with expressive hard-edged motion shapes, richly rendered steel scratches, leather straps, saw mechanics and strong believable anatomy, nuanced skin shadows, blue-black palette sliced by brilliant amber highlights, immense vertical depth without clutter. Native 2:3 portrait, independent new illustration, rich material finish and clear environmental depth. Crisp readable face, coherent hands and anatomy. No card frame, no text, no signature or logo, no collage. Eye-level medium-wide view from the intact bridge section, Blaze stands after the cut with chainsaw lowered beside her, one boot on a stable slab of concrete, hot severed beam glowing in the foreground and mountains fading upward behind her."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612021501,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_015_v2"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.65
+    }
+  }
+}

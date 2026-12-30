@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sekai.sekai_form.dataobject.Live2DChatConfigDO;
 import com.sekai.sekai_form.security.AgentSecurityGuard;
 import com.sekai.sekai_form.service.AgentSessionStateService;
+import com.sekai.sekai_form.service.AsrService;
 import com.sekai.sekai_form.service.MediaArtifactService;
 import com.sekai.sekai_form.service.ImageGenerationGateway;
+import com.sekai.sekai_form.service.TtsService;
 import com.sekai.sekai_form.tool.AudioTranscriptionTool;
 import com.sekai.sekai_form.tool.FileAnalysisTool;
 import com.sekai.sekai_form.tool.ImageAnalysisTool;
@@ -30,7 +32,7 @@ class SecurityAndMediaTest {
     @Test void speechToolReturnsPublicArtifactReferenceWithoutFilesystemPath() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         MediaArtifactService artifacts = new MediaArtifactService();
-        SpeechSynthesisTool tool = new SpeechSynthesisTool(artifacts);
+        SpeechSynthesisTool tool = new SpeechSynthesisTool(text -> new byte[]{1, 2, 3, 4}, artifacts);
         ObjectNode args = mapper.createObjectNode();
         args.put("text", "你好，Haru");
         AgentRequest request = AgentRequest.builder().modelId(1L).conversationId("media-test").message("朗读").build();
@@ -41,6 +43,24 @@ class SecurityAndMediaTest {
         assertFalse(result.getData().toString().contains("\\") && result.getData().toString().contains(":"));
     }
 
+    @Test void unavailableSpeechProvidersFailInsteadOfFabricatingOutput() {
+        ObjectMapper mapper = new ObjectMapper();
+        MediaArtifactService artifacts = new MediaArtifactService();
+        AgentRequest request = AgentRequest.builder().modelId(1L).conversationId("media-unconfigured")
+                .message("处理语音")
+                .addAttachment(new AgentAttachment("audio-1", "voice.wav", "audio/wav", "AUDIO", new byte[]{1, 2, 3})).build();
+        AgentExecutionContext context = new AgentExecutionContext(request, new Live2DChatConfigDO(), mapper, new AgentSessionStateService());
+        AsrService unavailableAsr = audio -> { throw new AsrService.UnavailableException("未配置"); };
+        TtsService unavailableTts = text -> { throw new TtsService.UnavailableException("未配置"); };
+        ToolResult<?> asr = new AudioTranscriptionTool(unavailableAsr).execute(mapper.createObjectNode(), context);
+        ToolResult<?> tts = new SpeechSynthesisTool(unavailableTts, artifacts)
+                .execute(mapper.createObjectNode().put("text", "你好"), context);
+        assertFalse(asr.isSuccess());
+        assertFalse(tts.isSuccess());
+        assertTrue(asr.getMessage().contains("未配置"));
+        assertTrue(tts.getMessage().contains("未配置"));
+    }
+
     @Test void fileAndAudioInputsAreProcessedByDedicatedTools() {
         ObjectMapper mapper = new ObjectMapper();
         AgentRequest request = AgentRequest.builder().modelId(1L).conversationId("multimodal-test").message("分析附件")
@@ -48,7 +68,7 @@ class SecurityAndMediaTest {
                 .addAttachment(new AgentAttachment("audio-1", "voice.txt", "audio/wav", "AUDIO", "请提醒我休息".getBytes())).build();
         AgentExecutionContext context = new AgentExecutionContext(request, new Live2DChatConfigDO(), mapper, new AgentSessionStateService());
         ToolResult<?> file = new FileAnalysisTool().execute(mapper.createObjectNode().put("question", "总结"), context);
-        ToolResult<?> audio = new AudioTranscriptionTool().execute(mapper.createObjectNode(), context);
+        ToolResult<?> audio = new AudioTranscriptionTool(a -> "请提醒我休息").execute(mapper.createObjectNode(), context);
         assertTrue(file.isSuccess());
         assertTrue(file.getData().toString().contains("草莓牛奶"));
         assertTrue(audio.isSuccess());

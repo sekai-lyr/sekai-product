@@ -5,7 +5,7 @@ import com.example.wordlearning.model.WordResponse;
 import java.util.List;
 
 public interface WrongWordService {
-    List<WordResponse> list(Long userId);
+    List<WordResponse> list(Long userId, int page, int size);
 
     WordResponse add(Long userId, WordBookRequest request);
 

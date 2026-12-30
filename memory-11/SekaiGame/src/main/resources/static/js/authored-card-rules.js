@@ -490,7 +490,7 @@ function authoredEffectCost(card) {
 const LABELS = {
     scout: "寻找伙伴", study: "构思", prepare: "积累记忆", recover: "重逢", recycle: "往复", deploy: "登台", revive: "再演", recall: "越界归来",
     shelter: "庇护", seal: "封印", sleep: "幻梦", freeze: "静止", poison: "毒蝶", bomb: "引爆", charge: "蓄势", burst: "解放",
-    twin: "连击", pierce: "贯穿", ward: "界限", ambush: "伏线", token: "替身", exchange: "交替", chorus: "合奏", sanctuary: "献祭祈愿",
+    venom: "剧毒", twin: "连击", pierce: "贯穿", ward: "界限", ambush: "伏线", token: "替身", exchange: "交替", chorus: "合奏", sanctuary: "献祭祈愿",
     purify: "净化", intercept: "阻断", mirror: "映照", rescue: "救援", reversal: "反转", retreat: "撤离", reprisal: "追偿", returnSelf: "死亡回归", inherit: "传承", devour: "吞噬", timeStop: "时间停止",
     disarm: "拆解", recon: "洞察", gamble: "命运判定", dice: "命运骰", scry: "观星", mindgame: "心理战", emotion: "情绪觉醒",
 };
@@ -578,6 +578,15 @@ Object.assign(CHARACTER_SKILLS, {
 export function hasAuthoredRules(id) { return Object.hasOwn(RECIPES, id); }
 
 const SIGNATURE_PARAMS = new Map();
+// 按 signature-tuning 中逐卡指定的候选分配，避免目录增删改变招牌技能。
+const signatureSlots = {
+    bleed: { picture_ex_014: 3, picture_ex_020: 4, source_monster_012: 5, picture_ssr7_049: 2 },
+    curse: { source_monster_008: 3, picture_ssr7_032: 2 },
+    detonate: { source_monster_013: 4 },
+    gamble: { picture_ssr7_036: 0 },
+    ignite: { picture_ssr7_026: 1 },
+    domain: { picture_ex_107: 2 },
+};
 
 /** SSR/UR 怪兽的第二条"支援余响"：低强度、可控、无目标选择，用于增加组合与手感。 */
 const SECONDARY_SUPPORT = [
@@ -612,7 +621,13 @@ export function prepareSignatureParams(cards) {
     const COUNT_KEYS = new Set(["count", "limit", "stacks", "turns", "draw"]);
     for (const [action, ids] of groups) {
         const base = paramCandidatesFor(action);
-        const candidates = ids.length > base.length ? extendParamCandidates(base, ids.length) : base;
+        const candidates = ids.length > base.length ? extendParamCandidates(base, ids.length) : [...base];
+        for (const [id, slot] of Object.entries(signatureSlots[action] || {})) {
+            const i = ids.indexOf(id);
+            if (i < 0) continue;
+            const from = candidates.findIndex(value => JSON.stringify(value) === JSON.stringify(base[slot]));
+            if (from >= 0) [candidates[i], candidates[from]] = [candidates[from], candidates[i]];
+        }
         if (ids.length > candidates.length) console.warn(`[signature] 参数候选不足：${action}（${ids.length} 张）`);
         // 稀有度缩放/四舍五入可能把两个候选压成同一个有效值，这里按最终生效值去重微调。
         const used = new Set();
@@ -632,6 +647,9 @@ export function prepareSignatureParams(cards) {
             SIGNATURE_PARAMS.set(id, candidate);
         });
     }
+    // Keep this card distinct from picture_ex_084, whose strategy override uses 3/1/350.
+    if (byId.has("nc_sp_ss_005")) SIGNATURE_PARAMS.set("nc_sp_ss_005", { count: 4, draw: 1, heal: 600 });
+    if (byId.has("picture_ex_100")) SIGNATURE_PARAMS.set("picture_ex_100", { count: 3, draw: 2, heal: 0 });
 }
 
 function signatureTargetIn(recipes, card, applyProfile = true) {

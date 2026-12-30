@@ -96,11 +96,16 @@ class AssistantChatIntegrationTest {
                         .filter(reminder -> !reminder.isSent() && reminder.getRemindTime().isBefore(invocation.getArgument(1)))
                         .toList());
         ReminderService reminderService = new ReminderService(repository);
+        AssistantKnowledgeService knowledge = new AssistantKnowledgeService("target/no-external-knowledge");
         SpringAiTools tools = new SpringAiTools(null, null, null, null, null, null,
-                reminderService, null, null);
-        ToolCallingService toolCalling = new ToolCallingService(llm, tools, memory, null, event -> {});
+                reminderService, null, null, null, null, null, knowledge);
+        ToolCallingService toolCalling = new ToolCallingService(llm, tools, memory, null, event -> {},
+                knowledge);
         AiController controller = new AiController(new SpringAiChatService(toolCalling), toolCalling,
-                null, null, null, memory, mock(VectorStoreService.class), new VisionService(config));
+                null, null, null, memory, mock(VectorStoreService.class), new VisionService(config),
+                new com.example.demo.diagnosis.AiFailureNarrator(config),
+                // 意图层默认关闭：narrowToolsByIntent 在 enabled=false 时直接返回原工具集，不会用到识别服务
+                null, new com.example.demo.intent.IntentProperties());
         mvc = MockMvcBuilders.standaloneSetup(controller, new MovieReminderController(reminderService)).build();
     }
 
@@ -125,6 +130,51 @@ class AssistantChatIntegrationTest {
         assertThat(requests.get(2).getJSONArray("messages").toJSONString()).contains("小白").doesNotContain("推荐动画");
         assertThat(memory.getConversationHistory("plant:shared")).hasSize(4);
         assertThat(memory.getConversationHistory("anime:shared")).hasSize(2);
+    }
+
+    @Test
+    void sameClientIdKeepsTravelHistoryAndToolsSeparateFromCare() throws Exception {
+        replies.add(text("记下了，十一月去杭州。"));
+        stream("travel", "我十一月去杭州");
+        replies.add(text("龟背竹需要散射光。"));
+        stream("plant", "龟背竹怎么养");
+        replies.add(text("你十一月要去杭州。"));
+        stream("travel", "我几月要去哪里？");
+
+        assertThat(requests.get(0).getJSONArray("messages").getJSONObject(0).getString("content")).contains("远行向导");
+        assertThat(requests.get(0).getJSONArray("tools").toJSONString())
+                .contains("getLocationInfo").doesNotContain("createCareReminder", "searchAnime");
+        assertThat(requests.get(1).getJSONArray("messages").toJSONString()).doesNotContain("杭州").contains("绿意管家");
+        assertThat(requests.get(2).getJSONArray("messages").toJSONString()).contains("杭州").doesNotContain("龟背竹");
+        assertThat(memory.getConversationHistory("travel:shared")).hasSize(4);
+        assertThat(memory.getConversationHistory("plant:shared")).hasSize(2);
+    }
+
+    @Test
+    void travelReferencesStayOutOfOtherAssistants() throws Exception {
+        replies.add(text("杭州西湖适合秋天。"));
+        stream("travel", "介绍杭州");
+        replies.add(text("这是芙莉莲的故事。"));
+        stream("anime", "介绍葬送的芙莉莲");
+
+        String travelPrompt = requests.get(0).getJSONArray("messages").getJSONObject(0).getString("content");
+        String animePrompt = requests.get(1).getJSONArray("messages").getJSONObject(0).getString("content");
+        assertThat(travelPrompt).contains("维基导游", "CC BY-SA").doesNotContain("frieren-anime.jp");
+        assertThat(animePrompt).contains("frieren-anime.jp").doesNotContain("维基导游");
+        assertThat(requests.get(0).getJSONArray("tools").toJSONString()).doesNotContain("createAnimeReminder");
+    }
+
+    @Test
+    void independentReferencesReachTheModelBeforeAnyConversationHistoryExists() throws Exception {
+        replies.add(text("这是芙莉莲的故事。"));
+        stream("anime", "介绍葬送的芙莉莲");
+        replies.add(text("龟背竹对猫有毒。"));
+        stream("plant", "龟背竹对猫安全吗");
+
+        String animePrompt = requests.get(0).getJSONArray("messages").getJSONObject(0).getString("content");
+        String plantPrompt = requests.get(1).getJSONArray("messages").getJSONObject(0).getString("content");
+        assertThat(animePrompt).contains("https://frieren-anime.jp/intro/", "核验日期").doesNotContain("Monstera deliciosa");
+        assertThat(plantPrompt).contains("Monstera deliciosa", "aspca.org").doesNotContain("https://frieren-anime.jp/intro/");
     }
 
     @Test

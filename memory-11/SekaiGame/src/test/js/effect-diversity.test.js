@@ -7,7 +7,7 @@ import { describeThemedAction } from "../../main/resources/static/js/themed-effe
 test("每张卡的主效果文本与整卡说明全部互不相同", () => {
     const seenPrimary = new Map();
     const seenCard = new Map();
-    for (const card of ALL_CARDS) {
+    for (const card of ALL_CARDS.filter(item => item.type !== "rule")) {
         const primary = (card.effects || [])[0];
         if (primary) {
             const text = `${primary.trigger || ""}|${primary.description || ""}`;
@@ -21,7 +21,7 @@ test("每张卡的主效果文本与整卡说明全部互不相同", () => {
 });
 
 test("自制卡的效果文字与引擎参数一致（卡面即结算）", () => {
-    for (const card of ALL_CARDS.filter(item => item.series !== "starter_ygo")) {
+    for (const card of ALL_CARDS.filter(item => item.type !== "rule" && item.series !== "starter_ygo")) {
         for (const effect of card.effects || []) {
             if (effect.type !== "themedAction") continue;
             const text = describeThemedAction(effect);
@@ -33,7 +33,7 @@ test("自制卡的效果文字与引擎参数一致（卡面即结算）", () =>
 
 test("同一动作的每张卡主效果参数组合唯一（支援余响允许共用模板）", () => {
     const groups = new Map();
-    for (const card of ALL_CARDS.filter(item => item.series !== "starter_ygo")) {
+    for (const card of ALL_CARDS.filter(item => item.type !== "rule" && item.series !== "starter_ygo")) {
         const primary = (card.effects || [])[0];
         if (!primary || primary.type !== "themedAction") continue;
         const key = `${primary.trigger}|${primary.action}`;

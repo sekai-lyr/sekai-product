@@ -1,3 +1,6 @@
+import { RULE_SAMPLES } from "./rule-cards.js";
+import { AI_POSTER_CARDS } from "./ai-poster-cards.js";
+import { SHOP_ARTS } from "./art-shop-catalog.js";
 import { applyStrategyRules } from "./strategy-card-rules.js";
 /**
  * catalog.js - 游戏使用的完整卡牌目录与插画映射
@@ -9,6 +12,7 @@ import { GENERATED_CARDS } from "./generated-cards.js?v=1.0.1";
 import { PICTURE_EXTENSION_CARDS } from "./picture-extension.js?v=1.0.3";
 import { PICTURE_SSR7_CARDS } from "./picture-ssr7.js?v=1.0.5";
 import { YGO_STARTER_CARDS } from "./ygo-starter.js";
+import { RESTORED_PORTRAIT_CARDS } from "./restored-portrait-cards.js";
 import { NIGHTCORD_ART, getArtById, getDefaultArt } from "./nightcord-art.js";
 import { normalizeCardPool } from "./card-rules.js?v=1.8.4";
 import { withCardImageSources } from "./card-images.js?v=1.0.0";
@@ -18,7 +22,7 @@ const MEMBER_FALLBACK = {
 };
 
 // 归一化后再把卡图换成构建期生成的 WebP 缩略图（见 card-images.js）
-export const ALL_CARDS = withCardImageSources(normalizeCardPool([...YGO_STARTER_CARDS, ...PICTURE_SSR7_CARDS, ...PICTURE_EXTENSION_CARDS, ...ELEMENT_CARDS, ...ANIME_CARDS, ...IMAGE_CARDS, ...GENERATED_CARDS]).map(applyStrategyRules));
+export const ALL_CARDS = withCardImageSources(normalizeCardPool([...RULE_SAMPLES, ...AI_POSTER_CARDS, ...YGO_STARTER_CARDS, ...RESTORED_PORTRAIT_CARDS, ...PICTURE_SSR7_CARDS, ...PICTURE_EXTENSION_CARDS, ...ELEMENT_CARDS, ...ANIME_CARDS, ...IMAGE_CARDS, ...GENERATED_CARDS]).map(applyStrategyRules));
 export const NIGHTCORD_ONLY = ALL_CARDS.filter(card => card.series === "nightcord");
 
 export function getCardById(cardId) {
@@ -26,6 +30,9 @@ export function getCardById(cardId) {
 }
 
 export function getCardArts(cardId) {
+    const variants = SHOP_ARTS.filter(art => art.cardId === cardId);
+    const card = getCardById(cardId);
+    if (variants.length && card) return [{ artId: `${cardId}__default`, image: card.originalImage || card.image, thumbnail: card.thumbnail || card.image, isDefault: true }, ...variants];
     return NIGHTCORD_ART[cardId] ? [...NIGHTCORD_ART[cardId]] : [];
 }
 
@@ -36,7 +43,9 @@ function getFallbackArt(card) {
 
 export function hydrateCardArt(card, selectedArtByCard = {}) {
     if (!card) return null;
-    if (card.series !== "nightcord" || card.id?.startsWith("gallery_")) {
+    const skin = SHOP_ARTS.find(art => art.artId === selectedArtByCard?.[card.id] && art.cardId === card.id);
+    if (skin) return { ...card, image: skin.image.replace(".png", "-thumb.webp"), thumbnail: skin.image.replace(".png", "-thumb.webp"), fullImage: skin.image.replace(".png", "-card.webp"), originalImage: skin.image, selectedArtId: skin.artId, objectPosition: "center" };
+    if (card.illustrationVersion === "restored-20261207" || card.series !== "nightcord" || card.id?.startsWith("gallery_")) {
         return { ...card };
     }
 

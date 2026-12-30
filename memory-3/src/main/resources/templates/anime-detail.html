@@ -63,7 +63,7 @@
         <section class="detail-grid">
             <div class="detail-section">
                 <h3>关联角色</h3>
-                <form class="inline-form" action="/characters/add" method="post">
+                <form class="inline-form" th:action="@{/characters/add}" method="post">
                     <input type="hidden" name="animeId" th:value="${anime.id}">
                     <input type="hidden" name="returnTo" th:value="@{'/anime/' + ${anime.id}}">
                     <div class="form-row">
@@ -106,7 +106,7 @@
 
             <div class="detail-section">
                 <h3>关联台词</h3>
-                <form class="inline-form" action="/quotes/add" method="post" enctype="multipart/form-data">
+                <form class="inline-form" th:action="@{/quotes/add}" method="post" enctype="multipart/form-data">
                     <input type="hidden" name="animeId" th:value="${anime.id}">
                     <input type="hidden" name="returnTo" th:value="@{'/anime/' + ${anime.id}}">
                     <div class="form-group">

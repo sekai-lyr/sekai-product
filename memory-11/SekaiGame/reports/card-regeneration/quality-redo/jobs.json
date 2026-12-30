@@ -1,0 +1,1653 @@
+{
+  "picture_ssr7_004": [
+    {
+      "variant": 1,
+      "prompt_id": "a6e2a32a-0f18-4878-8067-36bd29490b66",
+      "submitted": 1796170218.139757,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "a6e2a32a-0f18-4878-8067-36bd29490b66",
+              "timestamp": 1796170218160
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "a6e2a32a-0f18-4878-8067-36bd29490b66",
+              "timestamp": 1796170218213
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "a6e2a32a-0f18-4878-8067-36bd29490b66",
+              "timestamp": 1796170438867
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 220.707,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_004_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "23ec024b-83e3-4318-88de-d5fa764e27f3",
+      "submitted": 1796170218.2387068,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "23ec024b-83e3-4318-88de-d5fa764e27f3",
+              "timestamp": 1796170440915
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "23ec024b-83e3-4318-88de-d5fa764e27f3",
+              "timestamp": 1796170440917
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "23ec024b-83e3-4318-88de-d5fa764e27f3",
+              "timestamp": 1796170653190
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 212.275,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_004_v2_00001_.png"
+    },
+    {
+      "variant": 3,
+      "prompt_id": "4a6dc7ae-4b8d-4d5d-a942-b944bcfe40ae",
+      "submitted": 1796170704.3861287,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "4a6dc7ae-4b8d-4d5d-a942-b944bcfe40ae",
+              "timestamp": 1796171983909
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "4a6dc7ae-4b8d-4d5d-a942-b944bcfe40ae",
+              "timestamp": 1796171983912
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "4a6dc7ae-4b8d-4d5d-a942-b944bcfe40ae",
+              "timestamp": 1796172210510
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 226.601,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_004_v3_00001_.png"
+    }
+  ],
+  "picture_ssr7_005": [
+    {
+      "variant": 1,
+      "prompt_id": "22953cbe-3c19-42a9-a064-6473d7a13595",
+      "submitted": 1796170218.2580009,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "22953cbe-3c19-42a9-a064-6473d7a13595",
+              "timestamp": 1796170653561
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "22953cbe-3c19-42a9-a064-6473d7a13595",
+              "timestamp": 1796170653563
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "22953cbe-3c19-42a9-a064-6473d7a13595",
+              "timestamp": 1796170872121
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 218.56,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_005_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "c706557b-6ff7-4b8c-bdcc-427b2632f7b5",
+      "submitted": 1796170218.26426,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "c706557b-6ff7-4b8c-bdcc-427b2632f7b5",
+              "timestamp": 1796170872464
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "c706557b-6ff7-4b8c-bdcc-427b2632f7b5",
+              "timestamp": 1796170872466
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "c706557b-6ff7-4b8c-bdcc-427b2632f7b5",
+              "timestamp": 1796171085495
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 213.031,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_005_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_006": [
+    {
+      "variant": 1,
+      "prompt_id": "0c442c36-3034-403d-8a42-74c5fe3443f7",
+      "submitted": 1796170218.290737,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "0c442c36-3034-403d-8a42-74c5fe3443f7",
+              "timestamp": 1796171085851
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "0c442c36-3034-403d-8a42-74c5fe3443f7",
+              "timestamp": 1796171085853
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "0c442c36-3034-403d-8a42-74c5fe3443f7",
+              "timestamp": 1796171309900
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 224.049,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_006_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "3ea602a1-18ef-4daa-9a7c-4323eda6c99f",
+      "submitted": 1796170218.2982094,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "3ea602a1-18ef-4daa-9a7c-4323eda6c99f",
+              "timestamp": 1796171310250
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "3ea602a1-18ef-4daa-9a7c-4323eda6c99f",
+              "timestamp": 1796171310251
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "3ea602a1-18ef-4daa-9a7c-4323eda6c99f",
+              "timestamp": 1796171534430
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 224.18,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_006_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_007": [
+    {
+      "variant": 1,
+      "prompt_id": "e3b9561b-0b0f-46a3-a447-099d2b6c2066",
+      "submitted": 1796170218.3045943,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "e3b9561b-0b0f-46a3-a447-099d2b6c2066",
+              "timestamp": 1796171534815
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "e3b9561b-0b0f-46a3-a447-099d2b6c2066",
+              "timestamp": 1796171534817
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "e3b9561b-0b0f-46a3-a447-099d2b6c2066",
+              "timestamp": 1796171758648
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.833,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_007_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "f12a0dc5-7304-437c-8bb4-9a63671acc99",
+      "submitted": 1796170218.3360388,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "f12a0dc5-7304-437c-8bb4-9a63671acc99",
+              "timestamp": 1796171759036
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "f12a0dc5-7304-437c-8bb4-9a63671acc99",
+              "timestamp": 1796171759038
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "f12a0dc5-7304-437c-8bb4-9a63671acc99",
+              "timestamp": 1796171983516
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 224.48,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_007_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_008": [
+    {
+      "variant": 1,
+      "prompt_id": "da245d18-5ede-4e5f-87c2-0ed2d7b4eda8",
+      "submitted": 1796171012.8023114,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "da245d18-5ede-4e5f-87c2-0ed2d7b4eda8",
+              "timestamp": 1796172210888
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "da245d18-5ede-4e5f-87c2-0ed2d7b4eda8",
+              "timestamp": 1796172210891
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "da245d18-5ede-4e5f-87c2-0ed2d7b4eda8",
+              "timestamp": 1796172437618
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 226.73,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_008_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "7610d066-003d-4fe3-9c30-7e93bf5ed971",
+      "submitted": 1796171012.807574,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "7610d066-003d-4fe3-9c30-7e93bf5ed971",
+              "timestamp": 1796172438267
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "7610d066-003d-4fe3-9c30-7e93bf5ed971",
+              "timestamp": 1796172438268
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "7610d066-003d-4fe3-9c30-7e93bf5ed971",
+              "timestamp": 1796172664700
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 226.433,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_008_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_009": [
+    {
+      "variant": 1,
+      "prompt_id": "93d3b54f-10d2-4814-869b-d5dcaa4b1d2b",
+      "submitted": 1796171012.8198776,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "93d3b54f-10d2-4814-869b-d5dcaa4b1d2b",
+              "timestamp": 1796172665051
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "93d3b54f-10d2-4814-869b-d5dcaa4b1d2b",
+              "timestamp": 1796172665053
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "93d3b54f-10d2-4814-869b-d5dcaa4b1d2b",
+              "timestamp": 1796172888934
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.883,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_009_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "7ea31a21-3265-4c86-9993-8bfd11821cc1",
+      "submitted": 1796171012.8496084,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "7ea31a21-3265-4c86-9993-8bfd11821cc1",
+              "timestamp": 1796172889313
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "7ea31a21-3265-4c86-9993-8bfd11821cc1",
+              "timestamp": 1796172889314
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "7ea31a21-3265-4c86-9993-8bfd11821cc1",
+              "timestamp": 1796173114251
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 224.938,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_009_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_010": [
+    {
+      "variant": 1,
+      "prompt_id": "977d42fe-d782-4363-be19-900272ef5aab",
+      "submitted": 1796171012.8541615,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "977d42fe-d782-4363-be19-900272ef5aab",
+              "timestamp": 1796173114608
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "977d42fe-d782-4363-be19-900272ef5aab",
+              "timestamp": 1796173114610
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "977d42fe-d782-4363-be19-900272ef5aab",
+              "timestamp": 1796173338324
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.716,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_010_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "30c83a9f-71e4-47c4-863c-2efc1c95fb2c",
+      "submitted": 1796171012.880685,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "30c83a9f-71e4-47c4-863c-2efc1c95fb2c",
+              "timestamp": 1796173338677
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "30c83a9f-71e4-47c4-863c-2efc1c95fb2c",
+              "timestamp": 1796173338679
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "30c83a9f-71e4-47c4-863c-2efc1c95fb2c",
+              "timestamp": 1796173564592
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 225.915,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_010_v2_00001_.png"
+    },
+    {
+      "variant": 3,
+      "prompt_id": "441c2704-7db2-4ab2-9f8d-12a5b0061f98",
+      "submitted": 1796174210.7264464,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "441c2704-7db2-4ab2-9f8d-12a5b0061f98",
+              "timestamp": 1796174236727
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "441c2704-7db2-4ab2-9f8d-12a5b0061f98",
+              "timestamp": 1796174236729
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "441c2704-7db2-4ab2-9f8d-12a5b0061f98",
+              "timestamp": 1796174462144
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 225.417,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_010_v3_00001_.png"
+    },
+    {
+      "variant": 4,
+      "prompt_id": "980c5731-79ee-4eee-b711-e70adc90ed75",
+      "submitted": 1796174957.6273904,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "980c5731-79ee-4eee-b711-e70adc90ed75",
+              "timestamp": 1796175132528
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "980c5731-79ee-4eee-b711-e70adc90ed75",
+              "timestamp": 1796175132529
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "980c5731-79ee-4eee-b711-e70adc90ed75",
+              "timestamp": 1796175358237
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 225.709,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_010_v4_00001_.png"
+    }
+  ],
+  "picture_ssr7_011": [
+    {
+      "variant": 1,
+      "prompt_id": "e4ad63b3-90a1-43e5-8201-a760128d37d9",
+      "submitted": 1796171012.8927984,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "e4ad63b3-90a1-43e5-8201-a760128d37d9",
+              "timestamp": 1796173564966
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "e4ad63b3-90a1-43e5-8201-a760128d37d9",
+              "timestamp": 1796173564969
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "e4ad63b3-90a1-43e5-8201-a760128d37d9",
+              "timestamp": 1796173788612
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.646,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_011_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "675c9fb2-d36c-48b6-ac1b-774542af21cc",
+      "submitted": 1796171012.8980453,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "675c9fb2-d36c-48b6-ac1b-774542af21cc",
+              "timestamp": 1796173788964
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "675c9fb2-d36c-48b6-ac1b-774542af21cc",
+              "timestamp": 1796173788966
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "675c9fb2-d36c-48b6-ac1b-774542af21cc",
+              "timestamp": 1796174011824
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 222.86,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_011_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_012": [
+    {
+      "variant": 1,
+      "prompt_id": "2fd4d393-fe01-48f4-8f65-af5e46d47d6b",
+      "submitted": 1796171012.903274,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "2fd4d393-fe01-48f4-8f65-af5e46d47d6b",
+              "timestamp": 1796174012192
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "2fd4d393-fe01-48f4-8f65-af5e46d47d6b",
+              "timestamp": 1796174012194
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "2fd4d393-fe01-48f4-8f65-af5e46d47d6b",
+              "timestamp": 1796174236345
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 224.153,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_012_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "baef7db2-cf3b-40ca-abb3-65d9a2ba52c4",
+      "submitted": 1796171012.907705,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "baef7db2-cf3b-40ca-abb3-65d9a2ba52c4",
+              "timestamp": 1796174462512
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "baef7db2-cf3b-40ca-abb3-65d9a2ba52c4",
+              "timestamp": 1796174462513
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "baef7db2-cf3b-40ca-abb3-65d9a2ba52c4",
+              "timestamp": 1796174686139
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.627,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_012_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_013": [
+    {
+      "variant": 1,
+      "prompt_id": "f1166543-3642-4d33-8b87-3a8dd9677b0a",
+      "submitted": 1796171012.926479,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "f1166543-3642-4d33-8b87-3a8dd9677b0a",
+              "timestamp": 1796174686507
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "f1166543-3642-4d33-8b87-3a8dd9677b0a",
+              "timestamp": 1796174686508
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "f1166543-3642-4d33-8b87-3a8dd9677b0a",
+              "timestamp": 1796174909010
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 222.503,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_013_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "2ca2d933-51a0-4acb-a5d7-0502b44cb53b",
+      "submitted": 1796171012.9315004,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "2ca2d933-51a0-4acb-a5d7-0502b44cb53b",
+              "timestamp": 1796174909362
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "2ca2d933-51a0-4acb-a5d7-0502b44cb53b",
+              "timestamp": 1796174909363
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "2ca2d933-51a0-4acb-a5d7-0502b44cb53b",
+              "timestamp": 1796175132177
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 222.815,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_013_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_014": [
+    {
+      "variant": 1,
+      "prompt_id": "15284940-d3f4-4cd8-b91c-6bd99ddd662b",
+      "submitted": 1796171012.9575903,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "15284940-d3f4-4cd8-b91c-6bd99ddd662b",
+              "timestamp": 1796175359001
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "15284940-d3f4-4cd8-b91c-6bd99ddd662b",
+              "timestamp": 1796175359003
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "15284940-d3f4-4cd8-b91c-6bd99ddd662b",
+              "timestamp": 1796175590720
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 231.719,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_014_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "47527579-c182-404f-882b-0924841a3571",
+      "submitted": 1796171012.9624376,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "47527579-c182-404f-882b-0924841a3571",
+              "timestamp": 1796175591086
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "47527579-c182-404f-882b-0924841a3571",
+              "timestamp": 1796175591088
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "47527579-c182-404f-882b-0924841a3571",
+              "timestamp": 1796175814447
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.361,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_014_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_015": [
+    {
+      "variant": 1,
+      "prompt_id": "722787f8-7665-4818-8476-9f2259b9a650",
+      "submitted": 1796171012.967864,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "722787f8-7665-4818-8476-9f2259b9a650",
+              "timestamp": 1796175814821
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "722787f8-7665-4818-8476-9f2259b9a650",
+              "timestamp": 1796175814823
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "722787f8-7665-4818-8476-9f2259b9a650",
+              "timestamp": 1796176038725
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.904,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_015_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "882a855f-fb2e-4906-9088-facede810548",
+      "submitted": 1796171012.9726021,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "882a855f-fb2e-4906-9088-facede810548",
+              "timestamp": 1796176039122
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "882a855f-fb2e-4906-9088-facede810548",
+              "timestamp": 1796176039124
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "882a855f-fb2e-4906-9088-facede810548",
+              "timestamp": 1796176262944
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 223.822,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_015_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_016": [
+    {
+      "variant": 1,
+      "prompt_id": "26db4401-a449-481c-a4cf-3a6360308247",
+      "submitted": 1796172226.0440938,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "26db4401-a449-481c-a4cf-3a6360308247",
+              "timestamp": 1796176263312
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "26db4401-a449-481c-a4cf-3a6360308247",
+              "timestamp": 1796176263314
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "26db4401-a449-481c-a4cf-3a6360308247",
+              "timestamp": 1796176494072
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 230.76,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_016_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "ec422229-ca3a-48fc-b7c6-a6f41fdb9971",
+      "submitted": 1796172226.065256,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "ec422229-ca3a-48fc-b7c6-a6f41fdb9971",
+              "timestamp": 1796176494430
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "ec422229-ca3a-48fc-b7c6-a6f41fdb9971",
+              "timestamp": 1796176494432
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "ec422229-ca3a-48fc-b7c6-a6f41fdb9971",
+              "timestamp": 1796176714774
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 220.344,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_016_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_018": [
+    {
+      "variant": 1,
+      "prompt_id": "a52a79e8-a3c3-4686-bafb-5a96d2bdc141",
+      "submitted": 1796172226.070494,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "a52a79e8-a3c3-4686-bafb-5a96d2bdc141",
+              "timestamp": 1796176715145
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "a52a79e8-a3c3-4686-bafb-5a96d2bdc141",
+              "timestamp": 1796176715147
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "a52a79e8-a3c3-4686-bafb-5a96d2bdc141",
+              "timestamp": 1796176934677
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 219.532,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_018_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "2808400f-1a03-4535-ad08-e967d01e081c",
+      "submitted": 1796172226.0958085,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "2808400f-1a03-4535-ad08-e967d01e081c",
+              "timestamp": 1796176935031
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "2808400f-1a03-4535-ad08-e967d01e081c",
+              "timestamp": 1796176935033
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "2808400f-1a03-4535-ad08-e967d01e081c",
+              "timestamp": 1796177154559
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 219.528,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_018_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_019": [
+    {
+      "variant": 1,
+      "prompt_id": "52674d88-1dce-40c9-8b36-0aa363ca8caa",
+      "submitted": 1796172226.1109343,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "52674d88-1dce-40c9-8b36-0aa363ca8caa",
+              "timestamp": 1796177154913
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "52674d88-1dce-40c9-8b36-0aa363ca8caa",
+              "timestamp": 1796177154914
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "52674d88-1dce-40c9-8b36-0aa363ca8caa",
+              "timestamp": 1796177374521
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 219.608,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_019_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "1d9b2b27-b91b-4b2e-854f-e47919e4bb42",
+      "submitted": 1796172226.1429296,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "1d9b2b27-b91b-4b2e-854f-e47919e4bb42",
+              "timestamp": 1796177374899
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "1d9b2b27-b91b-4b2e-854f-e47919e4bb42",
+              "timestamp": 1796177374901
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "1d9b2b27-b91b-4b2e-854f-e47919e4bb42",
+              "timestamp": 1796177595999
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 221.1,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_019_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_020": [
+    {
+      "variant": 1,
+      "prompt_id": "445b764e-1ede-4a6e-985c-75976402f7e9",
+      "submitted": 1796172226.1484804,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "445b764e-1ede-4a6e-985c-75976402f7e9",
+              "timestamp": 1796177596360
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "445b764e-1ede-4a6e-985c-75976402f7e9",
+              "timestamp": 1796177596362
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "445b764e-1ede-4a6e-985c-75976402f7e9",
+              "timestamp": 1796177816503
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 220.143,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_020_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "7ce07dcd-9db8-4989-8040-e425e72f103a",
+      "submitted": 1796172226.1546676,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "7ce07dcd-9db8-4989-8040-e425e72f103a",
+              "timestamp": 1796177816869
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "7ce07dcd-9db8-4989-8040-e425e72f103a",
+              "timestamp": 1796177816871
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "7ce07dcd-9db8-4989-8040-e425e72f103a",
+              "timestamp": 1796178036364
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 219.495,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_020_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_021": [
+    {
+      "variant": 1,
+      "prompt_id": "846adee4-bff4-4a22-8c23-7ad19e000bd9",
+      "submitted": 1796172226.1747103,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "846adee4-bff4-4a22-8c23-7ad19e000bd9",
+              "timestamp": 1796178036741
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6"
+              ],
+              "prompt_id": "846adee4-bff4-4a22-8c23-7ad19e000bd9",
+              "timestamp": 1796178036744
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "846adee4-bff4-4a22-8c23-7ad19e000bd9",
+              "timestamp": 1796178255900
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 219.159,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_021_v1_00001_.png"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "cc30edfe-464d-40ef-a47a-2bf7fa79968f",
+      "submitted": 1796172226.1822045,
+      "status": "complete",
+      "execution": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "cc30edfe-464d-40ef-a47a-2bf7fa79968f",
+              "timestamp": 1796178256253
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "3",
+                "5",
+                "6",
+                "13"
+              ],
+              "prompt_id": "cc30edfe-464d-40ef-a47a-2bf7fa79968f",
+              "timestamp": 1796178256254
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "cc30edfe-464d-40ef-a47a-2bf7fa79968f",
+              "timestamp": 1796178475517
+            }
+          ]
+        ]
+      },
+      "gpu_seconds": 219.264,
+      "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_021_v2_00001_.png"
+    }
+  ],
+  "picture_ssr7_022": [
+    {
+      "variant": 1,
+      "prompt_id": "cd54d1ac-6f7f-403f-88bf-b662ff991eb7",
+      "submitted": 1796172226.203925,
+      "status": "pending"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "53dddded-334c-4b8b-b3e4-fb130f14171c",
+      "submitted": 1796172226.2098799,
+      "status": "pending"
+    }
+  ],
+  "picture_ssr7_023": [
+    {
+      "variant": 1,
+      "prompt_id": "469137a8-1c1b-4f05-b674-26d161ab0286",
+      "submitted": 1796172226.234789,
+      "status": "pending"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "8ea534be-4ccd-4d1e-b1bd-5473d4a86140",
+      "submitted": 1796172226.2507885,
+      "status": "pending"
+    }
+  ],
+  "picture_ssr7_024": [
+    {
+      "variant": 1,
+      "prompt_id": "4775da2b-8cfa-41fd-bad1-315d8124fed5",
+      "submitted": 1796172226.2805445,
+      "status": "pending"
+    },
+    {
+      "variant": 2,
+      "prompt_id": "b29f6d95-f9ac-443a-bfc0-b43a61925ffb",
+      "submitted": 1796172226.286949,
+      "status": "pending"
+    }
+  ]
+}

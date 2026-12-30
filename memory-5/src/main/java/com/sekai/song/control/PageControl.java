@@ -63,29 +63,10 @@ public class PageControl {
         return "home";
     }
 
+    /** 歌曲库页面已下线，旧链接统一回到歌单页。 */
     @GetMapping("/songs")
-    public String songs(HttpSession session,
-                        Model model,
-                        @RequestParam(value = "keyword", required = false) String keyword,
-                        @RequestParam(value = "page", defaultValue = "1") int page,
-                        @RequestParam(value = "view", defaultValue = "cover") String view) {
-        User user = requireUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
-        int pageSize = 30;
-        int total = songService.countLibraryByUserId(user.getId(), keyword);
-        int totalPages = Math.max((int) Math.ceil(total / (double) pageSize), 1);
-        int currentPage = Math.min(Math.max(page, 1), totalPages);
-        model.addAttribute("loginUser", user);
-        model.addAttribute("songs", songService.listLibraryByUserId(user.getId(), keyword, currentPage, pageSize));
-        model.addAttribute("playlists", playlistService.listByUserId(user.getId()));
-        model.addAttribute("libraryView", "list".equals(view) ? "list" : "cover");
-        model.addAttribute("keyword", keyword == null ? "" : keyword);
-        model.addAttribute("currentPage", currentPage);
-        model.addAttribute("totalPages", totalPages);
-        model.addAttribute("totalCount", total);
-        return "songs";
+    public String songs() {
+        return "redirect:/playlists";
     }
 
     @GetMapping("/playlists")
@@ -174,7 +155,7 @@ public class PageControl {
         }
         Song song = songService.getByIdAndUserId(id, user.getId());
         if (song == null) {
-            return "redirect:/songs";
+            return "redirect:/playlists";
         }
         String stageMode = com.sekai.song.model.StageModes.normalize(mode);
         model.addAttribute("loginUser", user);

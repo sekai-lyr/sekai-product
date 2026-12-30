@@ -55,7 +55,7 @@ export const TRAP_ATLAS_PROFILES = [
 // 矢量结界层参数：与图集同一套环带几何，让 DOM 演出与逐帧素材说的是同一种语言。
 export const TRAP_WARDS = {
     ygo_n_4206964: { r:[107,78,65], style:"segments", sides:10, spokes:8, parts:10, color:"#c99560", accent:"#ffd9a0", wash:"#120a06", phase:0, size:4 },
-    ygo_n_44095762: { r:[112,91,68], style:"beaded", sides:6, spokes:6, parts:10, color:"#ffe9a8", accent:"#ffffff", wash:"#070d1e", phase:0, size:4 },
+    ygo_n_44095762: { r:[112,91,68], style:"beaded", sides:6, spokes:6, parts:10, color:"#bdeeff", accent:"#ffffff", wash:"#070d1e", phase:0, size:4 },
     ygo_n_12607053: { r:[109,86,64], style:"braid", sides:4, spokes:10, parts:7, color:"#bfe8d4", accent:"#fff6d8", wash:"#04100d", phase:0, size:4 },
     ygo_n_17814387: { r:[112,88,66], style:"segments", sides:3, spokes:10, parts:10, color:"#ffd88a", accent:"#ffffff", wash:"#160c05", phase:0, size:4 },
     ygo_n_44209392: { r:[112,87,68], style:"toothed", sides:4, spokes:10, parts:7, color:"#dcc7a0", accent:"#8fe0ff", wash:"#0d0a06", phase:0, size:4 },

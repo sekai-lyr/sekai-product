@@ -64,7 +64,7 @@ export function tickAilments(engine, endingPlayer) {
             const damage = ailmentValue(card, "burn") * burn;
             endingPlayer.takeDamage(damage);
             events.push({ card, status: "burn", damage });
-            engine.emit("onStatusTick", { card, status: "burn", damage });
+            engine.emit("onStatusTick", { card, status: "burn", damage, owner: endingPlayer });
             if (AILMENTS.burn.decay) {
                 const next = burn - 1;
                 if (next > 0) card.themedState.statuses.burn = next;
@@ -76,7 +76,7 @@ export function tickAilments(engine, endingPlayer) {
             const damage = ailmentValue(card, "venom") * venom;
             endingPlayer.takeDamage(damage);
             events.push({ card, status: "venom", damage });
-            engine.emit("onStatusTick", { card, status: "venom", damage });
+            engine.emit("onStatusTick", { card, status: "venom", damage, owner: endingPlayer });
         }
     }
     return events;

@@ -5,6 +5,7 @@ import com.sekai.memory.book.model.Result;
 import com.sekai.memory.book.model.User;
 import com.sekai.memory.book.service.MembershipOrderService;
 import com.sekai.memory.book.service.UserService;
+import com.sekai.memory.book.service.WebsiteOverviewService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -30,6 +31,9 @@ public class UserControl {
 
     @Resource
     private MembershipOrderService membershipOrderService;
+
+    @Resource
+    private WebsiteOverviewService websiteOverviewService;
 
     @PostMapping("/user/register")
     public String register(@ModelAttribute User user,
@@ -67,7 +71,9 @@ public class UserControl {
             return "redirect:/login";
         }
 
+        websiteOverviewService.recordLogin(result.getData().getId());
         session.setAttribute("loginUser", result.getData());
+        session.setAttribute("overviewLastSeen", System.currentTimeMillis());
         return "redirect:/home";
     }
 

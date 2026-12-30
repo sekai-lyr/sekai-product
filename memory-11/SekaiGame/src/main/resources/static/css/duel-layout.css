@@ -1,0 +1,210 @@
+/* Mirrored five-column playmat: back rows outside, monster rows at the center. */
+.battle-screen .battlefield {
+    container-type:size;
+    grid-template-rows:minmax(0,1fr) 24px minmax(0,1fr);
+    align-content:stretch;
+    gap:8px;
+}
+.battle-screen .battlefield > .field-half {
+    --lane:min(110px,16cqw);
+    --row-gap:6px;
+    --card-width:min(148px,calc((100cqw - 2 * var(--lane) - 6 * var(--row-gap)) / 5),calc((100cqh - 80px) * 59 / 344));
+    grid-column:1;
+    min-width:0;
+    min-height:0;
+    padding-inline:calc(var(--lane) + var(--row-gap));
+    flex-direction:column;
+    justify-content:center;
+    gap:var(--row-gap);
+}
+.battle-screen .battlefield > .opp-half { grid-row:1; }
+.battle-screen .battlefield > .my-half { grid-row:3; }
+.battle-screen .battlefield :is(.monster-row,.spell-trap-row) {
+    width:100%;
+    gap:var(--row-gap);
+    padding-block:0;
+}
+.battle-screen .battlefield .field-slot {
+    flex:0 0 var(--card-width);
+    width:var(--card-width);
+    height:auto;
+    aspect-ratio:59 / 86;
+    box-sizing:border-box;
+}
+.battle-screen .battlefield > .field-zone-center {
+    grid-column:1;
+    grid-row:2;
+    max-height:24px;
+}
+.battle-screen .battlefield .rule-zone-center {
+    position:absolute;
+    inset:0;
+    width:auto;
+    transform:none;
+    display:block;
+    pointer-events:none;
+}
+.battle-screen .rule-slot {
+    position:absolute;
+    box-sizing:border-box;
+    width:min(100px,15cqw,calc((100cqh - 40px) * 9 / 32));
+    height:auto;
+    aspect-ratio:9 / 16;
+    max-width:none;
+    padding:0;
+    border:1px solid #2a2c38;
+    border-radius:0;
+    background:linear-gradient(135deg,#12131c,#101119);
+    color:#ddd7cf;
+    pointer-events:auto;
+    transform:translateY(-50%);
+}
+.battle-screen .rule-slot[data-rule-owner="1"] { right:0; top:50%; }
+.battle-screen .rule-slot[data-rule-owner="0"] { left:0; top:50%; }
+.battle-screen .rule-slot::before {
+    content:"";
+    position:absolute;
+    z-index:1;
+    top:-1px;
+    left:-1px;
+    width:19px;
+    height:19px;
+    border-top:3px solid #b95330;
+    border-left:3px solid #b95330;
+    pointer-events:none;
+}
+.battle-screen .rule-slot summary { position:relative; height:100%; list-style:none; }
+.battle-screen .rule-slot summary::-webkit-details-marker { display:none; }
+.battle-screen .rule-slot summary:focus-visible { outline:2px solid #cf754c; outline-offset:4px; }
+.battle-screen .rule-slot summary img { width:100%; height:100%; object-fit:contain; }
+.battle-screen .rule-slot summary span {
+    position:absolute;
+    inset:auto 0 0;
+    padding:4px;
+    background:#101119df;
+    font-size:clamp(7px,1.2cqw,11px);
+}
+.battle-screen .rule-slot[open] {
+    z-index:20;
+    width:min(300px,85cqw);
+    height:min(400px,90cqh);
+    max-height:none;
+    aspect-ratio:auto;
+    padding:10px;
+    overflow:auto;
+    background:#12131cf5;
+}
+.battle-screen .rule-slot[open] summary { height:auto; }
+.battle-screen .rule-slot[open] summary img { height:180px; }
+.battle-screen .rule-slot[open] summary span { position:static; display:block; }
+.battle-screen .rule-slot[open][data-rule-owner] { top:50%; transform:translateY(-50%); }
+.battle-screen .rule-draw-debt { position:absolute; top:50%; width:100%; margin:0; text-align:center; font-size:10px; }
+
+/* Preserve portrait artwork, including during the image breeze animation. */
+.card .card-img, .card .card-art-inner img,
+.game-shell :is(.catalog-art,.detail-art-wide,.recruit-art,.result-art,.pack-flip-art,.melody-reveal-picture) img {
+    object-fit:contain;
+    object-position:center !important;
+    animation:none !important;
+    transform:none !important;
+}
+.battle-screen .in-hand {
+    width:calc(202px * 9 / 16);
+    flex-basis:calc(202px * 9 / 16);
+    height:202px;
+}
+@media(max-width:720px) {
+    .battle-screen .in-hand {
+        width:calc(108px * 9 / 16);
+        flex-basis:calc(108px * 9 / 16);
+        height:108px;
+    }
+}
+@media(min-width:721px) and (max-width:900px) and (orientation:landscape) {
+    .battle-screen .in-hand {
+        width:calc(77px * 9 / 16);
+        flex-basis:calc(77px * 9 / 16);
+        height:77px;
+    }
+}
+
+/* Let occupied cards use the full slot instead of the old fixed 100px frame. */
+.battle-screen .battlefield .field-slot > :is(.in-field,.mini-card) {
+    width:100%;
+    height:100%;
+    margin:0;
+}
+.battle-screen .battlefield .field-slot .card-frame {
+    grid-template-rows:clamp(12px,2.5cqh,18px) minmax(0,1fr) clamp(14px,3cqh,22px);
+}
+.battle-screen .battlefield .field-slot .card-img,
+.battle-screen .battlefield .field-slot .card-art-inner img {
+    width:100%;
+    height:100%;
+    object-fit:contain !important;
+}
+.battle-screen .rule-slot:not([open]) summary span {
+    top:100%;
+    bottom:auto;
+    background:transparent;
+}
+/* Desktop HUD occupies the corners; the playmat owns the center. */
+@media(min-width:901px) {
+    .battle-screen .battlefield {
+        top:70px;
+        bottom:140px;
+        width:min(1120px,84vw);
+        grid-template-rows:minmax(0,1fr) 24px minmax(0,1fr);
+    }
+    .battle-screen .battlefield > .field-half {
+        --lane:clamp(110px,11cqw,150px);
+        --row-gap:10px;
+        --card-width:min(148px,calc((100cqw - 2 * var(--lane) - 6 * var(--row-gap)) / 5),calc((100cqh - 80px) * 59 / 344));
+        height:100%;
+        box-sizing:border-box;
+    }
+    .battle-screen .battlefield :is(.monster-row,.spell-trap-row) { justify-content:space-between; }
+    .battle-screen .battlefield .rule-slot:not([open]) {
+        width:min(140px,10cqw,calc((100cqh - 80px) * 59 / 344));
+        aspect-ratio:59 / 86;
+    }
+    .battle-screen .hand-tray { height:196px; width:calc(100% - 400px); }
+    .battle-screen .hand-tray::before { height:160px; }
+    .battle-screen .hand { height:196px; bottom:-24px; padding-top:0; }
+    .battle-screen .in-hand { width:110px; flex-basis:110px; height:196px; }
+    .battle-screen .player-hud { width:220px; min-height:48px; grid-template-columns:32px 1fr; gap:5px; padding:5px 7px; }
+    .battle-screen .player-avatar { width:32px; height:32px; }
+    .battle-screen .player-hud .hud-counters { grid-column:1 / -1; justify-content:flex-end; }
+    .battle-screen .opponent-area { top:62px; left:12px; }
+    .battle-screen .player-area { bottom:12px; left:12px; }
+    .battle-screen .center-controls { right:12px; bottom:18px; width:220px; flex-wrap:wrap; justify-content:flex-end; }
+    .battle-screen .center-controls .turn-badge { min-width:0; }
+    .battle-screen .phase-bar { top:12px; padding:5px 8px; }
+    .battle-screen .duel-title { visibility:hidden; }
+    .battle-screen .opponent-hand { top:52px; height:18px; pointer-events:none; }
+    .battle-screen .opponent-hand-card { top:0; left:calc(50% - 10px); width:20px; height:28px; }
+    .battle-screen .deck-pile-player,
+    .battle-screen .graveyard-pile-player { bottom:146px; }
+    .battle-screen .deck-pile-opponent,
+    .battle-screen .graveyard-pile-opponent { top:150px; }
+}
+/* Stable empty zones make the five lanes readable before cards are played. */
+.battle-screen .battlefield .field-slot.empty:not(.targetable):not(.effect-target):not(.tribute-target) {
+    border:1px solid rgba(135,151,198,.2);
+    background:rgba(11,14,28,.32);
+}
+.battle-screen .battlefield .field-slot.empty::before {
+    display:block;
+    box-shadow:none;
+    border-color:rgba(185,83,48,.65);
+}
+.battle-screen .battlefield .field-slot.empty::after { display:none; }
+.battle-screen .battlefield :is(.monster-row,.spell-trap-row) { position:relative; }
+.battle-screen .battlefield .spell-trap-row .field-slot { border-color:rgba(104,223,198,.22); }
+.battle-screen .battlefield .monster-row .field-slot { border-color:rgba(243,211,146,.24); }
+.battle-screen .battlefield .field-card-actions { top:auto; bottom:24px; left:2px; width:calc(100% - 4px); }
+.battle-screen .battlefield .field-card-actions :is(.card-actions-button,.pos-switch-btn) { min-height:20px; padding:2px; font-size:9px; }
+@media(hover:hover) and (pointer:fine) {
+    .battle-screen .battlefield .field-card-actions { opacity:0; pointer-events:none; }
+    .battle-screen .battlefield .field-slot:is(:hover,:focus-within) .field-card-actions { opacity:1; pointer-events:auto; }
+}

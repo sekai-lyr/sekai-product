@@ -8,6 +8,7 @@ import com.example.wordlearning.dataobject.LearningStatusDO;
 import com.example.wordlearning.model.ProReviewResponse;
 import com.example.wordlearning.repository.LearningStatusRepository;
 import com.example.wordlearning.service.impl.ProReviewServiceImpl;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ class ProReviewServiceImplTest {
         when(learningStatusRepository.findByUserIdOrderByUpdatedTimeDesc(userId)).thenReturn(List.of(
                 status("HIGH_WRONG", "fragile", 4, 1, 0, LocalDateTime.now().minusDays(2)),
                 status("UNKNOWN", "implicit", 1, 3, 0, LocalDateTime.now().plusDays(1)),
-                status("LEARNING", "stable", 0, 0, 2, LocalDateTime.now().minusHours(1)),
+                status("LEARNING", "stable", 0, 0, 2, LocalDate.now().atStartOfDay()),
                 status("MASTERED", "basic", 0, 0, 5, LocalDateTime.now().plusDays(20))
         ));
 

@@ -17,7 +17,7 @@ DATA_DIR = os.path.join(BASE, 'data')
 IMG_DIR = os.path.join(ROOT, 'uploads', 'images')
 TMP = r'C:\Users\ADMINI~1\AppData\Local\Temp\opencode'
 
-DB = dict(host='127.0.0.1', user='root', password='123456520baba', db='sekai_friend',
+DB = dict(host='127.0.0.1', user='sekai', password='20070831miku', db='sekai_friend',
           charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor)
 
 CN_TITLES = {

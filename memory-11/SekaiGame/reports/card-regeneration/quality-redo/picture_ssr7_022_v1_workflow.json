@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Japanese 2D anime character illustration, expressive stylized anime face and eyes, delicate drawn nose and mouth, intentional hand-drawn lines, richly painted anime background. No photographic people, no live-action face, no realistic portrait. A beautifully detailed Japanese fantasy illustration of an original adult white fox sword shrine maiden, long ivory hair, two soft white fox ears, amber eyes, a modest ivory and vermilion shrine robe layered over dark practical clothing, red braided cords and tiny brass bells. Exactly one fluffy white fox tail curves behind her. She holds one finely forged katana with a dark lacquered scabbard at her side. Card theme Thousand Blades represented by windblown slender white petals and a line of antique sword offerings arranged far behind, not extra swords emerging from her hands. A mountain shrine corridor at blue twilight, mossy stone lanterns, old cedar trunks, vermilion torii and drifting evening fog. Nuanced hand-painted ink-and-mineral-pigment anime art, exquisite silk folds, braid fibers, lacquer reflections and fox fur, moon-silver highlights with restrained red accents, strong layered spatial depth. Native 2:3 portrait, full-bleed original scene. High professional finish, selective crisp face and hands, coherent anatomy, complex material light, strong environmental depth, no text, no logo, no frame, no collage. Three-quarter side view on the shrine stepping stones, maiden calmly drawing the katana a few inches from its scabbard with both hands close to her waist, face turned slightly toward the lantern light, petals sweep past along a long diagonal."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612022200,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_022_v1"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.55
+    }
+  }
+}

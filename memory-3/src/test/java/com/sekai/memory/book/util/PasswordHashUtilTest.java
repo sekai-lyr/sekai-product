@@ -19,8 +19,26 @@ class PasswordHashUtilTest {
     }
 
     @Test
-    void legacyPlainTextPasswordShouldStillMatch() {
+    void legacyPlainTextPasswordShouldStillMatchAndBeUpgraded() {
         assertTrue(PasswordHashUtil.matches("123456", "123456"));
         assertFalse(PasswordHashUtil.matches("123456", "654321"));
+        assertTrue(PasswordHashUtil.needsUpgrade("123456"));
+    }
+
+    @Test
+    void legacySha256PasswordStillMatchesAndIsMarkedForUpgrade() {
+        String legacy = PasswordHashUtil.legacySha256("sekai-password");
+
+        assertTrue(PasswordHashUtil.isHashed(legacy));
+        assertTrue(PasswordHashUtil.matches("sekai-password", legacy));
+        assertFalse(PasswordHashUtil.matches("wrong-password", legacy));
+        assertTrue(PasswordHashUtil.needsUpgrade(legacy));
+    }
+
+    @Test
+    void bcryptHashDoesNotNeedUpgrade() {
+        String hashed = PasswordHashUtil.hash("sekai-password");
+
+        assertFalse(PasswordHashUtil.needsUpgrade(hashed));
     }
 }

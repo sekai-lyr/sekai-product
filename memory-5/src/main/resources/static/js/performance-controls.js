@@ -38,7 +38,7 @@
     const back = document.querySelector('[data-performance-back]');
     if (parent && back) {
         const link = parent.querySelector('.section-title>a');
-        back.href = link?.getAttribute('href') || '/songs'; back.textContent = `‹ ${link?.textContent || '返回歌曲库'}`;
+        back.href = link?.getAttribute('href') || '/playlists'; back.textContent = `‹ ${link?.textContent || '返回歌单'}`;
         back.target = '_parent';
     }
     const ids = { lyrics: 'local-lrc', cover: 'local-cover', cloud: 'local-cloud', favorite: 'local-favorite' };

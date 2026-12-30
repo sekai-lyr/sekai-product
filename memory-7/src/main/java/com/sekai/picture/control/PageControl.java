@@ -1,5 +1,6 @@
 package com.sekai.picture.control;
 
+import com.sekai.picture.config.CsrfFilter;
 import com.sekai.picture.model.GalleryStats;
 import com.sekai.picture.model.User;
 import com.sekai.picture.model.Wallpaper;
@@ -139,7 +140,15 @@ public class PageControl {
     }
 
     @GetMapping("/logout")
-    public String logout(HttpSession session) {
+    public String logout(HttpSession session,
+                         @RequestParam(value = "_csrf", required = false) String csrf) {
+        Object expected = session.getAttribute(CsrfFilter.SESSION_ATTRIBUTE);
+        if (!(expected instanceof String token) || csrf == null
+                || !java.security.MessageDigest.isEqual(
+                        token.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        csrf.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+            return "redirect:/home";
+        }
         session.invalidate();
         return "redirect:/login";
     }

@@ -39,7 +39,7 @@ export const PHASE = {
     TRIBUTE_SELECT: "tribute_select",
 };
 
-export const CARD_TYPE = { MONSTER: "monster", SPELL: "spell", TRAP: "trap" };
+export const CARD_TYPE = { MONSTER: "monster", SPELL: "spell", TRAP: "trap", RULE: "rule" };
 export const MONSTER_POSITION = { ATTACK: "attack", DEFENSE: "defense" };
 
 export const SPELL_SUBTYPE = {

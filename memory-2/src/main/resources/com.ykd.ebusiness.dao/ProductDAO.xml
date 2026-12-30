@@ -85,6 +85,15 @@
         WHERE id = #{id} AND stock >= #{quantity}
     </update>
 
+    <!-- 5.1 回补库存（原子自增，避免覆盖式写入丢更新） -->
+    <update id="increaseStock">
+        UPDATE ykd_ebusiness_product
+        SET
+        stock = stock + #{quantity},
+        gmt_modified = now()
+        WHERE id = #{id}
+    </update>
+
     <!-- 6. 更新商品信息 -->
     <update id="updateProduct" parameterType="com.youkeda.application.ebusiness.dataobject.ProductDO">
         UPDATE ykd_ebusiness_product
@@ -112,17 +121,49 @@
         DELETE FROM ykd_ebusiness_product WHERE id = #{id}
     </delete>
 
-    <!-- 9. 市场：在售商品总数 -->
-    <select id="selectOnCounts" resultType="java.lang.Integer">
-        SELECT COUNT(*) FROM ykd_ebusiness_product WHERE status = 'ON'
+    <!-- 通用筛选条件：关键词 + 分类（category_ids 为 JSON 数组） -->
+    <sql id="Filter_Conditions">
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%') OR description LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="categoryIds != null and categoryIds.size() > 0">
+            AND JSON_VALID(category_ids) AND (
+            <foreach collection="categoryIds" item="cid" separator=" OR ">
+                JSON_CONTAINS(category_ids, CAST(#{cid} AS CHAR))
+            </foreach>
+            )
+        </if>
+    </sql>
+
+    <!-- 通用排序（白名单，禁止拼接用户输入） -->
+    <sql id="Order_Clause">
+        <choose>
+            <when test="sort == 'price_asc'">ORDER BY price ASC, id DESC</when>
+            <when test="sort == 'price_desc'">ORDER BY price DESC, id DESC</when>
+            <when test="sort == 'stock_desc'">ORDER BY stock DESC, id DESC</when>
+            <when test="sort == 'name'">ORDER BY name ASC, id DESC</when>
+            <otherwise>ORDER BY gmt_created DESC, id DESC</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 9. 市场：在售商品总数（支持关键词/分类筛选） -->
+    <select id="selectOnCounts" parameterType="com.youkeda.application.ebusiness.param.BasePageParam" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM ykd_ebusiness_product
+        <where>
+            status = 'ON'
+            <include refid="Filter_Conditions"/>
+        </where>
     </select>
 
-    <!-- 10. 市场：在售商品分页 -->
+    <!-- 10. 市场：在售商品分页（支持关键词/分类筛选与排序） -->
     <select id="pageQueryOnSale" parameterType="com.youkeda.application.ebusiness.param.BasePageParam" resultMap="ProductResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM ykd_ebusiness_product
-        WHERE status = 'ON'
-        ORDER BY gmt_created DESC
+        <where>
+            status = 'ON'
+            <include refid="Filter_Conditions"/>
+        </where>
+        <include refid="Order_Clause"/>
         LIMIT #{start}, #{pageSize}
     </select>
 
@@ -141,15 +182,21 @@
     </select>
 
     <!-- 13. 查询总数量 -->
-    <select id="selectAllCounts" resultType="java.lang.Integer">
+    <select id="selectAllCounts" parameterType="com.youkeda.application.ebusiness.param.BasePageParam" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM ykd_ebusiness_product
+        <where>
+            <include refid="Filter_Conditions"/>
+        </where>
     </select>
 
     <!-- 14. 分页查询（全部，内部使用） -->
     <select id="pageQuery" parameterType="com.youkeda.application.ebusiness.param.BasePageParam" resultMap="ProductResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM ykd_ebusiness_product
-        ORDER BY gmt_created DESC
+        <where>
+            <include refid="Filter_Conditions"/>
+        </where>
+        <include refid="Order_Clause"/>
         LIMIT #{start}, #{pageSize}
     </select>
 

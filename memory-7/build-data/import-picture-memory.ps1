@@ -12,6 +12,8 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $TargetDir = Join-Path $ProjectRoot "uploads\wallpapers\sekai-import"
 $ImageExtensions = @(".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
+# BCrypt hash for the demo password "123456"; the app upgrades legacy plaintext on login.
+$DemoPasswordHash = '$2a$12$8vWTzrL9A0s98QL1ElDbVOwrBy4UXifNakJP7EiS/kUTNbSFeV9la'
 
 function Escape-Sql([string]$Value) {
     if ($null -eq $Value) { return "" }
@@ -169,7 +171,7 @@ $categories = @(
 $sqlLines = New-Object System.Collections.Generic.List[string]
 $escapedUserName = Escape-Sql $UserName
 $sqlLines.Add("SET NAMES utf8mb4;")
-$sqlLines.Add("INSERT INTO sekai_picture_user (user_name, password, nick_name) SELECT '$escapedUserName', '123456', 'sekai' WHERE NOT EXISTS (SELECT 1 FROM sekai_picture_user WHERE user_name='$escapedUserName');")
+$sqlLines.Add("INSERT INTO sekai_picture_user (user_name, password, nick_name) SELECT '$escapedUserName', '$DemoPasswordHash', 'sekai' WHERE NOT EXISTS (SELECT 1 FROM sekai_picture_user WHERE user_name='$escapedUserName');")
 $sqlLines.Add("SET @uid := (SELECT id FROM sekai_picture_user WHERE user_name='$escapedUserName' LIMIT 1);")
 
 foreach ($category in $categories) {

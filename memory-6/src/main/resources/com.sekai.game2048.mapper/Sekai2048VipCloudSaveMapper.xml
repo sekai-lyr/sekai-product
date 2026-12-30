@@ -36,14 +36,14 @@
             #{durationSeconds}, #{mode}, #{boardSize}, #{targetTile}
         )
         ON DUPLICATE KEY UPDATE
-            run_data = VALUES(run_data),
-            score = VALUES(score),
-            max_tile = VALUES(max_tile),
-            move_count = VALUES(move_count),
-            duration_seconds = VALUES(duration_seconds),
-            mode = VALUES(mode),
-            board_size = VALUES(board_size),
-            target_tile = VALUES(target_tile),
+            run_data = #{runData},
+            score = #{score},
+            max_tile = #{maxTile},
+            move_count = #{moveCount},
+            duration_seconds = #{durationSeconds},
+            mode = #{mode},
+            board_size = #{boardSize},
+            target_tile = #{targetTile},
             update_time = CURRENT_TIMESTAMP
     </insert>
 

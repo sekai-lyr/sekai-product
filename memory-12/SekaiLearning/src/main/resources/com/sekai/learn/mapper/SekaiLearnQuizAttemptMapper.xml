@@ -25,4 +25,9 @@
         SELECT * FROM sekai_learning_quiz_attempts WHERE user_id = #{userId} AND lesson_id = #{lessonId} ORDER BY completed_at DESC
     </select>
 
+    <select id="countPassedToday" resultType="int">
+        SELECT COUNT(*) FROM sekai_learning_quiz_attempts
+        WHERE user_id = #{userId} AND score &gt;= 60 AND DATE(completed_at) = CURDATE()
+    </select>
+
 </mapper>

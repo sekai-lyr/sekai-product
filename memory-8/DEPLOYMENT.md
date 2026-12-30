@@ -17,7 +17,7 @@ ADMIN_SECRET=replace-with-a-private-admin-secret
 SERVER_PORT=8088
 ```
 
-Do not use the default `JWT_SECRET` in production.
+There are no default credentials or secrets in `application.properties`. `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (at least 32 characters), and `ADMIN_SECRET` must be provided by the environment. The application refuses to start when `JWT_SECRET` is missing or too short, and admin endpoints are rejected when `ADMIN_SECRET` is not configured.
 
 ## Monetization flow
 

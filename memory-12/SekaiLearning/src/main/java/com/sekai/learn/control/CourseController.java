@@ -1,5 +1,6 @@
 package com.sekai.learn.control;
 
+import com.sekai.learn.config.AuthContext;
 import com.sekai.learn.model.Result;
 import com.sekai.learn.service.CourseService;
 import com.sekai.learn.service.ResourceService;
@@ -27,27 +28,23 @@ public class CourseController {
     }
 
     @GetMapping("/subject/{subjectId}/courses")
-    public Result<?> getCoursesBySubject(@PathVariable Long subjectId,
-                                          @RequestParam(required = false) Long userId) {
-        return Result.ok(courseService.getCoursesBySubjectId(subjectId, userId));
+    public Result<?> getCoursesBySubject(@PathVariable Long subjectId) {
+        return Result.ok(courseService.getCoursesBySubjectId(subjectId, AuthContext.currentUserId()));
     }
 
     @GetMapping("/course/{id}")
-    public Result<?> getCourse(@PathVariable Long id,
-                                @RequestParam(required = false) Long userId) {
-        return Result.ok(courseService.getCourseById(id, userId));
+    public Result<?> getCourse(@PathVariable Long id) {
+        return Result.ok(courseService.getCourseById(id, AuthContext.currentUserId()));
     }
 
     @GetMapping("/course/{courseId}/lessons")
-    public Result<?> getLessons(@PathVariable Long courseId,
-                                 @RequestParam(required = false) Long userId) {
-        return Result.ok(courseService.getLessonsByCourseId(courseId, userId));
+    public Result<?> getLessons(@PathVariable Long courseId) {
+        return Result.ok(courseService.getLessonsByCourseId(courseId, AuthContext.currentUserId()));
     }
 
     @GetMapping("/lesson/{id}")
-    public Result<?> getLesson(@PathVariable Long id,
-                                @RequestParam(required = false) Long userId) {
-        return Result.ok(courseService.getLessonById(id, userId));
+    public Result<?> getLesson(@PathVariable Long id) {
+        return Result.ok(courseService.getLessonById(id, AuthContext.currentUserId()));
     }
 
     @GetMapping("/course/{courseId}/resources")

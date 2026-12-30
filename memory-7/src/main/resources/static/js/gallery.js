@@ -146,6 +146,8 @@
         if (item.file.size > 20 * 1024 * 1024) { fail("超过 20 MB，请换一张图片"); return; }
         const xhr = new XMLHttpRequest();
         xhr.open("POST", "/api/wallpapers/upload");
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute("content");
+        if (csrfToken) xhr.setRequestHeader("X-CSRF-Token", csrfToken);
         xhr.timeout = 120000;
         xhr.upload.onprogress = (event) => {
             if (event.lengthComputable) item.progress.value = Math.round(event.loaded * 100 / event.total);

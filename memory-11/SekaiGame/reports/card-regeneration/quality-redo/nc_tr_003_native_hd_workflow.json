@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "An exquisite hand-painted Japanese landscape illustration, no people, no human figures. A weathered wooden jetty winds from the lower left foreground into a perfectly clear alpine lake at sunset. Low camera close to pale shoreline pebbles and reeds, submerged stones visible through transparent turquoise shallows, intricate water ripples scattering amber sunlight. A small unoccupied timber boathouse halfway down the jetty, braided mooring ropes, oxidized brass rings, moss along the wet pier supports. Midground forested islands and a distant mountain village beneath layered blue ridges. Immense peach and gold cumulus clouds reflected across the calm lake, sun hidden behind the far mountains, a single diagonal shaft of late light. Native tall 2:3 composition, foreground shoreline in rich detail, winding jetty leads through middle distance to luminous horizon; varied edges and atmospheric perspective. Elegant gouache and translucent watercolor over fine pencil underdrawing, rich natural color variation, precise architectural perspective, painterly cloud edges, subtle paper grain, shimmering reflections, peaceful bittersweet atmosphere. Environmental concept painting of exceptional finish, no magic circle, no floating symbols, no lettering, no frame, no logo."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612020203,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/nc_tr_003_native_hd"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.45
+    }
+  }
+}

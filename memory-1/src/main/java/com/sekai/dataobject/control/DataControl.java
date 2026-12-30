@@ -3,13 +3,12 @@ package com.sekai.dataobject.control;
 import com.sekai.dataobject.model.CharacterInfo;
 import com.sekai.dataobject.model.Quote;
 import com.sekai.dataobject.model.Series;
-import com.sekai.dataobject.model.User;
 import com.sekai.dataobject.service.CharacterService;
 import com.sekai.dataobject.service.QuoteService;
 import com.sekai.dataobject.service.SeriesService;
 import com.sekai.dataobject.util.UploadPathUtil;
+import com.sekai.dataobject.util.UploadValidator;
 import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,10 +37,11 @@ public class DataControl {
     @PostMapping("/series/add")
     public String addSeries(Series series,
                             @RequestParam(value = "coverFile", required = false) MultipartFile coverFile,
-                            HttpSession session,
                             RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
+        String uploadError = UploadValidator.validateImage(coverFile);
+        if (uploadError != null) {
+            redirectAttributes.addFlashAttribute("error", uploadError);
+            return "redirect:/series";
         }
         series.setCoverUrl(resolveCoverUrl(series.getCoverUrl(), coverFile));
         boolean success = seriesService.add(series);
@@ -54,10 +54,11 @@ public class DataControl {
     public String updateSeries(@PathVariable Long id,
                                Series series,
                                @RequestParam(value = "coverFile", required = false) MultipartFile coverFile,
-                               HttpSession session,
                                RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
+        String uploadError = UploadValidator.validateImage(coverFile);
+        if (uploadError != null) {
+            redirectAttributes.addFlashAttribute("error", uploadError);
+            return "redirect:/series/" + id;
         }
         series.setId(id);
         series.setCoverUrl(resolveCoverUrl(series.getCoverUrl(), coverFile));
@@ -68,12 +69,7 @@ public class DataControl {
     }
 
     @PostMapping("/series/delete/{id}")
-    public String deleteSeries(@PathVariable Long id,
-                               HttpSession session,
-                               RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
-        }
+    public String deleteSeries(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         seriesService.delete(id);
         redirectAttributes.addFlashAttribute("message", "番剧信息已删除");
         return "redirect:/series";
@@ -82,11 +78,12 @@ public class DataControl {
     @PostMapping("/characters/add")
     public String addCharacter(CharacterInfo characterInfo,
                                @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
-                               HttpSession session,
                                RedirectAttributes redirectAttributes,
                                @RequestParam(value = "returnTo", required = false) String returnTo) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
+        String uploadError = UploadValidator.validateImage(imageFile);
+        if (uploadError != null) {
+            redirectAttributes.addFlashAttribute("error", uploadError);
+            return redirectTo(returnTo, "/characters");
         }
         characterInfo.setImageUrl(resolveImageUrl(characterInfo.getImageUrl(), imageFile));
         boolean success = characterService.add(characterInfo);
@@ -99,10 +96,11 @@ public class DataControl {
     public String updateCharacter(@PathVariable Long id,
                                   CharacterInfo characterInfo,
                                   @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
-                                  HttpSession session,
                                   RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
+        String uploadError = UploadValidator.validateImage(imageFile);
+        if (uploadError != null) {
+            redirectAttributes.addFlashAttribute("error", uploadError);
+            return "redirect:/characters";
         }
         characterInfo.setId(id);
         characterInfo.setImageUrl(resolveImageUrl(characterInfo.getImageUrl(), imageFile));
@@ -113,12 +111,7 @@ public class DataControl {
     }
 
     @PostMapping("/characters/delete/{id}")
-    public String deleteCharacter(@PathVariable Long id,
-                                  HttpSession session,
-                                  RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
-        }
+    public String deleteCharacter(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         characterService.delete(id);
         redirectAttributes.addFlashAttribute("message", "人物信息已删除");
         return "redirect:/characters";
@@ -127,19 +120,15 @@ public class DataControl {
     @PostMapping("/quotes/add")
     public String addQuote(Quote quote,
                            @RequestParam(value = "audioFile", required = false) MultipartFile audioFile,
-                           HttpSession session,
                            RedirectAttributes redirectAttributes,
                            @RequestParam(value = "returnTo", required = false) String returnTo) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
+        String uploadError = UploadValidator.validateAudio(audioFile);
+        if (uploadError != null) {
+            redirectAttributes.addFlashAttribute("error", uploadError);
+            return redirectTo(returnTo, "/quotes");
         }
         quote.setAudioUrl(resolveAudioUrl(quote.getAudioUrl(), audioFile));
-        if (quote.getCharacterId() != null) {
-            CharacterInfo characterInfo = characterService.getById(quote.getCharacterId());
-            if (characterInfo != null) {
-                quote.setCharacterName(characterInfo.getName());
-            }
-        }
+        applyCharacterName(quote);
         boolean success = quoteService.add(quote);
         redirectAttributes.addFlashAttribute(success ? "message" : "error",
                 success ? "台词及原音频已收录" : "台词内容不能为空");
@@ -150,19 +139,15 @@ public class DataControl {
     public String updateQuote(@PathVariable Long id,
                               Quote quote,
                               @RequestParam(value = "audioFile", required = false) MultipartFile audioFile,
-                              HttpSession session,
                               RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
+        String uploadError = UploadValidator.validateAudio(audioFile);
+        if (uploadError != null) {
+            redirectAttributes.addFlashAttribute("error", uploadError);
+            return "redirect:/quotes";
         }
         quote.setId(id);
         quote.setAudioUrl(resolveAudioUrl(quote.getAudioUrl(), audioFile));
-        if (quote.getCharacterId() != null) {
-            CharacterInfo characterInfo = characterService.getById(quote.getCharacterId());
-            if (characterInfo != null) {
-                quote.setCharacterName(characterInfo.getName());
-            }
-        }
+        applyCharacterName(quote);
         boolean success = quoteService.update(quote);
         redirectAttributes.addFlashAttribute(success ? "message" : "error",
                 success ? "台词记录已更新" : "台词内容不能为空，或记录不存在");
@@ -170,23 +155,22 @@ public class DataControl {
     }
 
     @PostMapping("/quotes/delete/{id}")
-    public String deleteQuote(@PathVariable Long id,
-                              HttpSession session,
-                              RedirectAttributes redirectAttributes) {
-        if (getLoginUser(session) == null) {
-            return "redirect:/login";
-        }
+    public String deleteQuote(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         quoteService.delete(id);
         redirectAttributes.addFlashAttribute("message", "台词记录已删除");
         return "redirect:/quotes";
     }
 
-    private User getLoginUser(HttpSession session) {
-        Object loginUser = session.getAttribute("loginUser");
-        if (loginUser instanceof User user) {
-            return user;
+    private void applyCharacterName(Quote quote) {
+        if (quote.getCharacterId() == null) {
+            return;
         }
-        return null;
+        CharacterInfo characterInfo = characterService.getById(quote.getCharacterId());
+        if (characterInfo != null) {
+            quote.setCharacterName(characterInfo.getName());
+        } else {
+            quote.setCharacterId(null);
+        }
     }
 
     private String redirectTo(String returnTo, String fallback) {
@@ -216,7 +200,7 @@ public class DataControl {
             suffix = originalName.substring(originalName.lastIndexOf('.')).toLowerCase(Locale.ROOT);
         }
         if (!suffix.matches("\\.(jpg|jpeg|png|webp|gif)$")) {
-            suffix = ".jpg";
+            return null;
         }
         try {
             Path dir = UploadPathUtil.imageRoot();

@@ -1,0 +1,77 @@
+[
+  {
+    "id": "monstera-pets",
+    "title": "龟背竹对猫狗的毒性",
+    "keywords": [
+      "龟背竹",
+      "Monstera",
+      "猫",
+      "狗",
+      "误食",
+      "中毒"
+    ],
+    "content": "ASPCA 将龟背竹 Monstera deliciosa 列为对猫狗有毒。其不溶性草酸钙可引起口腔刺激、流口水、呕吐和吞咽困难。应避免宠物接触啃咬；疑似误食时尽快联系当地兽医。不能由此推算药物剂量或自行催吐。",
+    "source": "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/swiss-cheese-plant",
+    "verifiedOn": "2026-11-13"
+  },
+  {
+    "id": "pothos-pets",
+    "title": "绿萝对猫狗的毒性",
+    "keywords": [
+      "绿萝",
+      "Epipremnum",
+      "猫",
+      "狗",
+      "误食",
+      "中毒"
+    ],
+    "content": "ASPCA 将绿萝 Epipremnum aureum 列为对猫狗有毒。毒性成分为不溶性草酸钙，可引起口腔灼痛刺激、流口水、呕吐和吞咽困难。不要将绿萝放在宠物能啃到的位置。发生疑似误食应联系兽医，而不是将普通植物养护建议当作治疗。",
+    "source": "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/golden-pothos",
+    "verifiedOn": "2026-11-13"
+  },
+  {
+    "id": "spider-plant-pets",
+    "title": "吊兰的宠物毒性分类",
+    "keywords": [
+      "吊兰",
+      "Chlorophytum",
+      "宠物友好",
+      "猫",
+      "狗"
+    ],
+    "content": "ASPCA 将吊兰 Chlorophytum comosum 列为对猫狗无毒。这是毒性分类，不意味着适合让宠物大量食用，也不能据照片就排除物种识别错误。选购时核对学名。",
+    "source": "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/spider-plant",
+    "verifiedOn": "2026-11-13"
+  },
+  {
+    "id": "watering",
+    "title": "室内盆栽：浇水与盆土干湿",
+    "keywords": [
+      "浇水",
+      "盆土",
+      "积水",
+      "排水",
+      "黄叶",
+      "养护"
+    ],
+    "content": "马里兰大学推广资料指出，不应仅按固定日程浇水，要结合盆土、温湿度与植物需求。过湿可能黄叶、落叶，过干也可能萎蔫。可检查土壤干湿和盆重变化；不同植物存在例外，不能将某个固定频率套用于所有植物。排水后避免长期积水。",
+    "source": "https://www.extension.umd.edu/resource/watering-indoor-plants",
+    "verifiedOn": "2026-11-13"
+  },
+  {
+    "id": "houseplant-diagnosis",
+    "title": "黄叶与室内植物问题的排查",
+    "keywords": [
+      "黄叶",
+      "叶黄",
+      "病虫害",
+      "光照",
+      "通风",
+      "根腐",
+      "养护"
+    ],
+    "content": "加州大学 IPM 资料说明，室内植物衰弱常与水分过多或不足、施肥不当、根病、卫生状况、低光照或低湿度有关，也可能涉及昆虫或螨类。黄叶不是单一病名；排查时补充物种、症状持续时间、光照、浇水及排水情况，并查看叶背和根部迹象，不能仅凭一张照片确诊。",
+    "source": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/",
+    "verifiedOn": "2026-11-13"
+  }
+]

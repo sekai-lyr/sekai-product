@@ -8,7 +8,7 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface UserWordService {
-    List<WordResponse> list(Long userId, String keyword);
+    List<WordResponse> list(Long userId, String keyword, int page, int size);
 
     WordResponse add(Long userId, UserWordRequest request);
 

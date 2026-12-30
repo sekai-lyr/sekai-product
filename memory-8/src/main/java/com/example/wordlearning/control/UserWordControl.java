@@ -29,8 +29,10 @@ public class UserWordControl extends BaseControl {
     }
 
     @GetMapping
-    public ApiResponse<List<WordResponse>> list(@RequestParam(required = false) String keyword) {
-        return ApiResponse.success(userWordService.list(requireUserId(), keyword));
+    public ApiResponse<List<WordResponse>> list(@RequestParam(required = false) String keyword,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "200") int size) {
+        return ApiResponse.success(userWordService.list(requireUserId(), keyword, page, size));
     }
 
     @PostMapping

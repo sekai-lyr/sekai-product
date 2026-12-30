@@ -1,5 +1,6 @@
 (() => {
     "use strict";
+    if(window.SekaiMobile?.enabled)return;
 
     const page = document.querySelector(".playlist-index-page");
     const playlistButtons = Array.from(document.querySelectorAll("[data-playlist-selection]"));

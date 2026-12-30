@@ -22,7 +22,7 @@
     <main class="main-wrap">
         <section class="page-title glass-panel"><p class="eyebrow">CHARACTER FAVORITES</p><h2>角色收藏</h2><p>给喜欢的角色留一张卡片，写下喜欢理由和喜欢程度。</p></section>
         <div class="content-grid">
-            <form class="form-card" action="/characters/add" method="post">
+            <form class="form-card" th:action="@{/characters/add}" method="post">
                 <input type="hidden" name="returnTo" th:value="@{/characters(page=${currentPage})}">
                 <h3>快速添加角色</h3>
                 <p class="form-hint">只填角色名和星级，角色图片及已收藏的所属番剧将自动补全。</p>
@@ -46,7 +46,10 @@
                         <h3 th:text="${character.characterName}">角色名</h3>
                         <div class="meta-row">
                             <span class="tag" th:if="${character.favoriteLevel}" th:text="${character.favoriteLevel + ' 星'}">5 星</span>
-                            <a class="tag tag-link" th:if="${character.animeId}" th:href="@{'/anime/' + ${character.animeId}}" th:text="'所属番剧 #' + ${character.animeId}">所属番剧</a>
+                            <th:block th:with="linked=${animeOptions.?[id == #vars.character.animeId]}">
+                            <a class="tag tag-link" th:if="${!linked.isEmpty()}" th:href="@{'/anime/' + ${character.animeId}}" th:text="${linked[0].title}">所属番剧</a>
+                            <span class="tag" th:if="${linked.isEmpty()}" th:text="${character.animeId == null ? '未关联番剧' : '待重新关联 #' + character.animeId}"></span>
+                        </th:block>
                         </div>
                         <p th:if="${character.reason}" th:text="${character.reason}">喜欢理由</p>
                         <details class="edit-panel">

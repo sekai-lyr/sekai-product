@@ -6,6 +6,7 @@ import com.sekai.animevideo.model.Favorite;
 import com.sekai.animevideo.model.Result;
 import com.sekai.animevideo.service.FavoriteService;
 import jakarta.annotation.Resource;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -26,7 +27,11 @@ public class FavoriteServiceImpl implements FavoriteService {
             SekaiAnimeFavoriteDO favDO = new SekaiAnimeFavoriteDO();
             favDO.setUserId(userId);
             favDO.setSiteId(siteId);
-            favoriteMapper.insert(favDO);
+            try {
+                favoriteMapper.insert(favDO);
+            } catch (DuplicateKeyException e) {
+                return Result.ok(favDO.convertToFavorite(), "已经收藏过了");
+            }
             return Result.ok(favDO.convertToFavorite(), "收藏成功");
         }
     }

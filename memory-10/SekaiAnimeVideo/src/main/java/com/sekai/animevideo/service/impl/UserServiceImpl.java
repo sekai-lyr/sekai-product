@@ -25,6 +25,8 @@ public class UserServiceImpl implements UserService {
         user.setNickName(trimToNull(user.getNickName()));
         if (user.getUserName() == null || user.getPassword() == null)
             return Result.fail("用户名和密码不能为空");
+        if (user.getPassword().length() < 6 || user.getPassword().length() > 128)
+            return Result.fail("密码长度需要在 6 到 128 位之间");
         if (user.getNickName() == null) user.setNickName(user.getUserName());
         if (userMapper.selectByUserName(user.getUserName()) != null)
             return Result.fail("用户名已存在");
@@ -44,7 +46,7 @@ public class UserServiceImpl implements UserService {
         if (dbUser == null) return Result.fail("用户不存在或登录名错误");
         if (!PasswordHashUtil.matches(password, dbUser.getPassword()))
             return Result.fail("密码错误");
-        if (!PasswordHashUtil.isHashed(dbUser.getPassword())) {
+        if (PasswordHashUtil.needsUpgrade(dbUser.getPassword())) {
             dbUser.setPassword(PasswordHashUtil.hash(password));
             userMapper.updateByPrimaryKeySelective(dbUser);
         }

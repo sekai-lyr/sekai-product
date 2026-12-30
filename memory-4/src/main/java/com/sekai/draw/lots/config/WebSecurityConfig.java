@@ -55,13 +55,17 @@ public class WebSecurityConfig implements WebMvcConfigurer {
                     }
                     session.invalidate();
                 }
-                if ("GET".equals(request.getMethod()) && !path.startsWith("/api/") && !path.startsWith("/share/")) {
+                if ("GET".equals(request.getMethod()) && !path.startsWith("/api/") && !isShareAsset(path)) {
                     response.sendRedirect("/login");
                     return false;
                 }
                 return reject(response, 401, "登录已过期，请重新登录");
             }
         }).addPathPatterns("/**").excludePathPatterns("/css/**", "/js/**", "/fonts/**", "/favicon.ico", "/character/image/**");
+    }
+
+    private static boolean isShareAsset(String path) {
+        return path.startsWith("/share/records/") && (path.endsWith(".svg") || path.endsWith(".png"));
     }
 
     private static boolean reject(HttpServletResponse response, int code, String message) throws java.io.IOException {

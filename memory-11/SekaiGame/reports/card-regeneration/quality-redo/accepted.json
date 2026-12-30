@@ -1,0 +1,236 @@
+{
+  "picture_ssr7_001": {
+    "id": "picture_ssr7_001",
+    "name": "白庭双生·终幕",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_001_native_hd_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_001__白庭双生·终幕.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_001__白庭双生·终幕.png"
+    ],
+    "review": {
+      "identity": "two ivory-haired original twin characters, contrasting costumes",
+      "composition": "seated and kneeling interaction, new garden theatre scene",
+      "quality": "native HD chosen after rejecting three flatter candidates and one refinement; embroidery, lace, carved stone, foliage, warm/cool light separation reviewed"
+    },
+    "sha256": "4995c6c65b4c6c87038b7a239b925a27097ba85d082a8b7712d2a3e6cf9e93d2",
+    "time": 1796144718.0479155
+  },
+  "picture_ssr7_003": {
+    "id": "picture_ssr7_003",
+    "name": "浊心斯卡蒂·深海夜宴",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_003_native_hd_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_003__浊心斯卡蒂·深海夜宴.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_003__浊心斯卡蒂·深海夜宴.png"
+    ],
+    "review": "Side-profile singer with silver hair and crimson eyes, detailed crimson/black gown, deep-sea banquet and monumental windows; gloves and goblet, tonal readability and separate foreground/background checked.",
+    "sha256": "c5841fe888026cf79c14a80f2b4756b6a3f500fe6389858b7bdb4e30387f3780",
+    "time": 1796148701.3633943
+  },
+  "nc_tr_003": {
+    "id": "nc_tr_003",
+    "name": "澄湖栈桥的余晖",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\nc_tr_003_native_hd_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\陷阱\\UR\\nc_tr_003__澄湖栈桥的余晖.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\nc_tr_003__澄湖栈桥的余晖.png"
+    ],
+    "review": "No figures; winding jetty, ropes, translucent lakebed and sunset reflection, coherent foreground/middle/far depth; wood, pebble, water and mountain treatment checked.",
+    "sha256": "dbf6403d174959d732b20faeba9a63aa5ab4a20a89a9325baec30aaab14646b7",
+    "time": 1796148701.4171364
+  },
+  "picture_ssr7_002": {
+    "id": "picture_ssr7_002",
+    "name": "粉樱星轨·弥音",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_002_revision2_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_002__粉樱星轨·弥音.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_002__粉樱星轨·弥音.png"
+    ],
+    "review": "Rejected piano candidate for unnatural hand reflections; revision2 has clear two-handed music-box interaction, observatory setting, pink star-trail identity, embroidery and translucent cloth, face and finger shapes reviewed.",
+    "sha256": "40ea2207ec1a159fd10ab8e85e30a391801bb55bf1630793a4336d22fb3c9d3d",
+    "time": 1796149195.2338974
+  },
+  "picture_ssr7_005": {
+    "id": "picture_ssr7_005",
+    "name": "初音未来·星海镜音",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_005_v1_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_005__初音未来·星海镜音.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_005__初音未来·星海镜音.png"
+    ],
+    "review": "Compared both native-HD candidates and inspected the face and hands at source resolution. Strong 2D anime identity: turquoise twin tails, black/pink rectangular accessories, turquoise eyes, tie, detached sleeves and pleated skirt. Variant 1 has a coherent standing performance, natural microphone grip and separate hand over heart. Fine costume reflections, hair strands and layered glass/star-ocean stage; no realistic unrelated face. Variant 2 retained as alternate, variant 1 selected for clearer full-body silhouette and balanced stage depth.",
+    "gpu_seconds": 431.591,
+    "sha256": "1c34d3bc5dab83fb755f1e9ebf4ee9f62d9d13d91e8014c62819ad992ff368d5",
+    "time": 1796171237.2362535
+  },
+  "picture_ssr7_006": {
+    "id": "picture_ssr7_006",
+    "name": "浊心斯卡蒂·霜海凛冬",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_006_v2_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_006__浊心斯卡蒂·霜海凛冬.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_006__浊心斯卡蒂·霜海凛冬.png"
+    ],
+    "review": "Compared both native-HD scenes and inspected the source-resolution face, supporting gloved hand, jewelry and cloth. Variant 2 selected for stronger readable anime face and over-shoulder expression: long silver hair, crimson eyes, black headpiece and detailed crimson/black gothic gown fit Skadi the Corrupting Heart. The seated silhouette, single supporting hand and flowing train are coherent. Frosted masonry, transparent ice, snow, submerged arches and dark sea creature form clear foreground/middle/far layers; no photographic or unrelated person.",
+    "gpu_seconds": 448.22900000000004,
+    "sha256": "58d7e695800553eb6ba6b09fd1e7487ff7db19e8d63e1bd8c61cf83b2585ea8a",
+    "time": 1796171916.8865519
+  },
+  "picture_ssr7_007": {
+    "id": "picture_ssr7_007",
+    "name": "史尔特尔·熔核烈歌",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_007_v1_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_007__史尔特尔·熔核烈歌.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_007__史尔特尔·熔核烈歌.png"
+    ],
+    "review": "Compared two native-HD candidates and inspected enlarged face, horns, both gripping hands, sword hilt, costume straps and raised-knee stance. Selected variant 1: unmistakable Surtr anime design with crimson hair, exactly two curved black horns, red-violet eyes and dark strapped tactical dress. Both arms lead coherently into the shared greatsword grip; blade remains distinct from body. Expressive flame-lit ink shapes, molten sword fissures, layered forge architecture and controlled highlights retain anime style and strong environmental detail. Variant 2 less distinctive pose, retained as alternate.",
+    "gpu_seconds": 448.313,
+    "sha256": "00150adc35df814feb2b8e085dd21001c4c2532caaa33b06badd84ddfb622903",
+    "time": 1796172131.552139
+  },
+  "picture_ssr7_004": {
+    "id": "picture_ssr7_004",
+    "name": "曦火圣女·晨祷",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_004_v3_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_004__曦火圣女·晨祷.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_004__曦火圣女·晨祷.png"
+    ],
+    "review": "Rejected variants 1 and 2 because the faces were too realistic. Inspected revision 3 at enlarged size: intentionally drawn large grey-green anime eyes, simplified face contours and expressive hair shapes, no photographic person. Original dawn-fire saint has copper-gold hair, modest embroidered ivory robes and sun brooch, clasped prayer hands with coherent fingers. Stained glass, carved stone, living flame, lilies, wax and dawn valley have rich layered detail. Revision 3 preserves the specific morning-prayer story and distinct quiet pose while meeting the drawn-anime character requirement.",
+    "gpu_seconds": 659.583,
+    "sha256": "8ef4acdb34850da5b968295cf81457e817f4eb07a15ea3c7ea103aa7d00a456a",
+    "time": 1796172294.587414
+  },
+  "picture_ssr7_008": {
+    "id": "picture_ssr7_008",
+    "name": "焰星旅者·可莉",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_008_v1_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_008__焰星旅者·可莉.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_008__焰星旅者·可莉.png"
+    ],
+    "review": "Compared both native-HD candidates and inspected enlarged face, gloved support hand, compass, crouched knees, hat and backpack charm. Selected variant 1 for stronger travel storytelling and a distinct crouching pose. Recognizable wholesome anime Klee: pale blond short side ponytails, red eyes, pointed elf ears, red clover cap with white feather, red coat and bunny backpack charm. Childlike anime proportions and fully clothed outfit, no realistic human face. Detailed felt stitching, brass compass, autumn plants, lake, winding trail and distant windmill village provide rich layered storybook finish.",
+    "gpu_seconds": 453.163,
+    "sha256": "220c23cf6a9d2d4136f8eab39d3f5be0b33a6f4700f1e52d4bd50a9360ecdbfb",
+    "time": 1796173193.6562684
+  },
+  "picture_ssr7_009": {
+    "id": "picture_ssr7_009",
+    "name": "青月人偶师·幽兰",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_009_v1_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_009__青月人偶师·幽兰.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_009__青月人偶师·幽兰.png"
+    ],
+    "review": "Compared two native-HD candidates and inspected the full detailed selected image. Original Youlan has deliberate stylized anime eyes and drawn face, long pale mint hair, black lace bonnet, crescent pendant and high-neck gothic dress. Variant 1 tells the puppet-making story clearly: one hand grips a small crossbar, the other gently steadies a single blue-coated wooden marionette, with coherent separate fingers and strings. Fine lace threads, woodgrain, spools, brass tools, oil lamp and moonlit round window give rich varied material and depth. No unrelated realistic person; side-working composition selected over frontal alternate.",
+    "gpu_seconds": 448.821,
+    "sha256": "43227cbddb4b5d30678cc5003f7d7497eced0e859a9edf1e46847d8259bb6a4c",
+    "time": 1796173528.2521696
+  },
+  "picture_ssr7_011": {
+    "id": "picture_ssr7_011",
+    "name": "冰冠龙姬·苍鳞",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_011_v2_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_011__冰冠龙姬·苍鳞.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_011__冰冠龙姬·苍鳞.png"
+    ],
+    "review": "Compared both native-HD views and inspected the enlarged stylized face, two crystal horns, crown, hands and small ice-scale jewel. Selected variant 2 for clearer original anime character identity and a larger readable face: ivory-blue hair, large blue drawn eyes, delicate illustrated nose and mouth, ice crown, sapphire/white robes and scale armor. Both cupped hands and jewel remain coherent. Fine silver filigree, embroidered cloth, ice flowers, arches, mist and a distinct serpentine dragon around the far palace provide rich layered fantasy illustration. It is intentionally drawn character art, not a photograph of a real person.",
+    "gpu_seconds": 446.506,
+    "sha256": "25ab32f3c88cb4dd49f4bad67b4298c18a163e126416dee109a24d1331a122af",
+    "time": 1796174452.0130084
+  },
+  "picture_ssr7_012": {
+    "id": "picture_ssr7_012",
+    "name": "斯卡蒂·黑潮双刃",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_012_v1_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_012__斯卡蒂·黑潮双刃.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_012__斯卡蒂·黑潮双刃.png"
+    ],
+    "review": "Compared both native-HD candidates and inspected full image, face, two gloved grips, continuous sword blade, costume and grounded deck stance. Selected variant 1: anime Skadi hunter interpretation with long silver hair, crimson drawn eyes, broad dark hunter hat, black/red coat, boots and a large physical blade. The second blade motif is a separate curling dark-tide wave, not an extra weapon fused to her. Fine hard-edged anime ink and painted rain, coat folds, wet deck planks, broken ship, basalt stacks and distant lighthouse give strong spatial and material detail; no photographic face or generic reaching gesture.",
+    "gpu_seconds": 447.78,
+    "sha256": "11dcd36cb52ae3f7251cdf952ac8d91e2bce2168b36a011cb2d981af1ebfda36",
+    "time": 1796175196.4625897
+  },
+  "picture_ssr7_010": {
+    "id": "picture_ssr7_010",
+    "name": "御坂美琴·超电磁炮",
+    "status": "accepted",
+    "size": [
+      1536,
+      2304
+    ],
+    "source": "F:\\Sekai_Development_Tools\\ComfyUI\\ComfyUI\\output\\sekai_quality_redo\\picture_ssr7_010_v4_00001_.png",
+    "destinations": [
+      "F:\\Sekai_Data\\Sekai_Picture\\世界决斗卡牌\\角色\\7星\\SSR\\picture_ssr7_010__御坂美琴·超电磁炮.png",
+      "F:\\Sekai_Data\\Sekai_Picture\\krea2\\竖版\\picture_ssr7_010__御坂美琴·超电磁炮.png"
+    ],
+    "review": "Compared four native-HD candidates and inspected the full enlarged selected scene, drawn face, hair clip, extended arm, coin and both hands. Earlier candidates were too flat or lacked the railgun action. Variant 4 selected for richer multi-tone painted anime skin/hair, detailed knit and shirt folds, cyan reflected wet-bridge light and deep city architecture while keeping Mikoto recognizable through short chestnut hair, white clip, brown eyes and Tokiwadai beige/white/grey uniform with practical shorts. Clear coherent side-aimed coin gesture, no generic reach toward the viewer, no photographic person. Four candidates total more than five minutes of actual generation work.",
+    "gpu_seconds": 900.7570000000001,
+    "sha256": "6524fa11e32cae49123b61ee2153cbf32932cb167aa48862af5c548c93ce1eeb",
+    "time": 1796178528.869291
+  }
+}

@@ -1,3 +1,4 @@
+import { getCardCopyLimit } from "./deck.js";
 import { ALL_CARDS } from "./catalog.js?v=1.9.0-art-ratings";
 
 const RARITY_VALUE = { N: 1, R: 2, SR: 3, SSR: 4, UR: 5 };
@@ -129,7 +130,7 @@ function selectCopies(pool, count, stage, copies, maxCopies = 3) {
     while (selected.length < count && guard++ < candidates.length * maxCopies * 3) {
         const card = candidates[cursor++ % candidates.length];
         const used = copies.get(card.id) || 0;
-        if (used >= maxCopies) continue;
+        if (used >= Math.min(maxCopies, getCardCopyLimit(card))) continue;
         selected.push(card);
         copies.set(card.id, used + 1);
     }
@@ -155,7 +156,14 @@ export function buildStageDeck(stage) {
     const main = [...monsters, ...spells, ...traps].map(card => card.id);
 
     if (main.length < 40) {
-        selectCopies(enabled, 40 - main.length, stage, copies).forEach(card => main.push(card.id));
+        selectCopies(ALL_CARDS.filter(card => card.enabled !== false && isStageLegalCard(card)), 40 - main.length, stage, copies).forEach(card => main.push(card.id));
+    }
+    // The portrait-only pool is small: fill from every legal card after themed bands are exhausted.
+    for (const card of rankedPool(ALL_CARDS.filter(card => card.enabled !== false && isStageLegalCard(card)), stage)) {
+        while (main.length < 40 && (copies.get(card.id) || 0) < getCardCopyLimit(card)) {
+            main.push(card.id);
+            copies.set(card.id, (copies.get(card.id) || 0) + 1);
+        }
     }
     return {
         id: `${stage.id}_deck`,

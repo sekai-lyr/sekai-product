@@ -22,6 +22,9 @@
             <button @click.stop="remove(item.id)">删除</button>
           </li>
         </ul>
+        <button v-if="hasMore" class="primary" :disabled="loading" @click="loadMore">
+          {{ loading ? '加载中...' : `加载更多（已加载 ${words.length} 条）` }}
+        </button>
       </section>
     </section>
   </main>
@@ -34,20 +37,40 @@ import TopNav from './components/TopNav.vue'
 
 const words = ref([])
 const error = ref('')
-onMounted(load)
+const page = ref(0)
+const size = 50
+const hasMore = ref(false)
+const loading = ref(false)
+onMounted(() => load(true))
 
-async function load() {
+async function load(reset) {
+  if (loading.value) return
+  loading.value = true
   try {
-    words.value = (await listFavoriteWords()).map(item => ({ ...item, open: false }))
+    if (reset) {
+      page.value = 0
+      words.value = []
+    }
+    const data = (await listFavoriteWords(page.value, size)).map(item => ({ ...item, open: false }))
+    words.value = reset ? data : [...words.value, ...data]
+    hasMore.value = data.length === size
   } catch (e) {
     error.value = e.message
+  } finally {
+    loading.value = false
   }
+}
+
+async function loadMore() {
+  if (!hasMore.value) return
+  page.value++
+  await load(false)
 }
 
 async function remove(id) {
   try {
     await deleteFavoriteWord(id)
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   }
@@ -56,7 +79,7 @@ async function remove(id) {
 async function clearAll() {
   try {
     await clearFavoriteWords()
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   }

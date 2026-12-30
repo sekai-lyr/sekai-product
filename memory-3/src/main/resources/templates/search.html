@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sekai Memory Book - 全站搜索</title>
+    <title>Sekai Memory Book - 回忆录搜索</title>
     <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#9b3ee8">
@@ -33,8 +33,8 @@
     <main class="main-wrap">
         <section class="page-title glass-panel">
             <p class="eyebrow">GLOBAL SEARCH</p>
-            <h2>全站搜索</h2>
-            <p>一次搜索番剧、角色、台词、标签和观后感。</p>
+            <h2>回忆录搜索</h2>
+            <p>搜索已收录的作品、角色和台词。支持季数、全半角与部分别名，完整片名优先。</p>
         </section>
 
         <form class="toolbar glass-panel" action="/search" method="get">
@@ -55,5 +55,44 @@
     </main>
 </div>
 <script src="/js/pwa.js"></script>
+<script>
+const field = document.querySelector('input[name=q]');
+const results = document.querySelector('.search-results');
+results.setAttribute('aria-live', 'polite');
+let timer, pending;
+function updateSearch(event) {
+    clearTimeout(timer);
+    pending?.abort();
+    if (event?.isComposing) return;
+    const url = new URL(location.href);
+    const term = field.value.trim();
+    url.searchParams.set('q', term);
+    if (!term) {
+        results.textContent = '输入关键词后开始搜索。';
+        history.replaceState(null, '', url);
+        return;
+    }
+    results.textContent = '正在搜索…';
+    timer = setTimeout(async () => {
+        const controller = pending = new AbortController();
+        try {
+            const response = await fetch(url, {cache:'no-store', signal:controller.signal});
+            const html = await response.text();
+            if (controller.signal.aborted) return;
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const list = doc.querySelector('.search-results');
+            if (!response.ok || !list) throw new Error();
+            results.replaceChildren(...list.children);
+            history.replaceState(null, '', url);
+        } catch (error) {
+            if (!controller.signal.aborted) results.textContent = '搜索失败，请按回车重试或重新登录。';
+        }
+    }, 250);
+}
+field.addEventListener('input', updateSearch);
+field.addEventListener('compositionend', updateSearch);
+window.addEventListener('pageshow', event => { if (event.persisted) updateSearch(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSearch(); });
+</script>
 </body>
 </html>

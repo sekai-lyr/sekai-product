@@ -103,7 +103,7 @@ public class ChatMemoryService {
             totalTokens += systemMessage.getTokenCount();
         }
 
-        if (totalTokens > summaryThreshold && result.size() > summaryKeepRecent * 2) {
+        if (totalTokens > Math.min(summaryThreshold, maxTokens) && result.size() > summaryKeepRecent * 2) {
             logger.info("Total tokens {} exceeds summary threshold {}, generating rolling summary", totalTokens, summaryThreshold);
             result = generateRollingSummary(result, systemMessage);
             totalTokens = result.stream().mapToLong(ChatMessage::getTokenCount).sum();
@@ -112,12 +112,16 @@ public class ChatMemoryService {
             }
         }
 
-        while (result.size() > maxMessages) {
-            result.remove(0);
+        while (result.size() > maxMessages && result.size() > 1) {
+            int index = result.get(0).getContent().startsWith(SUMMARY_PREFIX) ? 1 : 0;
+            if (index == result.size() - 1) break;
+            totalTokens -= result.remove(index).getTokenCount();
         }
 
-        while (totalTokens > maxTokens && result.size() > 0) {
-            totalTokens -= result.remove(0).getTokenCount();
+        while (totalTokens > maxTokens && result.size() > 1) {
+            int index = result.get(0).getContent().startsWith(SUMMARY_PREFIX) ? 1 : 0;
+            if (index == result.size() - 1) break;
+            totalTokens -= result.remove(index).getTokenCount();
         }
 
         if (systemMessage != null) {
@@ -151,6 +155,8 @@ public class ChatMemoryService {
             ChatMessage summaryMessage = new ChatMessage(SUMMARY_ROLE, SUMMARY_PREFIX + summary);
             result.add(summaryMessage);
             logger.info("Generated rolling summary, length: {} chars", summary.length());
+        } else {
+            return new ArrayList<>(messages);
         }
 
         result.addAll(recentMessages);
@@ -169,7 +175,7 @@ public class ChatMemoryService {
             sb.append(rolePrefix).append(msg.getContent()).append("\n");
         }
 
-        String prompt = "请将以下对话历史浓缩为一段简短的摘要，保留核心事实和用户意图：\n\n" + sb.toString();
+        String prompt = "请将以下对话历史浓缩为简短摘要，保留用户偏好、约束，以及已完成或失败的操作与原因；已有摘要也须合并保留。不要将失败写成成功：\n\n" + sb.toString();
 
         try {
             String summary = llmService.chat(prompt, "你是一个专业的对话摘要助手，请将对话内容压缩为简明扼要的摘要。");
@@ -178,6 +184,16 @@ public class ChatMemoryService {
             logger.error("Failed to generate rolling summary", e);
             return "";
         }
+    }
+
+    /** 取本会话最近一次上传的图片附件 ID（role=image 的内部索引）。 */
+    public String getLatestImageId(String conversationId) {
+        List<ChatMessage> history = repository.getMessages(conversationId);
+        for (int i = history.size() - 1; i >= 0; i--) {
+            ChatMessage message = history.get(i);
+            if ("image".equals(message.getRole())) return message.getContent();
+        }
+        return null;
     }
 
     public void saveMessagePair(String conversationId, String userMessage, String assistantReply) {

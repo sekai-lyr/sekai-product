@@ -84,12 +84,18 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Paging<Product> pageQueryProduct(BasePageParam param) {
-        return pageQueryInternal(param, productDAO::selectAllCounts, productDAO::pageQuery);
+        BasePageParam safeParam = safeParam(param);
+        int totalCount = productDAO.selectAllCounts(safeParam);
+        List<ProductDO> productDOList = productDAO.pageQuery(safeParam);
+        return buildPaging(safeParam, totalCount, productDOList);
     }
 
     @Override
     public Paging<Product> pageQueryOnSale(BasePageParam param) {
-        return pageQueryInternal(param, productDAO::selectOnCounts, productDAO::pageQueryOnSale);
+        BasePageParam safeParam = safeParam(param);
+        int totalCount = productDAO.selectOnCounts(safeParam);
+        List<ProductDO> productDOList = productDAO.pageQueryOnSale(safeParam);
+        return buildPaging(safeParam, totalCount, productDOList);
     }
 
     @Override
@@ -100,21 +106,6 @@ public class ProductServiceImpl implements ProductService {
         BasePageParam safeParam = safeParam(param);
         int totalCount = productDAO.selectCountByUserId(userId);
         List<ProductDO> productDOList = productDAO.pageQueryByUserId(withUser(safeParam, userId));
-        return buildPaging(safeParam, totalCount, productDOList);
-    }
-
-    private interface CountProvider {
-        int count();
-    }
-
-    private interface ListProvider {
-        List<ProductDO> list(BasePageParam param);
-    }
-
-    private Paging<Product> pageQueryInternal(BasePageParam param, CountProvider countProvider, ListProvider listProvider) {
-        BasePageParam safeParam = safeParam(param);
-        int totalCount = countProvider.count();
-        List<ProductDO> productDOList = listProvider.list(safeParam);
         return buildPaging(safeParam, totalCount, productDOList);
     }
 

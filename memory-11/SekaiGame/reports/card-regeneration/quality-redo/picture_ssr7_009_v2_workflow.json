@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Japanese 2D anime character illustration, expressive stylized anime face and eyes, delicate drawn nose and mouth, intentional hand-drawn lines, richly painted anime background. No photographic people, no live-action face, no realistic portrait. An intricate moonlit gothic fairy-tale illustration of an original adult puppet maker named Youlan. Long flowing pale mint-blue hair, muted green eyes, a black lace bonnet with tiny blue flowers, elegant modest high-neck charcoal dress with layered ivory lace cuffs, a slender silver crescent pendant. She works with one small pale wooden jointed marionette wearing a tiny blue coat. Inside an attic puppet theatre, a large circular window reveals the cold blue moon, hanging miniature stage sets and carved wooden animals, antique spools, fine silk thread, a little oil lamp and moss in cracked roof tiles. The silver puppet crossbar is small and clear, thin strings descend to a single puppet without entangling her face or arms. Richly detailed ink-and-gouache fantasy painting with tactile woodgrain, delicate lace threads, nuanced facial shading, quiet humane expression, mint highlights, muted charcoal, moonlit blue and a single warm amber lamp. Strong atmospheric depth with selective sharp details rather than clutter. Native vertical 2:3, full-bleed independent illustration, professional finish, coherent anatomy and clear silhouette, face and important hands resolved sharply, foreground/middle/far depth, no text or typography, no logo, no border. Standing behind a miniature open proscenium theatre, she lowers the puppet carefully onto its little wooden stage, her face visible over the theatre roof, crescent moonlight on her hair, warm light from the tiny theatre below."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612020901,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_009_v2"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.5
+    }
+  }
+}

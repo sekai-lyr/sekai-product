@@ -8,7 +8,7 @@ param(
     [int]$ShardCount = 1,
     [int]$ShardIndex = 0,
     [long]$MinimumFreeBytes = 15GB,
-    [string]$MysqlPath = 'B:\MySQL\bin\mysql.exe'
+    [string]$MysqlPath = 'F:\Sekai_Development_Tools\MySQL\bin\mysql.exe'
 )
 
 $ErrorActionPreference = 'Stop'

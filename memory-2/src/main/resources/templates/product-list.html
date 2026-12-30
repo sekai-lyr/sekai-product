@@ -73,7 +73,7 @@
 
 <script src="/common.js"></script>
 <script>
-    const state = { page: 1, pageSize: 24, totalPage: 1, products: [], filtered: [], categories: [], category: '', view: 'grid' };
+    const state = { page: 1, pageSize: 24, totalPage: 1, totalCount: 0, products: [], categories: [], keyword: '', category: '', sort: 'default', view: 'grid' };
     const parents = () => state.categories.filter(item => item.parentCategoryId === 0 || item.parentCategoryId == null);
     function categoryById(id) { return state.categories.find(item => Number(item.id) === Number(id)); }
     function topCategoryId(id) { let category = categoryById(id); const seen = new Set(); while (category && category.parentCategoryId && Number(category.parentCategoryId) !== 0 && !seen.has(Number(category.id))) { seen.add(Number(category.id)); category = categoryById(category.parentCategoryId); } return category ? Number(category.id) : Number(id); }
@@ -87,17 +87,15 @@
     function categoryFor(product) { const ids = parseCategoryIds(product.categoryIds); const category = categoryById(ids.length ? topCategoryId(ids[0]) : 0); return category ? category.name : '收藏品'; }
 
     function renderCategories() {
-        const counts = {};
-        state.products.forEach(product => { const topIds = new Set(parseCategoryIds(product.categoryIds).map(topCategoryId)); topIds.forEach(id => { counts[id] = (counts[id] || 0) + 1; }); });
         document.getElementById('categoryList').innerHTML = [
-            `<button type="button" class="category-button ${state.category === '' ? 'active' : ''}" data-category="">全部 <small>${state.products.length}</small></button>`,
-            ...parents().map(item => `<button type="button" class="category-button ${state.category === String(item.id) ? 'active' : ''}" data-category="${item.id}">${Sekai.esc(item.name)} <small>${counts[item.id] || 0}</small></button>`)
+            `<button type="button" class="category-button ${state.category === '' ? 'active' : ''}" data-category="">全部</button>`,
+            ...parents().map(item => `<button type="button" class="category-button ${state.category === String(item.id) ? 'active' : ''}" data-category="${item.id}">${Sekai.esc(item.name)}</button>`)
         ].join('');
         Sekai.$$('.category-button').forEach(button => button.addEventListener('click', () => {
             state.category = button.dataset.category;
             state.page = 1;
             renderCategories();
-            filterAndRender();
+            loadPage().catch(showError);
         }));
     }
 
@@ -119,36 +117,20 @@
         </article>`;
     }
 
-    function filterAndRender() {
-        const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
-        const sort = document.getElementById('sortSelect').value;
-        state.filtered = state.products.filter(product => {
-            const name = String(product.name || '').toLowerCase();
-            const description = String(product.description || '').toLowerCase();
-            const matchesKeyword = !keyword || name.includes(keyword) || description.includes(keyword);
-            const matchesCategory = !state.category || parseCategoryIds(product.categoryIds).some(id => categoryIdsForTop(state.category).has(Number(id)));
-            return matchesKeyword && matchesCategory;
-        });
-        if (sort === 'price_asc') state.filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-        if (sort === 'price_desc') state.filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
-        if (sort === 'stock_desc') state.filtered.sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
-        if (sort === 'name') state.filtered.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-        const total = state.filtered.length;
-        state.totalPage = Math.max(1, Math.ceil(total / state.pageSize));
-        state.page = Math.min(state.page, state.totalPage);
-        const start = (state.page - 1) * state.pageSize;
-        const visible = state.filtered.slice(start, start + state.pageSize);
+    function renderCards() {
         const grid = document.getElementById('productGrid');
         grid.className = `product-grid ${state.view === 'list' ? 'list-view' : ''}`;
-        const html = visible.length ? visible.map(renderCard).join('') : `<div class="empty-state"><h3>${keyword || state.category ? '没有找到对应收藏' : '市场还没有商品'}</h3><p>${keyword || state.category ? '换个关键词或分类试试。' : '你可以发布第一件商品，让目录开始生长。'}</p><a class="button button-secondary" href="/product/publish">发布商品</a></div>`;
+        const filtering = Boolean(state.keyword || state.category);
+        const html = state.products.length
+            ? state.products.map(renderCard).join('')
+            : `<div class="empty-state"><h3>${filtering ? '没有找到对应收藏' : '市场还没有商品'}</h3><p>${filtering ? '换个关键词或分类试试。' : '你可以发布第一件商品，让目录开始生长。'}</p><a class="button button-secondary" href="/product/publish">发布商品</a></div>`;
         Sekai.replaceHTMLWithMotion(grid, html, { duration: 560, stagger: 45 });
-        document.getElementById('resultCount').innerHTML = `找到 <strong>${total}</strong> 件收藏品`;
-        renderPagination();
+        document.getElementById('resultCount').innerHTML = `找到 <strong>${state.totalCount}</strong> 件收藏品`;
     }
 
     function renderPagination() {
         const container = document.getElementById('pagination');
-        if (state.totalPage <= 1) { container.innerHTML = state.filtered.length ? '<span class="page-note">目录已全部展开</span>' : ''; return; }
+        if (state.totalPage <= 1) { container.innerHTML = state.totalCount ? '<span class="page-note">目录已全部展开</span>' : ''; return; }
         const buttons = [`<button class="page-button" type="button" ${state.page === 1 ? 'disabled' : ''} onclick="goPage(${state.page - 1})">上一页</button>`];
         for (let page = 1; page <= state.totalPage; page += 1) {
             if (page === 1 || page === state.totalPage || Math.abs(page - state.page) <= 1) buttons.push(`<button class="page-button ${page === state.page ? 'active' : ''}" type="button" onclick="goPage(${page})">${page}</button>`);
@@ -158,28 +140,60 @@
         container.innerHTML = buttons.join('');
     }
 
-    function goPage(page) { if (page < 1 || page > state.totalPage) return; state.page = page; filterAndRender(); document.getElementById('catalog').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    function setView(view) { state.view = view; document.getElementById('gridViewBtn').classList.toggle('active', view === 'grid'); document.getElementById('listViewBtn').classList.toggle('active', view === 'list'); filterAndRender(); }
+    function goPage(page) { if (page < 1 || page > state.totalPage) return; state.page = page; loadPage().then(() => document.getElementById('catalog').scrollIntoView({ behavior: 'smooth', block: 'start' })).catch(showError); }
+    function setView(view) { state.view = view; document.getElementById('gridViewBtn').classList.toggle('active', view === 'grid'); document.getElementById('listViewBtn').classList.toggle('active', view === 'list'); renderCards(); }
     function addToCart(productId, event) { event.stopPropagation(); if (!Sekai.requireLogin()) return; const button = event.currentTarget; button.disabled = true; button.textContent = '加入中'; Sekai.api('/trade/cart/add/api', { method: 'POST', body: { productId, quantity: 1 } }).then(result => { button.disabled = false; button.textContent = '加入购物车'; if (Sekai.isSuccess(result)) { Sekai.toast('已加入购物车', 'success'); Sekai.refreshCartBadge(); } else if (result) Sekai.toast(result.message || '加入失败', 'error'); }); }
     function buyNow(productId, event) { event.stopPropagation(); if (!Sekai.requireLogin()) return; window.location.href = `/product/detail?id=${productId}&buy=1`; }
 
-    async function loadCatalog() {
-        const [categoryResponse, productResponse] = await Promise.all([fetch('/category/list/api'), fetch('/product/list/api?pageNum=1&pageSize=999')]);
-        const categoryResult = await categoryResponse.json();
-        const productResult = await productResponse.json();
-        if (!Sekai.isSuccess(categoryResult) || !Sekai.isSuccess(productResult)) throw new Error('目录加载失败');
-        state.categories = categoryResult.data || [];
-        state.products = productResult.data?.data || [];
-        renderCategories();
-        filterAndRender();
+    function buildQuery() {
+        const params = new URLSearchParams({ pageNum: state.page, pageSize: state.pageSize, sort: state.sort });
+        if (state.keyword) params.set('keyword', state.keyword);
+        if (state.category) params.set('categoryIds', Array.from(categoryIdsForTop(state.category)).join(','));
+        return params.toString();
     }
 
-    document.getElementById('heroSearch').addEventListener('submit', event => { event.preventDefault(); state.page = 1; filterAndRender(); document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' }); });
-    document.getElementById('searchInput').addEventListener('input', () => { state.page = 1; filterAndRender(); });
-    document.getElementById('sortSelect').addEventListener('change', () => { state.page = 1; filterAndRender(); });
+    async function loadPage() {
+        const response = await fetch('/product/list/api?' + buildQuery());
+        const result = await response.json();
+        if (!Sekai.isSuccess(result)) throw new Error((result && result.message) || '目录加载失败');
+        const paging = result.data || {};
+        state.products = paging.data || [];
+        state.totalCount = Number(paging.totalCount) || 0;
+        state.totalPage = Math.max(1, Number(paging.totalPage) || 1);
+        state.page = Math.min(state.page, state.totalPage);
+        renderCards();
+        renderPagination();
+    }
+
+    async function loadCategories() {
+        const response = await fetch('/category/list/api');
+        const result = await response.json();
+        if (Sekai.isSuccess(result)) {
+            state.categories = result.data || [];
+            renderCategories();
+        }
+    }
+
+    function showError() {
+        document.getElementById('productGrid').innerHTML = '<div class="error-state"><h3>目录暂时没有打开</h3><p>请检查服务和数据库连接后重试。</p><button class="button button-secondary" type="button" onclick="location.reload()">重新加载</button></div>';
+        document.getElementById('resultCount').textContent = '目录加载失败';
+    }
+
+    let searchTimer = null;
+    function applySearch() {
+        const next = document.getElementById('searchInput').value.trim();
+        if (next === state.keyword) return;
+        state.keyword = next;
+        state.page = 1;
+        loadPage().catch(showError);
+    }
+
+    document.getElementById('heroSearch').addEventListener('submit', event => { event.preventDefault(); applySearch(); document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' }); });
+    document.getElementById('searchInput').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(applySearch, 280); });
+    document.getElementById('sortSelect').addEventListener('change', event => { state.sort = event.target.value; state.page = 1; loadPage().catch(showError); });
     document.getElementById('gridViewBtn').addEventListener('click', () => setView('grid'));
     document.getElementById('listViewBtn').addEventListener('click', () => setView('list'));
-    (async () => { await Sekai.init('market'); try { await loadCatalog(); } catch (error) { document.getElementById('productGrid').innerHTML = '<div class="error-state"><h3>目录暂时没有打开</h3><p>请检查服务和数据库连接后重试。</p><button class="button button-secondary" type="button" onclick="location.reload()">重新加载</button></div>'; document.getElementById('resultCount').textContent = '目录加载失败'; } })();
+    (async () => { await Sekai.init('market'); try { await loadCategories(); await loadPage(); } catch (error) { showError(); } })();
 </script>
 </body>
 </html>

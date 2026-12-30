@@ -32,6 +32,8 @@ public interface SekaiDataObjectCharacterMapper {
     int count(@Param("keyword") String keyword,
               @Param("seriesId") Long seriesId);
 
+    int deleteBySeriesId(@Param("seriesId") Long seriesId);
+
     int updateByPrimaryKeySelective(SekaiDataObjectCharacterDO record);
 
     int updateByPrimaryKey(SekaiDataObjectCharacterDO record);

@@ -2,6 +2,7 @@ package com.example.wordlearning.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,7 +20,6 @@ import com.example.wordlearning.repository.UserWordRepository;
 import com.example.wordlearning.repository.WordRepository;
 import com.example.wordlearning.service.impl.ProReadingServiceImpl;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,10 +59,12 @@ class ProReadingServiceImplTest {
                 .thenReturn(List.of(status("feedback", "MASTERED", 0, 0)));
         when(userWordRepository.findByUserIdOrderByIdDesc(userId))
                 .thenReturn(List.of(userWord("intelligence")));
-        when(wordRepository.findFirstByEnglishIgnoreCase("adaptive")).thenReturn(Optional.of(word("adaptive", "适应性的", "hard")));
-        when(wordRepository.findFirstByEnglishIgnoreCase("feedback")).thenReturn(Optional.of(word("feedback", "反馈", "medium")));
-        when(wordRepository.findFirstByEnglishIgnoreCase("improves")).thenReturn(Optional.of(word("improves", "改进；提升", "medium")));
-        when(wordRepository.findFirstByEnglishIgnoreCase("intelligence")).thenReturn(Optional.of(word("intelligence", "智能；智力", "hard")));
+        when(wordRepository.findByEnglishLowerIn(anyList())).thenReturn(List.of(
+                word("adaptive", "适应性的", "hard"),
+                word("feedback", "反馈", "medium"),
+                word("improves", "改进；提升", "medium"),
+                word("intelligence", "智能；智力", "hard")
+        ));
 
         ProReadingResponse response = proReadingService.analyze(userId,
                 new ProReadingAnalyzeRequest("AI 阅读", "Adaptive feedback improves adaptive intelligence.", 20));

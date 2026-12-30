@@ -48,6 +48,8 @@ $env:DB_PASSWORD="你的数据库密码"
 $env:SERVER_PORT="8084"
 ```
 
+> `DB_PASSWORD` 不再提供默认值，必须显式设置；Flyway 会自动应用 `db/migration` 下的 `V1`–`V3` 迁移。
+
 启动应用：
 
 ```powershell

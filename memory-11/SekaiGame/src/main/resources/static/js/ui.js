@@ -1,3 +1,13 @@
+import { animateSkillCards, graveyardTransfers } from "./skill-card-motion.js";
+import { animateLifePoints, resetLifePointMotion } from "./lp-motion.js";
+import { ruleCycleHtml } from "./rule-cycle-view.js";
+import { ruleAvailability } from "./rule-cards.js";
+import { ruleMarketHtml } from "./rule-market-view.js";
+import { ruleFormationHtml } from "./rule-formation-view.js";
+import { ruleBookmarkHtml } from "./rule-bookmark-view.js";
+import { ruleFocusHtml } from "./rule-focus-view.js";
+import { ruleFutureDebtHtml } from "./rule-future-summon-view.js";
+import { ruleHandBorrowHtml, handBorrowTargetOptions } from "./rule-hand-borrow-view.js";
 /**
  * ui.js
  * 界面层 —— 次元决斗：元素召唤
@@ -290,13 +300,12 @@ export class GameUI {
     }
 
     /** 展示抽取：展示卡组顶 N 张卡，玩家点选 1 张加入手牌（默认选中引擎的默认卡）。 */
-    showDeckSearch(cards, chosen, onPick, eligible = cards) {
+    showDeckSearch(cards, chosen, onPick, eligible = cards, { ownerIndex = 0 } = {}) {
         if (typeof document === "undefined" || !Array.isArray(cards) || !cards.length) {
             onPick?.(null);
             return;
         }
         this.deckOrderOverlay?.remove();
-        const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         let picked = chosen && cards.includes(chosen) ? chosen : null;
         const overlay = document.createElement("div");
         overlay.className = "overlay deck-order-overlay active";
@@ -311,6 +320,9 @@ export class GameUI {
         this.deckOrderOverlay = overlay;
         const list = overlay.querySelector(".deck-order-list");
         const status = overlay.querySelector(".deck-order-status");
+        let firstRender = true;
+        let finishing = false;
+        const side = ownerIndex === 1 ? "opponent" : "player";
         const render = () => {
             list.innerHTML = cards.map((card, index) => {
                 const active = card === picked;
@@ -323,14 +335,14 @@ export class GameUI {
                 </article>`;
             }).join("");
             status.textContent = picked ? `已选择「${picked.name}」` : "点击一张卡以选择";
-            if (!reduced) list.querySelectorAll(".deck-order-card").forEach((el, index) => el.animate([
-                { opacity: 0, transform: "translateY(28px) rotateY(70deg) scale(.9)" },
-                { opacity: 1, transform: "translateY(0) rotateY(0) scale(1)" },
-            ], { duration: 420, delay: index * 80, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }));
+            if (firstRender) {
+                firstRender = false;
+                animateSkillCards([...list.children], () => document.getElementById(`${side}-deck-pile`), true);
+            }
         list.querySelectorAll("[data-search-index]").forEach(el => {
             const pick = () => {
                 const index = Number(el.dataset.searchIndex), card = cards[index];
-                if (!eligible.includes(card)) return;
+                if (finishing || !eligible.includes(card)) return;
                 picked = card; render();
                 const selected = list.querySelector(`[data-search-index="${index}"]`);
                 selected.focus({ preventScroll: true });
@@ -341,7 +353,13 @@ export class GameUI {
             el.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(); } });
         });
         };
-        const finish = () => {
+        const finish = async () => {
+            if (finishing) return;
+            finishing = true;
+            overlay.querySelector(".deck-order-confirm").disabled = true;
+            await animateSkillCards([...list.children], (_, index) => cards[index] === picked
+                ? (ownerIndex === 1 ? this.opponentHandElement : this.handElement)
+                : document.getElementById(`${side}-deck-pile`));
             overlay.remove();
             if (this.deckOrderOverlay === overlay) this.deckOrderOverlay = null;
             document.body.classList.remove("battle-modal-open");
@@ -537,7 +555,7 @@ export class GameUI {
     }
 
     /** 陷阱响应确认：列出可发动的盖放陷阱，勾选后由控制器继续结算。 */
-    showTrapConfirm(traps, onConfirm) {
+    showTrapConfirm(traps, onConfirm, { responseLimit } = {}) {
         if (typeof document === "undefined" || !Array.isArray(traps) || !traps.length) {
             onConfirm?.([]);
             return;
@@ -545,9 +563,10 @@ export class GameUI {
         this.trapConfirmOverlay?.remove();
         const overlay = document.createElement("div");
         overlay.className = "overlay trap-confirm-overlay active";
+        const handResponse = traps.some(trap => trap.responseOrigin === "hand");
         overlay.innerHTML = `
             <section class="deck-order-panel trap-confirm-panel" role="dialog" aria-modal="true" aria-labelledby="trap-confirm-title">
-                <header><small>TRAP RESPONSE</small><h2 id="trap-confirm-title">陷阱响应</h2><p>你后场的盖放陷阱满足发动条件。勾选要发动的陷阱，未勾选的会保留在后场。</p></header>
+                <header><small>TRAP RESPONSE</small><h2 id="trap-confirm-title">陷阱响应</h2><p>${handResponse ? `可从手牌或后场选择响应，最多发动${Number(responseLimit) || 1}张；未选或超过上限的卡保留在原处。` : "你后场的盖放陷阱满足发动条件。勾选要发动的陷阱，未勾选的会保留在后场。"}</p></header>
                 <div class="trap-confirm-list" role="list"></div>
                 <footer><span class="deck-order-status">右键卡牌可查看完整详情</span><button type="button" class="primary-action trap-confirm-apply">确认</button></footer>
             </section>`;
@@ -561,6 +580,7 @@ export class GameUI {
                 <div class="trap-confirm-art">${getCardImageHTML(trap, 96)}</div>
                 <div class="trap-confirm-text">
                     <strong>${escapeAttr(trap.name || "陷阱")}</strong>
+                    ${trap.responseOrigin ? `<small>${trap.responseOrigin === "hand" ? "手牌直接响应" : "已盖放陷阱"}</small>` : ""}
                     <small>${escapeAttr(trap.description || "")}</small>
                 </div>
             </label>`).join("");
@@ -648,8 +668,11 @@ export class GameUI {
             addAction("攻击表示召唤", "primary-action", () => handlers.onSummon(index, MONSTER_POSITION.ATTACK, false));
             addAction("里侧守备盖放", "secondary-action", () => handlers.onSetCard(index));
         } else if (canPlay && card.type === "spell") {
-            addAction("发动魔法", "primary-action", () => handlers.onPlayCard(index));
+            addAction("发动魔法", "primary-action", () => handlers.onPlayCard(index, card.instanceId));
             addAction("盖放魔法", "secondary-action", () => handlers.onSetCard(index));
+        } else if (canPlay && card.type === "rule") {
+            const check = ruleAvailability(gs, gs.currentPlayer, card);
+            addAction("发动规则", "primary-action", () => handlers.onPlayCard(index, card.instanceId), { canActivate: check.canPlay, reason: check.reason });
         } else if (canPlay && card.type === "trap") {
             addAction("盖放陷阱", "primary-action", () => handlers.onSetCard(index));
         }
@@ -861,11 +884,12 @@ export class GameUI {
         this.tributeOverlay = document.createElement("div");
         this.tributeOverlay.className = "overlay";
         this.tributeOverlay.id = "tribute-overlay";
-        this.tributeOverlay.innerHTML = `<div class="detail-panel" style="width:500px;max-height:80vh;overflow-y:auto"><h2 style="text-align:center;margin-bottom:12px;color:#fbbf24" id="tribute-title">选择祭品</h2><div class="tribute-grid" id="tribute-grid"></div><div style="text-align:center;margin-top:12px"><button class="menu-btn" id="tribute-confirm" style="width:150px;margin:5px">确认</button><button class="menu-btn" id="tribute-cancel" style="width:150px;margin:5px;background:rgba(255,80,80,0.1);border-color:rgba(255,80,80,0.3)">取消</button></div></div>`;
+        this.tributeOverlay.innerHTML = `<div class="detail-panel" style="width:500px;max-height:80vh;overflow-y:auto"><h2 style="text-align:center;margin-bottom:12px;color:#fbbf24" id="tribute-title">选择祭品</h2><div class="tribute-grid" id="tribute-grid"></div><div style="text-align:center;margin-top:12px"><button class="menu-btn" id="tribute-confirm" style="width:150px;margin:5px">确认</button><button class="menu-btn" id="tribute-future" hidden>预支抽牌支付</button><button class="menu-btn" id="tribute-cancel" style="width:150px;margin:5px;background:rgba(255,80,80,0.1);border-color:rgba(255,80,80,0.3)">取消</button></div></div>`;
         document.body.appendChild(this.tributeOverlay);
     }
 
     showBattle() {
+        this._skillZoneSnapshot = null;
         this.menuScreen?.classList.add("is-hidden");
         const scenes = [
             "moon-shrine", "neon-rooftop", "celestial-ruins", "sakura-academy",
@@ -889,6 +913,7 @@ export class GameUI {
 
     /** 开新对局时清空增量渲染缓存，保证 DOM 与状态重新对齐。 */
     resetRenderCache() {
+        resetLifePointMotion();
         this._fieldRefs = null;
         this._slotCache = new Map();
         this._handSig = null;
@@ -916,6 +941,9 @@ export class GameUI {
             console.error("[GameUI] 无效游戏状态", gs);
             return;
         }
+        this._safeRender("skillTransfers", () => {
+            this._skillZoneSnapshot = graveyardTransfers(gs, this._skillZoneSnapshot, card => this.cardHTML(card));
+        });
         this.battleScreen.dataset.activeOwner = String(gs.currentPlayerIndex);
 
         // 控制和阶段必须最先更新。即便某张卡的数据异常，也不能让整场决斗停在“等待开始”。
@@ -1051,15 +1079,16 @@ export class GameUI {
         const opp = gs.players[1];
         const el = document.getElementById("opponent-area");
         const pct = Math.max(0, Math.min(100, (opp.lp / opp.maxLp) * 100));
-        const html = `<div class="player-hud opponent-hud ${gs.currentPlayerIndex === 1 ? "active-player" : ""}">
+        const html = `<div class="player-hud opponent-hud ${gs.currentPlayerIndex === 1 ? "active-player" : ""}" data-lp-low="${opp.lp <= opp.maxLp * .25}">
             <div class="player-avatar opp-avatar">NC</div>
-            <div class="player-stats"><div class="player-name">${this._esc(opp.name)}</div><div class="hp-bar-wrap"><div class="hp-bar"><div class="hp-fill enemy" style="width:${pct}%"></div></div><span class="hp-text">${opp.lp.toLocaleString()} LP</span></div></div>
+            <div class="player-stats"><div class="hud-identity"><span class="hud-seat">对手</span><span class="hud-turn">${gs.currentPlayerIndex === 1 ? "当前回合" : "待机"}</span></div><div class="player-name">${this._esc(opp.name)}</div><div class="hp-bar-wrap"><div class="hp-bar"><div class="hp-fill enemy" style="width:${pct}%"></div></div><span class="hp-text" aria-label="生命值 ${opp.lp}"><small>LP</small><strong>${opp.lp.toLocaleString()}</strong></span></div></div>
             <div class="hud-counters"><div><span>DECK</span><strong>${opp.deck.length}</strong></div><div><span>HAND</span><strong>${opp.hand.length}</strong></div><div><span>GY</span><strong>${opp.graveyard.length}</strong></div></div>
         </div>`;
         // HUD 内容没变就不要重建 DOM：攻击者掉血之外的绝大多数刷新都会命中这里
         if (this._topHudSig === html) return;
         this._topHudSig = html;
         el.innerHTML = html;
+        animateLifePoints(el, opp.lp, opp.maxLp);
     }
 
     _renderOpponentHand(gs) {
@@ -1082,14 +1111,15 @@ export class GameUI {
         const p = gs.players[0];
         const el = document.getElementById("player-area");
         const pct = Math.max(0, Math.min(100, (p.lp / p.maxLp) * 100));
-        const html = `<div class="player-hud player-hud-bottom ${gs.currentPlayerIndex === 0 ? "active-player" : ""}">
+        const html = `<div class="player-hud player-hud-bottom ${gs.currentPlayerIndex === 0 ? "active-player" : ""}" data-lp-low="${p.lp <= p.maxLp * .25}">
             <div class="player-avatar my-avatar">${this._esc((p.name || "P").slice(0, 1))}</div>
-            <div class="player-stats"><div class="player-name">${this._esc(p.name)}</div><div class="hp-bar-wrap"><div class="hp-bar"><div class="hp-fill ally" style="width:${pct}%"></div></div><span class="hp-text">${p.lp.toLocaleString()} LP</span></div></div>
+            <div class="player-stats"><div class="hud-identity"><span class="hud-seat">我方</span><span class="hud-turn">${gs.currentPlayerIndex === 0 ? "当前回合" : "待机"}</span></div><div class="player-name">${this._esc(p.name)}</div><div class="hp-bar-wrap"><div class="hp-bar"><div class="hp-fill ally" style="width:${pct}%"></div></div><span class="hp-text" aria-label="生命值 ${p.lp}"><small>LP</small><strong>${p.lp.toLocaleString()}</strong></span></div></div>
             <div class="hud-counters"><div><span>DECK</span><strong>${p.deck.length}</strong></div><div><span>HAND</span><strong>${p.hand.length}</strong></div><div><span>GY</span><strong>${p.graveyard.length}</strong></div></div>
         </div>`;
         if (this._bottomHudSig === html) return;
         this._bottomHudSig = html;
         el.innerHTML = html;
+        animateLifePoints(el, p.lp, p.maxLp);
     }
 
     _renderPhaseBar(gs) {
@@ -1125,7 +1155,7 @@ export class GameUI {
         const attacker = gs.selectedAttacker;
         const canPreview = isBattle && !!attacker && typeof h.onPreviewBattle === "function";
         const previewFor = card => (canPreview ? h.onPreviewBattle(attacker, card) : null);
-        const directPreview = canPreview && p1.monsterZone.length === 0 ? h.onPreviewBattle(attacker, "player") : null;
+        const directPreview = canPreview && (h.canAttackPlayer ? h.canAttackPlayer(attacker) : p1.monsterZone.length === 0) ? h.onPreviewBattle(attacker, "player") : null;
         const directPreviewHtml = directPreview
             ? `<div class="battle-preview-bar">${this._esc(attacker.name)} → 对方玩家：${this._esc(directPreview.text)}</div>`
             : "";
@@ -1143,9 +1173,51 @@ export class GameUI {
         const refs = this._fieldRefs;
 
         this._diffSlotRow(refs.st1, this._buildSpellTrapSlots(p1.spellTrapZone, 1, isTargetSelect, gs.validTargets), "st1");
-        this._diffSlotRow(refs.m1, this._buildMonsterSlots(p1.monsterZone, 1, gs.currentPlayerIndex, isBattle, isTargetSelect, gs.validTargets, hasAttacker, isTributeSelect, gs, previewFor), "m1");
+        this._diffSlotRow(refs.m1, this._buildMonsterSlots(p1.monsterZone, 1, gs.currentPlayerIndex, isBattle, isTargetSelect, gs.validTargets, hasAttacker, isTributeSelect, gs, previewFor,
+            hasAttacker ? h.getAttackTargets?.(gs.selectedAttacker) : null), "m1");
         this._diffSlotRow(refs.m0, this._buildMonsterSlots(p0.monsterZone, 0, gs.currentPlayerIndex, isBattle, isTargetSelect, gs.validTargets, hasAttacker, isTributeSelect, gs), "m0");
         this._diffSlotRow(refs.st0, this._buildSpellTrapSlots(p0.spellTrapZone, 0, isTargetSelect, gs.validTargets), "st0");
+        const ruleHost = this.battlefield.querySelector(".rule-zone-center");
+        this._diffInner(ruleHost, gs.players.map((owner, index) => {
+            const entry = owner.ruleZone;
+            if (!entry) return `<div class="rule-slot" data-rule-owner="${index}" role="img" aria-label="${this._esc(owner.name)} · 规则槽空置" title="${this._esc(owner.name)} · 规则槽空置"></div>`;
+            const card = entry.card;
+            const expires = gs.currentPlayer === owner ? "对手下一回合结束后到期" : "本回合结束阶段结算后到期";
+            const anchors = card.ruleKind === "royal_anchor" ? `<p>${gs.players.map((player, seat) => `${this._esc(player.name)}的誓席：${this._esc(entry.royalAnchors?.[seat]?.name || "待登记")}`).join("<br>")}</p>` : "";
+            const suspended = card.ruleKind === "deferred_spell" ? `<p>待结算：${(entry.suspendedSpells || []).map(item => `${this._esc(gs.players[item.ownerIndex].name)} · ${this._esc(item.card.name)}`).join("、") || "无"}</p>` : "";
+            const wager = entry.battleWager, wagerOwner = wager ? gs.players[wager.ownerIndex] : null;
+            const wagerText = card.ruleKind === "battle_wager" ? `<p>待结赌注：${wager ? `${this._esc(wagerOwner.name)} · ${this._esc(wagerOwner.banished.find(item => item.instanceId === wager.instanceId)?.name || "已移出除外区")}` : "无"}</p>` : "";
+            return `<details class="rule-slot" data-rule-owner="${index}"><summary aria-label="${this._esc(owner.name)} · ${this._esc(card.name)}，展开规则详情"><img src="${this._esc(card.originalImage || card.image)}" alt="${this._esc(card.name)}"/><span>${this._esc(owner.name)} · ${this._esc(card.name)}</span></summary><small>${expires}</small><p>${this._esc(card.description)}</p>${anchors}${suspended}${wagerText}${ruleFocusHtml(gs, entry)}<small>${this._esc(card.durationText)}</small>${ruleMarketHtml(h.getRuleMarketView?.(index), index)}${ruleHandBorrowHtml(h.getRuleHandBorrowView?.(index), index)}${ruleCycleHtml(h.getRuleCycleView?.(index), index)}${ruleFormationHtml(h.getRuleFormationView?.(index), index)}${ruleBookmarkHtml(h.getRuleBookmarkView?.(index), index)}</details>`;
+        }).join("") + ruleFutureDebtHtml(gs.players), "rules");
+        ruleHost?.querySelectorAll("[data-cycle-confirm]").forEach(button => {
+            button.onclick = () => h.onRuleCharacterCycle?.(Number(button.dataset.cycleConfirm), button.closest(".rule-cycle").querySelector("[data-cycle-card]").value);
+        });
+        ruleHost?.querySelectorAll("[data-bookmark-declare]").forEach(button => {
+            button.onclick = () => h.onRuleBookmarkDeclare?.(Number(button.dataset.bookmarkDeclare), button.closest(".rule-bookmark").querySelector("[data-bookmark-type]").value);
+        });
+        ruleHost?.querySelectorAll("[data-formation-shift]").forEach(button => {
+            button.onclick = () => {
+                const panel = button.closest(".rule-formation"), first = panel.querySelector("[data-formation-first]"), second = panel.querySelector("[data-formation-second]");
+                h.onRuleFormationShift?.(Number(button.dataset.formationShift), first.value, Number(first.selectedOptions[0]?.dataset.generation || 0), second.value, Number(second.selectedOptions[0]?.dataset.generation || 0));
+            };
+        });
+        ruleHost?.querySelectorAll("[data-market-trade]").forEach(button => {
+            button.onclick = () => {
+                const market = button.closest(".rule-market");
+                h.onRuleMarketTrade?.(Number(button.dataset.marketTrade), market.querySelector("[data-market-offer]").value, market.querySelector("[data-market-wanted]").value);
+            };
+        });
+        ruleHost?.querySelectorAll("[data-hand-borrow]").forEach(button => {
+            const panel = button.closest(".rule-hand-borrow"), source = panel.querySelector("[data-hand-borrow-spell]"), target = panel.querySelector("[data-hand-borrow-target]");
+            source.onchange = () => {
+                const view = h.getRuleHandBorrowView?.(Number(button.dataset.handBorrow));
+                const choice = view?.choices.find(choice => choice.card.instanceId === source.value);
+                target.innerHTML = handBorrowTargetOptions(choice);
+                button.disabled = !choice || (choice.needsTarget && !choice.targets.length);
+            };
+            button.onclick = () => h.onRuleHandBorrow?.(Number(button.dataset.handBorrow), source.value, target.value || null,
+                Number(target.selectedOptions[0]?.dataset.generation || 0));
+        });
         this._diffFieldZoneSlot(refs.f0, p0.fieldZone, "f0");
         this._diffFieldZoneSlot(refs.f1, p1.fieldZone, "f1");
         this._diffInner(refs.preview, directPreviewHtml, "preview");
@@ -1173,6 +1245,7 @@ export class GameUI {
                 <div class="monster-row" data-drop-zone="monster" data-owner="1"></div>
                 <div class="battle-preview-host"></div>
             </div>
+            <div class="rule-zone-center" aria-label="双方规则槽"></div>
             <div class="field-zone-center">
                 <div class="field-zone-slot" data-owner="0" data-zone="field"></div>
                 <div class="field-zone-slot" data-owner="1" data-zone="field"></div>
@@ -1239,7 +1312,7 @@ export class GameUI {
     }
 
     /** 返回每个卡槽的 HTML 数组，供 _diffSlotRow 逐格 diff。 */
-    _buildMonsterSlots(zone, ownerIdx, currentPlayerIndex, isBattle, isTargetSelect, validTargets, hasAttacker, isTributeSelect, gs, previewFor = null) {
+    _buildMonsterSlots(zone, ownerIdx, currentPlayerIndex, isBattle, isTargetSelect, validTargets, hasAttacker, isTributeSelect, gs, previewFor = null, attackTargets = null) {
         const slots = [];
         for (let i = 0; i < GAME_CONFIG.MAX_MONSTER_ZONE; i++) {
             if (i < zone.length) {
@@ -1251,7 +1324,7 @@ export class GameUI {
                 const canControl = isLocalOwner && currentPlayerIndex === 0;
                 const canAtk = canControl && isBattle && c.canAttack && !c.cannotAttack && !(c.themedState?.frozenUntil >= gs.turn) && !(c.themedState?.paralyzedUntil >= gs.turn) && !isDef && c.faceUp;
                 const isEnemy = ownerIdx === 1;
-                const isTargetable = isEnemy && currentPlayerIndex === 0 && isBattle && hasAttacker && !c.cannotBeAttacked;
+                const isTargetable = isEnemy && currentPlayerIndex === 0 && isBattle && hasAttacker && !c.cannotBeAttacked && (!attackTargets || attackTargets.includes(c));
                 const isEffectTarget = isTargetSelect && validTargets.some(t => t.instanceId === c.instanceId);
                 const isTributeTarget = isTributeSelect && canControl;
                 const slotAttr = c.attribute || c.element || "";
@@ -1263,6 +1336,7 @@ export class GameUI {
                     `data-zone="monster"`,
                     `data-instance-id="${escapeAttr(c.instanceId)}"`,
                     `data-atk="${atkValue}"`,
+                    `data-cannot-be-targeted="${!!c.cannotBeTargeted}"`,
                     canAtk ? `data-attacker="${i}" data-drag-attacker="${escapeAttr(c.instanceId)}" draggable="true"` : "",
                     isTargetable ? `data-target="${i}"` : "",
                     isEnemy && isBattle ? `data-attack-drop-target="${escapeAttr(c.instanceId)}"` : "",
@@ -1329,7 +1403,7 @@ export class GameUI {
                 const isEffectTarget = isTargetSelect && validTargets.some(target => target.instanceId === c.instanceId);
                 const targetAttr = isEffectTarget ? ` data-effect-target="${this._esc(c.instanceId)}"` : "";
                 slots.push(`<div class="field-slot spell-trap-slot ${isFaceDown ? "face-down" : "has-card"} ${isEffectTarget ? "effect-target" : ""}" data-owner="${ownerIdx}" data-zone="spell-trap" data-stidx="${i}" data-instance-id="${escapeAttr(c.instanceId)}"${targetAttr}>
-                    ${isFaceDown ? `<div class="card-back-icon">${typeIcon}</div>${sekaiCardBackHtml({ label: typeIcon })}` : `<div class="card mini-card type-${c.type} rarity-${c.rarity || "N"}"><div class="card-frame elem-${c.attribute || "none"}"><div class="card-header"><span class="card-name">${this._esc(c.name)}</span></div><div class="card-footer"><span class="stat-type">${c.type === "trap" ? "陷阱" : "魔法"}</span></div>${cardVisualEffectHtml(c)}</div></div>`}
+                    ${isFaceDown ? `<div class="card-back-icon">${typeIcon}</div>${sekaiCardBackHtml({ label: typeIcon })}` : `<div class="card mini-card type-${c.type} rarity-${c.rarity || "N"}"><div class="card-frame elem-${c.attribute || "none"}"><div class="card-header"><span class="card-name">${this._esc(c.name)}</span></div><div class="card-art"><div class="card-art-inner">${getCardImageHTML(c, 160)}</div></div><div class="card-footer"><span class="stat-type">${c.type === "trap" ? "陷阱" : "魔法"}</span></div>${cardVisualEffectHtml(c)}</div></div>`}
                 </div>`);
             } else {
                 slots.push(`<div class="field-slot empty spell-trap-slot" data-owner="${ownerIdx}" data-zone="spell-trap"></div>`);
@@ -1545,7 +1619,7 @@ export class GameUI {
         this._finishDrag();
         if (currentIndex < 0) return;
         if (cardType === "monster") h.onSummon(currentIndex, defense ? MONSTER_POSITION.DEFENSE : MONSTER_POSITION.ATTACK, defense);
-        else if (cardType === "spell") h.onPlayCard(currentIndex);
+        else if (cardType === "spell") h.onPlayCard(currentIndex, drag.instanceId);
         else if (cardType === "trap") h.onSetCard(currentIndex);
     }
 
@@ -1556,6 +1630,7 @@ export class GameUI {
     _bindHudTargets(gs, h) {
         const isBattle = gs.phase === PHASE.BATTLE || (gs.phase === PHASE.MAIN_1 && !gs.firstTurn);
         const hasAttacker = !!gs.selectedAttacker;
+        const canDirect = card => h.canAttackPlayer ? h.canAttackPlayer(card) : gs.opponentPlayer.monsterZone.length === 0;
         const oppHud = document.querySelector("#opponent-area .player-hud");
         const playerHud = document.querySelector("#player-area .player-hud");
         // 目标选择：enemy_monster_or_player 会返回 isPlayer 的伪目标，但之前没有任何元素
@@ -1589,13 +1664,14 @@ export class GameUI {
             oppHud.onclick = null;
             oppHud.classList.remove("drop-hover");
             oppHud.classList.remove("direct-attack-target");
-            if (isBattle && gs.opponentPlayer.monsterZone.length === 0) {
-                if (hasAttacker) {
+            if (isBattle && gs.currentPlayer.monsterZone.some(card => canDirect(card))) {
+                if (hasAttacker && canDirect(gs.selectedAttacker)) {
                     oppHud.classList.add("direct-attack-target");
                     oppHud.onclick = () => h.onAttackPlayer();
                 }
                 oppHud.ondragover = event => {
                     if (this.dragContext?.kind !== "attacker") return;
+                    if (!canDirect(this._findTarget(gs, this.dragContext.instanceId))) return;
                     event.preventDefault();
                     event.dataTransfer.dropEffect = "move";
                     oppHud.classList.add("drop-hover");
@@ -1606,7 +1682,7 @@ export class GameUI {
                     event.preventDefault();
                     const attacker = this._findTarget(gs, this.dragContext.instanceId);
                     this._finishDrag();
-                    if (!attacker) return;
+                    if (!attacker || !canDirect(attacker)) return;
                     h.onSelectAttacker(attacker);
                     h.onAttackPlayer();
                 };
@@ -1719,6 +1795,10 @@ export class GameUI {
                 } else if (card.type === "spell") {
                     element.classList.add("playable");
                     element.title = "拖到己方魔法陷阱区发动";
+                } else if (card.type === "rule") {
+                    element.draggable = false;
+                    element.classList.add("playable");
+                    element.title = "点击卡面发动规则；不能盖放，每回合限1张";
                 } else if (card.type === "trap") {
                     element.classList.add("playable-set");
                     element.title = "拖到己方魔法陷阱区盖放";
@@ -1826,10 +1906,13 @@ export class GameUI {
         document.getElementById("tribute-title").textContent = `选择${pt.needed}只祭品 (已选${pt.selected.length})`;
         const grid = document.getElementById("tribute-grid");
         grid.innerHTML = "";
-        pt.player.monsterZone.forEach(c => {
+        (h.getTributeCandidates?.() || pt.player.monsterZone).forEach(c => {
             const el = document.createElement("div");
             el.className = `card in-hand rarity-${c.rarity || "N"} ${pt.selected.includes(c) ? "tribute-selected" : ""}`;
             el.innerHTML = this.cardHTML(c);
+            if (!pt.player.monsterZone.includes(c)) {
+                const label = document.createElement("div"); label.textContent = "对方表侧祭品（送入对方墓地）"; el.appendChild(label);
+            }
             el.style.cursor = "pointer";
             el.addEventListener("click", () => h.onSelectTribute(c));
             el.addEventListener("contextmenu", (e) => { e.preventDefault(); this.showDetail(c); });
@@ -1837,6 +1920,13 @@ export class GameUI {
         });
         this.tributeOverlay.classList.add("active");
         document.getElementById("tribute-confirm").onclick = () => h.onConfirmTribute();
+        const future = h.getFutureSummonAvailability?.(), futureButton = document.getElementById("tribute-future");
+        if (futureButton) {
+            futureButton.hidden = !future?.canBorrow;
+            futureButton.style.display = future?.canBorrow ? "" : "none";
+            futureButton.textContent = future?.canBorrow ? `欠${future.draws}次抽牌支付祭品代价` : "预支抽牌支付";
+            futureButton.onclick = () => h.onFutureSummon?.();
+        }
         document.getElementById("tribute-cancel").onclick = () => h.onCancelTribute();
         this.tributeOverlay.onclick = (e) => { if (e.target === this.tributeOverlay) h.onCancelTribute(); };
     }
@@ -1853,8 +1943,9 @@ export class GameUI {
         const typeLabel = isMonster ? `<span class="type-label">怪兽</span>` : "";
         let stats = "";
         if (isMonster) { stats = `<div class="stat-atk"><span>ATK</span>${card.currentAttack ?? card.attack}</div><div class="stat-def"><span>DEF</span>${card.currentDefense ?? card.defense}</div>`; }
-        else { stats = `<div class="stat-type">${card.type === "trap" ? "TRAP" : "SPELL"}</div>`; }
-        return `<div class="card-frame elem-${attr} type-${card.type} member-${card.member || "none"} rarity-${card.rarity || "N"}${starterClass}"><div class="card-header"><span class="card-name">${this._esc(card.name)}</span><span class="card-element-badge">${ELEMENT_ICONS[attr] || ""}</span><span class="card-cost">${card.level || ""}</span></div><div class="card-art"><div class="card-art-inner">${getCardImageHTML(card)}</div></div>${description}<div class="card-footer">${stats}${typeLabel}</div></div>`;
+        else { stats = `<div class="stat-type">${card.type === "rule" ? "RULE" : card.type === "trap" ? "TRAP" : "SPELL"}</div>`; }
+        const propertyBadges = card.type === "rule" ? `<span class="card-rarity">PR</span>` : `<span class="card-element-badge">${ELEMENT_ICONS[attr] || ""}</span><span class="card-cost">${card.level || ""}</span>`;
+        return `<div class="card-frame ${card.type === "rule" ? "" : `elem-${attr} `}type-${card.type} member-${card.member || "none"} rarity-${card.rarity || "N"}${starterClass}"><div class="card-header"><span class="card-name">${this._esc(card.name)}</span>${propertyBadges}</div><div class="card-art"><div class="card-art-inner">${getCardImageHTML(card)}</div></div>${description}<div class="card-footer">${stats}${typeLabel}</div></div>`;
     }
 
     /**
@@ -1930,11 +2021,11 @@ export class GameUI {
 
     showDetail(card) {
         const attr = card.attribute || card.element || "none";
-        const typeName = card.type === "monster" ? "怪兽卡" : card.type === "spell" ? "魔法卡" : "陷阱卡";
+        const typeName = card.type === "monster" ? "怪兽卡" : card.type === "rule" ? "规则卡" : card.type === "spell" ? "魔法卡" : "陷阱卡";
         const raceName = RACE_NAMES[card.race] || "";
         const rarityName = { N: "普通", R: "稀有", SR: "超稀有", SSR: "传说" }[card.rarity] || "";
         document.getElementById("detail-name").textContent = card.name;
-        document.getElementById("detail-type").textContent = `${typeName} · ${ELEMENT_NAMES[attr] || ""}属性 · ${raceName} · Lv.${card.level || "?"} · ${rarityName}`;
+        document.getElementById("detail-type").textContent = card.type === "rule" ? "规则卡 · PR" : `${typeName} · ${ELEMENT_NAMES[attr] || ""}属性 · ${raceName} · Lv.${card.level || "?"} · ${rarityName}`;
         document.getElementById("detail-desc").innerHTML = cardEffectFieldsHtml(card);
         document.getElementById("detail-card-display").innerHTML = `<div class="card detail-card">${this.cardHTML(card)}</div>`;
         this.hideCardActions();

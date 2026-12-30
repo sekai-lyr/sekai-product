@@ -19,6 +19,7 @@ import static org.mockito.Mockito.*;
 class AnimeBrowseModeTest {
     @Mock private AnimeService animeService;
     @Mock private AnimeOrderService animeOrderService;
+    @org.mockito.Spy private com.sekai.memory.book.service.SearchService searchService = new com.sekai.memory.book.service.SearchService(new com.sekai.memory.book.service.DashboardService());
     @InjectMocks private PageControl controller;
 
     @Test
@@ -45,9 +46,13 @@ class AnimeBrowseModeTest {
         assertSame(all, model.get("animeList"));
         assertEquals(true, model.get("canReorder"));
         assertEquals("continuous", session.getAttribute("animeViewMode"));
-        when(animeService.listByUserId(7L, "test")).thenReturn(all);
+        all.get(0).setId(1L);
+        all.get(0).setTitle("ＴＥＳＴ");
+        all.get(1).setId(2L);
+        when(animeService.listByUserId(7L)).thenReturn(all);
         ExtendedModelMap filtered = new ExtendedModelMap();
         controller.anime(session, filtered, "test", 1, false, null, "default");
+        assertEquals(List.of(all.getFirst()), filtered.get("animeList"));
         assertEquals(true, filtered.get("continuous"));
         assertEquals(false, filtered.get("canReorder"));
         verify(animeService, never()).listByUserId(anyLong(), any(), anyInt(), anyInt());
@@ -68,6 +73,8 @@ class AnimeBrowseModeTest {
         all.add(missing);
         when(animeService.countByUserId(7L, null)).thenReturn(11);
         when(animeService.listByUserId(7L, (String) null)).thenReturn(all);
+        when(animeService.listByUserId(7L, null, 2, 8, "release-desc"))
+                .thenReturn(List.of(all.get(1), all.get(0), missing));
         for (String sort : List.of("release-asc", "release-desc", "added-asc", "added-desc")) {
             ExtendedModelMap model = new ExtendedModelMap();
             controller.anime(session(), model, null, 1, false, "continuous", sort);
@@ -91,3 +98,4 @@ class AnimeBrowseModeTest {
         return session;
     }
 }
+

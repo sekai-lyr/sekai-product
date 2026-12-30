@@ -22,6 +22,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -41,11 +42,20 @@ class AiControllerNativeHttpTest {
     @MockitoBean private ChatMemoryService chatMemoryService;
     @MockitoBean private VectorStoreService vectorStoreService;
     @MockitoBean private VisionService visionService;
+    @MockitoBean private com.example.demo.diagnosis.AiFailureNarrator failureNarrator;
+    // AiController 新增了意图识别依赖，@WebMvcTest 只扫控制器，必须显式补 mock，否则上下文起不来
+    @MockitoBean private com.example.demo.intent.IntentRecognitionService intentRecognitionService;
+    @MockitoBean private com.example.demo.intent.IntentProperties intentProperties;
 
     @BeforeEach
     void registerAssistantTools() {
         when(toolCallingService.getRegisteredToolNames()).thenReturn(
                 Set.of("getWeather", "webSearch", "searchAnime", "createAnimeReminder", "createCareReminder"));
+        // 大白话说明单独有单测；这里只保证接口把文案透传出来
+        when(failureNarrator.narrate(any(), nullable(String.class)))
+                .thenReturn("刚才没成功，等服务那边缓一下再试就行。");
+        when(failureNarrator.fallback(any()))
+                .thenReturn("刚才没成功，等服务那边缓一下再试就行。");
     }
 
     @Test
@@ -61,6 +71,84 @@ class AiControllerNativeHttpTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.content").value("先准备食物、水碗和安全的生活空间。"));
+    }
+
+    @Test
+    void imageQuotaFailureShowsActionableMessageInsteadOfProviderResponse() throws Exception {
+        when(animeImageRecognitionService.recognize(anyString(), any()))
+                .thenThrow(new IllegalStateException("403 insufficient_quota provider-request-id"));
+        mvc.perform(post("/api/ai/analyze-image").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"assistant":"anime","image":"test","question":"识别角色","conversationId":"quota-test"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error", containsString("额度已用完")))
+                .andExpect(jsonPath("$.error", not(containsString("provider-request-id"))));
+    }
+
+    @Test
+    void imageRateLimitReturnsStructuredFailureForTroubleshooting() throws Exception {
+        com.example.demo.diagnosis.AiFailure failure = com.example.demo.diagnosis.AiDiagnoser.diagnose(
+                com.example.demo.diagnosis.AiStage.IMAGE_VISION,
+                "https://open.bigmodel.cn/api/paas/v4/chat/completions", "glm-4.6v-flash",
+                429, "{\"error\":{\"code\":\"1302\",\"message\":\"您的账户已达到速率限制\"}}", null, 8400, 3);
+        when(visionService.analyzeImageWithCustomPrompt(anyString(), any(), any()))
+                .thenThrow(new com.example.demo.diagnosis.AiDiagnosisException(failure));
+
+        mvc.perform(post("/api/ai/analyze-image").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"assistant":"plant","image":"aGVsbG8=","question":"看看叶子","conversationId":"diag-test"}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(false))
+                // 页面靠 failure 渲染定位卡片：分类、徽章、业务码、重试建议、技术详情都要能拿到
+                .andExpect(jsonPath("$.failure.category").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.failure.badge").value("触发限流"))
+                .andExpect(jsonPath("$.failure.providerCode").value("1302"))
+                .andExpect(jsonPath("$.failure.stage").value("IMAGE_VISION"))
+                .andExpect(jsonPath("$.failure.attempts").value(3))
+                .andExpect(jsonPath("$.failure.retryable").value(false))
+                .andExpect(jsonPath("$.failure.detail", containsString("判定依据")))
+                .andExpect(jsonPath("$.failure.traceId").exists())
+                // 展示层用大白话：error / narration / failure.narration 三处同一段话，
+                // 老页面只读 error 也不会看到「HTTP 429」；技术结论留在 failure.summary
+                .andExpect(jsonPath("$.error", containsString("缓一下")))
+                .andExpect(jsonPath("$.narration", containsString("缓一下")))
+                .andExpect(jsonPath("$.failure.narration", containsString("缓一下")))
+                .andExpect(jsonPath("$.failure.summary", containsString("限流")))
+                .andExpect(jsonPath("$.suggestion", containsString("重试")));
+    }
+
+    @Test
+    void streamFailurePushesPlainNarrationThenRefinedOne() throws Exception {
+        com.example.demo.diagnosis.AiFailure failure = com.example.demo.diagnosis.AiDiagnoser.diagnose(
+                com.example.demo.diagnosis.AiStage.CHAT, "https://api.deepseek.com/v1/chat/completions",
+                "deepseek-v4-pro", 429, "{\"error\":{\"code\":\"1302\",\"message\":\"rate limit\"}}",
+                null, 820, 1);
+        when(springAiChatService.chatWithTools(anyString(), anyString(), anySet(), anyString()))
+                .thenThrow(new com.example.demo.diagnosis.AiDiagnosisException(failure));
+        // 流式对话走的是 ToolCallingService.chatWithToolsStream
+        doThrow(new com.example.demo.diagnosis.AiDiagnosisException(failure)).when(toolCallingService)
+                .chatWithToolsStream(anyString(), anyString(), anySet(), anyString(), any());
+        when(failureNarrator.fallback(any())).thenReturn("刚才没回上话，等服务那边缓一下。");
+        when(failureNarrator.narrate(any(), nullable(String.class)))
+                .thenReturn("刚才你问的时候，服务那边太挤，我的回答被挡回去了。等几秒再问一次就行。");
+
+        MvcResult pending = mvc.perform(post("/api/ai/chat/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"assistant":"plant","conversationId":"diag-stream","message":"你好"}
+                                """))
+                .andExpect(request().asyncStarted()).andReturn();
+        pending.getAsyncResult(10000);
+
+        // 先 diagnosis（含规则文案，保证立刻可读），再 narration（模型改写的口语版）
+        mvc.perform(asyncDispatch(pending))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("event:diagnosis")))
+                .andExpect(content().string(containsString("event:narration")))
+                .andExpect(content().string(containsString("等服务那边缓一下")))
+                .andExpect(content().string(containsString("太挤")));
     }
 
     @Test

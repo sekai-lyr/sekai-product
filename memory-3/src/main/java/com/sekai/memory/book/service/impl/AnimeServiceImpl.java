@@ -27,16 +27,21 @@ public class AnimeServiceImpl implements AnimeService {
 
     @Override
     public List<Anime> listByUserId(Long userId, String keyword, int page, int pageSize) {
+        return listByUserId(userId, keyword, page, pageSize, "default");
+    }
+
+    @Override
+    public List<Anime> listByUserId(Long userId, String keyword, int page, int pageSize, String sortOrder) {
         if (userId == null) {
             return List.of();
         }
         int safePage = Math.max(page, 1);
         int safePageSize = Math.min(Math.max(pageSize, 1), 50);
         int offset = (safePage - 1) * safePageSize;
-        List<Anime> sortedAnime = listByUserId(userId, keyword);
-        int fromIndex = Math.min(offset, sortedAnime.size());
-        int toIndex = Math.min(fromIndex + safePageSize, sortedAnime.size());
-        return sortedAnime.subList(fromIndex, toIndex);
+        return animeMapper.selectPageByUserId(userId, trimToNull(keyword), normalizeSortOrder(sortOrder),
+                        offset, safePageSize).stream()
+                .map(SekaiMemoryBookAnimeDO::convertToAnime)
+                .toList();
     }
 
     @Override
@@ -130,6 +135,16 @@ public class AnimeServiceImpl implements AnimeService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeSortOrder(String value) {
+        if (value == null) {
+            return "default";
+        }
+        return switch (value) {
+            case "release-asc", "release-desc", "added-asc", "added-desc" -> value;
+            default -> "default";
+        };
     }
 
     private String normalizeTags(String value) {

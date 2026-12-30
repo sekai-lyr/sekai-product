@@ -8,7 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/songs-selection.css(v=20261025cover)}" href="/css/songs-selection.css?v=20261025cover">
     <link rel="stylesheet" th:href="@{/css/playlists-selection.css(v=20261016b)}" href="/css/playlists-selection.css?v=20261016b">
     <link rel="stylesheet" th:href="@{/css/circular-selection.css(v=20261025cover)}" href="/css/circular-selection.css?v=20261025cover">
-    <script src="/js/site-theme.js?v=20261028"></script>
+    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <link rel="stylesheet" href="/css/library-experience.css?v=20261101-stage2">
 </head>
@@ -57,7 +57,7 @@
                     <h2 data-selection-title
                         th:text="${#lists.isEmpty(playlistSongs) ? playlist.name : playlistSongs[0].title}">Song</h2>
                     <p class="selection-feature-sub" data-selection-sub
-                       th:text="${#lists.isEmpty(playlistSongs) ? playlist.description : playlistSongs[0].artist + ' · ' + playlistSongs[0].albumName}">Artist · Album</p>
+                       th:text="${#lists.isEmpty(playlistSongs) ? playlist.description : playlistSongs[0].artist + (#strings.isEmpty(playlistSongs[0].albumName) ? '' : ' · ' + playlistSongs[0].albumName)}">Artist · Album</p>
                     <p class="selection-feature-note">右侧选择歌曲，主视觉和播放氛围会跟随封面切换。</p>
                     <div class="selection-feature-actions">
                         <a class="selection-play-action"
@@ -127,7 +127,7 @@
                                   aria-hidden="true">▶ B站视频</span>
                             <span class="selection-track-copy">
                                 <strong th:text="${song.title}">Song</strong>
-                                <small th:text="${song.artist + ' · ' + song.animeTitle}">Artist · Anime</small>
+                                <small th:text="${song.artist + (#strings.isEmpty(song.animeTitle) ? '' : ' · ' + song.animeTitle)}">Artist · Anime</small>
                             </span>
                             <span class="selection-track-arrow">↗</span>
                         </a>
@@ -136,7 +136,7 @@
                             <a th:href="@{/player/{id}(id=${song.id}, playlistId=${playlist.id})}">关联本机音视频</a>
                             <form th:action="@{/playlists/{playlistId}/songs/remove/{songId}(playlistId=${playlist.id}, songId=${song.id})}"
                                   method="post"
-                                  onsubmit="return confirm('从歌单移除《' + (this.closest('.selection-track').querySelector('.selection-track-copy strong')?.textContent || '').trim() + '》？歌曲本身仍保留在歌曲库。');">
+                                  onsubmit="return confirm('从歌单移除《' + (this.closest('.selection-track').querySelector('.selection-track-copy strong')?.textContent || '').trim() + '》？歌曲本身仍保留在你的全部歌曲中。');">
                                 <button type="submit" title="从歌单移除">移除</button>
                             </form>
                         </div>
@@ -194,7 +194,7 @@
                 <section class="playlist-tool-card">
                     <div class="playlist-tools-heading">
                         <h2>加入歌曲</h2>
-                        <span>从歌曲库选择</span>
+                        <span>从全部歌曲选择</span>
                     </div>
                     <form class="search-bar playlist-add-song-form"
                           th:action="@{/playlists/{id}/songs/add(id=${playlist.id})}"
@@ -225,7 +225,7 @@
         <audio class="selection-audio" data-selection-audio preload="metadata"></audio>
     </main>
 </div>
-<script th:src="@{/js/circular-selection.js(v=20261016b)}" src="/js/circular-selection.js?v=20261016b"></script>
-<script th:src="@{/js/songs-selection.js(v=20261016b)}" src="/js/songs-selection.js?v=20261016b"></script>
+<script th:src="@{/js/circular-selection.js(v=20261112p2)}" src="/js/circular-selection.js?v=20261112p2"></script>
+<script th:src="@{/js/songs-selection.js(v=20261112p2)}" src="/js/songs-selection.js?v=20261112p2"></script>
 </body>
 </html>

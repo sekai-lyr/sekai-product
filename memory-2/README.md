@@ -61,9 +61,13 @@ mysql -u root -p sekai_friend < data-build\upgrade-v3-anime.sql
 #    注意：需 utf8mb4 支持 emoji 商品名，并建议用 mysql 客户端管道导入：
 mysql -u root -p --default-character-set=utf8mb4 sekai_friend < data-build\upgrade-v4-mass.sql
 mysql -u root -p --default-character-set=utf8mb4 sekai_friend < data-build\reclassify.sql
+# 5. 升级 v5（安全：扩宽密码列以存储 BCrypt 哈希；旧明文密码在下次登录时自动升级）
+mysql -u root -p --default-character-set=utf8mb4 sekai_friend < data-build\upgrade-v5-security.sql
 ```
 
 连接配置见 `src/main/resources/application.properties`（默认 8082 端口，`sekai_friend` 库）。
+
+> 安全说明：注册密码使用 BCrypt 加密存储；`uploads` 目录默认使用项目相对路径 `./uploads`，换机器/换目录无需改配置。历史种子账号仍为明文密码，首次登录成功后会自动改写为 BCrypt 哈希。
 
 ## 运行
 

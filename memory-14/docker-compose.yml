@@ -1,0 +1,88 @@
+# =============================================================================
+# 本机一键起「MySQL + Redis + 应用」，用于验证 cloud profile 是否真的能连上
+# 目的：在买华为云 RDS/DCS 之前，先用本地容器把 cloud 配置跑通一遍
+# -----------------------------------------------------------------------------
+# 用法：
+#   1) .\mvnw.cmd -o -DskipTests package
+#   2) copy .env.example .env   然后按需改 .env
+#   3) docker compose up -d
+#   4) 浏览器打开 http://localhost:8094/api/health
+# =============================================================================
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: anime-ai-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RDS_PASSWORD:-root123456}
+      MYSQL_DATABASE: ${RDS_DATABASE:-ykd_anime_ai}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # 宿主机已有 MySQL 占用 3306，这里错开到 13306
+      - "13306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动建表
+      - ./src/main/resources/db/anime_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${RDS_PASSWORD:-root123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7
+    container_name: anime-ai-redis
+    restart: unless-stopped
+    command: >
+      redis-server --requirepass ${DCS_PASSWORD:-redis123456}
+      --appendonly yes
+    ports:
+      - "16379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${DCS_PASSWORD:-redis123456}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anime-ai-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8094:8094"
+    environment:
+      SPRING_PROFILES_ACTIVE: native-http,cloud
+      # 指向 compose 内部的 mysql / redis 服务名
+      RDS_JDBC_URL: jdbc:mysql://mysql:3306/${RDS_DATABASE:-ykd_anime_ai}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+      RDS_USERNAME: root
+      RDS_PASSWORD: ${RDS_PASSWORD:-root123456}
+      DCS_HOST: redis
+      DCS_PORT: "6379"
+      DCS_PASSWORD: ${DCS_PASSWORD:-redis123456}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      WEATHER_API_KEY: ${WEATHER_API_KEY:-}
+      AMAP_API_KEY: ${AMAP_API_KEY:-}
+      XUNFEI_TTS_APP_ID: ${XUNFEI_TTS_APP_ID:-}
+      XUNFEI_TTS_API_KEY: ${XUNFEI_TTS_API_KEY:-}
+      XUNFEI_TTS_API_SECRET: ${XUNFEI_TTS_API_SECRET:-}
+    volumes:
+      - app-uploads:/app/uploads
+
+volumes:
+  mysql-data:
+  redis-data:
+  app-uploads:

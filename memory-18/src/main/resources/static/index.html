@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>实时分类日志台 · :8098</title>
+    <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+<div class="log-app">
+    <!-- 顶部极简栏 -->
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-dot" id="sseDot"></span>
+            <h1>实时分类日志台</h1>
+            <span class="tag-port">:8098</span>
+            <span class="status-text" id="sseText">连接中...</span>
+        </div>
+        <div class="top-right">
+            <span class="infra-chip" id="chipMysql">MySQL --</span>
+            <span class="infra-chip" id="chipRedis">Redis --</span>
+            <button class="btn btn-primary" id="btnEmitDemo">发一组测试日志</button>
+            <button class="btn btn-ghost" id="btnCopyLogs">复制当前屏</button>
+            <button class="btn btn-ghost" id="btnExportLogs">导出 .log</button>
+            <button class="btn btn-danger" id="btnClearLogs">清空日志</button>
+        </div>
+    </header>
+
+    <!-- 日志分类标签栏（核心：按类型一键切换） -->
+    <div class="type-bar" id="typeBar">
+        <button class="type-tab active" data-type="all">全部日志 <span class="cnt" id="cnt-all">0</span></button>
+        <button class="type-tab" data-type="lidar">雷达 lidar <span class="cnt" id="cnt-lidar">0</span></button>
+        <button class="type-tab" data-type="nav">导航 nav <span class="cnt" id="cnt-nav">0</span></button>
+        <button class="type-tab" data-type="usb">串口/USB <span class="cnt" id="cnt-usb">0</span></button>
+        <button class="type-tab" data-type="autoaim">自瞄 autoaim <span class="cnt" id="cnt-autoaim">0</span></button>
+        <button class="type-tab" data-type="system">系统 system <span class="cnt" id="cnt-system">0</span></button>
+    </div>
+
+    <!-- 级别筛选 + 搜索 + 滚动控制 -->
+    <div class="filter-bar">
+        <div class="level-group" id="levelGroup">
+            <button class="lv-btn active" data-level="">全部级别</button>
+            <button class="lv-btn lv-error" data-level="ERROR">ERROR 报错 <span id="lv-ERROR">0</span></button>
+            <button class="lv-btn lv-warn" data-level="WARN">WARN 警告 <span id="lv-WARN">0</span></button>
+            <button class="lv-btn lv-info" data-level="INFO">INFO 正常 <span id="lv-INFO">0</span></button>
+            <button class="lv-btn lv-debug" data-level="DEBUG">DEBUG 详细 <span id="lv-DEBUG">0</span></button>
+        </div>
+
+        <input id="searchInput" class="search-input" type="text" placeholder="搜关键词（按回车查历史，如：timeout、USB、odom、超限速）..." />
+
+        <div class="filter-right">
+            <span class="src-tag" id="sourceTag">--</span>
+            <button class="btn btn-toggle active" id="btnAutoScroll">⬇ 自动跟新：开</button>
+            <button class="btn btn-ghost" id="btnRefresh">刷新</button>
+        </div>
+    </div>
+
+    <!-- 主体：满屏实时日志流 -->
+    <main class="log-console" id="logConsole">
+        <div class="log-empty">正在加载日志...</div>
+    </main>
+
+    <!-- 底部提示条 -->
+    <footer class="footer-bar">
+        <span>当前显示 <strong id="visibleCount">0</strong> 条 · 点任意日志可展开详情 · 实时日志自动存本地 MySQL (`sekai_mon_log`) 并缓存于 Redis</span>
+        <span class="mono-dim">上报接口：POST /api/logs · POST /api/logs/batch · POST /api/ingest/event · POST /api/ingest/telemetry</span>
+    </footer>
+</div>
+
+<div class="toast-box" id="toastBox"></div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

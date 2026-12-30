@@ -126,6 +126,11 @@ public class FileParserService {
     }
 
     public List<String> getSupportedExtensions() {
+        return supportedExtensions();
+    }
+
+    /** 静态版本：工具层拼错误提示时不需要注入 Bean。 */
+    public static List<String> supportedExtensions() {
         return List.of("txt", "md", "json", "csv", "log", "pdf", "docx");
     }
 }

@@ -1,0 +1,1 @@
+[{"trigger": {"url-filter": "^https://(www\\.)?sekaisong\\.com/js/(circular-selection|app-motion|songs-selection|playlists-selection|local-player|local-library-covers)\\.js(\\?.*)?$", "resource-type": ["script"]}, "action": {"type": "block"}}]

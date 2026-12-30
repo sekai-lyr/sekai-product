@@ -30,20 +30,24 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
         <a href="/anime-hub" class="active">聚合</a>
         <a href="/dashboard">数据看板</a>
         <span class="nav-user" th:text="${loginUser.nickName}">Sekai</span>
-        <a href="/logout" class="nav-logout">退出</a>
+        <form action="/logout" method="post" class="nav-logout-form">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button type="submit" class="nav-logout">退出</button>
+        </form>
     </nav>
 </header>
 
-<main class="hub-shell">
+<main class="hub-shell" th:attr="data-active-url=${activeUrl},data-active-name=${activeName}">
     <nav class="hub-site-nav" aria-label="资源站入口">
-        <a href="#" data-site="kanfantv" data-url="https://www.kanfantv.com" data-name="KanFanTV" onclick="openHub(this.dataset.url, this.dataset.name); return false;">KanFanTV</a>
-        <a href="#" data-site="yhdm6" data-url="https://yhdm6.top" data-name="樱花动漫" onclick="openHub(this.dataset.url, this.dataset.name); return false;">樱花动漫</a>
-        <a href="#" data-site="otage" data-url="https://otage.cc" data-name="AGE动漫" onclick="openHub(this.dataset.url, this.dataset.name); return false;">AGE动漫</a>
-        <a href="#" data-site="fengchedmp" data-url="https://fengchedmp.com" data-name="FengChe动漫" onclick="openHub(this.dataset.url, this.dataset.name); return false;">FengChe动漫</a>
+        <a th:each="hubSite : ${hubSites}" href="#"
+           th:attr="data-url=${hubSite.url},data-name=${hubSite.name}"
+           th:classappend="${hubSite.key == activeKey} ? ' active' : ''"
+           th:text="${hubSite.name}"
+           onclick="openHub(this.dataset.url, this.dataset.name); return false;">站点</a>
     </nav>
 
     <div class="hub-bar" id="hubBar">
-        <span class="hub-bar-title" id="hubBarTitle">KanFanTV</span>
+        <span class="hub-bar-title" id="hubBarTitle" th:text="${activeName}">KanFanTV</span>
         <button class="hub-bar-close" type="button" onclick="closeHub()" aria-label="关闭聚合页面">关闭</button>
     </div>
 
@@ -67,6 +71,7 @@ var activeHubUrl = '';
 
 function openHub(url, title) {
     if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
     var frame = document.getElementById('hubFrame');
     var bar = document.getElementById('hubBar');
     var barTitle = document.getElementById('hubBarTitle');
@@ -81,7 +86,7 @@ function openHub(url, title) {
     bar.classList.add('show');
     fallback.classList.remove('show');
     loading.classList.add('show');
-    frame.src = url;
+    frame.src = '/proxy/' + url;
     document.querySelectorAll('.hub-site-nav a').forEach(function (link) {
         link.classList.toggle('active', link.dataset.url === url);
     });
@@ -112,15 +117,10 @@ document.getElementById('hubFrame').addEventListener('load', function () {
 });
 document.getElementById('hubFrame').addEventListener('error', showHubFallback);
 
-var initSite = new URLSearchParams(window.location.search).get('site') || 'kanfantv';
-var initMap = {
-    kanfantv: ['https://www.kanfantv.com', 'KanFanTV'],
-    yhdm6: ['https://yhdm6.top', '樱花动漫'],
-    otage: ['https://otage.cc', 'AGE动漫'],
-    fengchedmp: ['https://fengchedmp.com', 'FengChe动漫']
-};
-var init = initMap[initSite] || initMap.kanfantv;
-openHub(init[0], init[1]);
+var hubShell = document.querySelector('.hub-shell');
+var initUrl = hubShell ? hubShell.dataset.activeUrl : '';
+var initName = hubShell ? hubShell.dataset.activeName : '';
+openHub(initUrl, initName);
 </script>
 <script th:src="@{/js/effects.js(v='20260830-motion-layer')}" src="/js/effects.js?v=20260830-motion-layer"></script>
 </body>

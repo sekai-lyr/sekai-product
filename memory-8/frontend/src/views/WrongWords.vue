@@ -26,6 +26,9 @@
             <button @click="remove(item.id)">删除</button>
           </li>
         </ul>
+        <button v-if="hasMore" class="primary" :disabled="loading" @click="loadMore">
+          {{ loading ? '加载中...' : `加载更多（已加载 ${words.length} 条）` }}
+        </button>
       </section>
     </section>
   </main>
@@ -38,20 +41,40 @@ import TopNav from './components/TopNav.vue'
 
 const words = ref([])
 const error = ref('')
-onMounted(load)
+const page = ref(0)
+const size = 50
+const hasMore = ref(false)
+const loading = ref(false)
+onMounted(() => load(true))
 
-async function load() {
+async function load(reset) {
+  if (loading.value) return
+  loading.value = true
   try {
-    words.value = await listWrongWords()
+    if (reset) {
+      page.value = 0
+      words.value = []
+    }
+    const data = await listWrongWords(page.value, size)
+    words.value = reset ? data : [...words.value, ...data]
+    hasMore.value = data.length === size
   } catch (e) {
     error.value = e.message
+  } finally {
+    loading.value = false
   }
+}
+
+async function loadMore() {
+  if (!hasMore.value) return
+  page.value++
+  await load(false)
 }
 
 async function remove(id) {
   try {
     await deleteWrongWord(id)
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   }
@@ -60,23 +83,35 @@ async function remove(id) {
 async function clearAll() {
   try {
     await clearWrongWords()
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   }
 }
 
-function exportCsv() {
-  const rows = ['english,chinese,wordType,wrongCount']
-  words.value.forEach(item => {
-    rows.push([item.english, item.chinese, item.wordType, item.wrongCount || 1].map(csvCell).join(','))
-  })
-  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = 'wrong-words.csv'
-  link.click()
-  URL.revokeObjectURL(link.href)
+async function exportCsv() {
+  try {
+    const all = []
+    let current = 0
+    while (true) {
+      const data = await listWrongWords(current, 200)
+      all.push(...data)
+      if (data.length < 200) break
+      current++
+    }
+    const rows = ['english,chinese,wordType,wrongCount']
+    all.forEach(item => {
+      rows.push([item.english, item.chinese, item.wordType, item.wrongCount || 1].map(csvCell).join(','))
+    })
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = 'wrong-words.csv'
+    link.click()
+    URL.revokeObjectURL(link.href)
+  } catch (e) {
+    error.value = e.message
+  }
 }
 
 function csvCell(value) {

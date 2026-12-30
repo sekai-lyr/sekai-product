@@ -63,11 +63,37 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <!-- 仅保留历史许可声明。 -->
+                <excludes>
+                    <exclude>static/js/vendor/folia-gallery/**</exclude>
+                    <exclude>static/js/vendor/folia-sekai-source.zip</exclude>
+                    <exclude>static/js/vendor/folia-sonnet.js</exclude>
+                    <exclude>static/js/derived-performances.js</exclude>
+                    <exclude>static/js/derived-scenes.js</exclude>
+                    <exclude>static/js/star-trails.js</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Exquisitely painted modern Japanese anime light-novel cover illustration, a recognizable Railgun schoolgirl with short windswept chestnut-brown hair, one small white hair clip above the right temple, expressive warm brown anime eyes and a confident focused expression. White short-sleeved blouse beneath a beige cable-knit sweater vest, modest grey pleated skirt over practical dark shorts, white socks and brown loafers. She stands on a rain-soaked elevated Academy City walkway at violet dusk, side-on with one arm extended horizontally away from the viewer, index finger poised beside a tiny spinning silver coin caught in electric blue light. Other hand close to her waist, weight grounded on the back foot. Her head and upper body fill the central focal region, long wet walkway and intricate skyscrapers recede behind. Beautiful layered painterly skin halftones with luminous cyan reflected light along the extended arm, soft amber backlight on individual fluttering hair strands, delicate drawn face with nuanced eye highlights, sharply detailed knit fibers, wrinkled semi-translucent cotton sleeves and fine skirt pleats. Wet glass railings, tiny rain beads, blue electrical filaments and reflections, a golden-white coin trajectory curves across the distant sky. Highly sophisticated fine ink and multi-tone color painting, rich cinematic chiaroscuro, crisp focal face and hands against atmospheric city depth, expressive dynamic fan illustration with lavish material detail. Pure 2D hand-painted anime character art, one character, full-bleed vertical 2:3, clean unlettered picture."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612021003,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_010_v4"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.65
+    }
+  }
+}

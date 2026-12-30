@@ -33,7 +33,7 @@ public class DuelRecordController {
                 throw new IllegalArgumentException("对局结果无效");
             }
             String opponentType = text(body, "opponentType", "ai");
-            if (!List.of("ai", "training", "pvp").contains(opponentType)) {
+            if (!List.of("ai", "training").contains(opponentType)) {
                 throw new IllegalArgumentException("对手类型无效");
             }
             String opponentName = text(body, "opponentName", "AI");
@@ -44,9 +44,7 @@ public class DuelRecordController {
             int damageDealt = number(body, "damageDealt", 0, 0, 1000000);
             int damageReceived = number(body, "damageReceived", 0, 0, 1000000);
             int coinsEarned;
-            if ("pvp".equals(opponentType)) {
-                coinsEarned = "win".equals(result) ? 1000 : ("loss".equals(result) ? -333 : 0);
-            } else if ("training".equals(opponentType)) {
+            if ("training".equals(opponentType)) {
                 coinsEarned = 0;
             } else {
                 coinsEarned = switch (result) {

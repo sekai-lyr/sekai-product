@@ -8,6 +8,7 @@ import com.sekai.learn.mapper.SekaiLearnCreationMapper;
 import com.sekai.learn.mapper.SekaiLearnLikeMapper;
 import com.sekai.learn.model.Comment;
 import com.sekai.learn.model.Creation;
+import com.sekai.learn.service.AchievementService;
 import com.sekai.learn.service.CreationService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ public class CreationServiceImpl implements CreationService {
 
     @Autowired
     private SekaiLearnLikeMapper likeMapper;
+
+    @Autowired
+    private AchievementService achievementService;
 
     @Override
     @Transactional
@@ -58,7 +62,9 @@ public class CreationServiceImpl implements CreationService {
         creationDO.setCommentsCount(0);
         creationDO.setStatus("published");
         creationMapper.insert(creationDO);
-        return toModel(creationDO);
+        Creation creation = toModel(creationDO);
+        achievementService.checkAndUnlock(userId);
+        return creation;
     }
 
     @Override
@@ -109,6 +115,11 @@ public class CreationServiceImpl implements CreationService {
             likeMapper.insert(likeDO);
             creationMapper.incrementLikes(creationId);
             result.put("liked", true);
+        }
+
+        SekaiLearnCreationDO creation = creationMapper.findById(creationId);
+        if (creation != null && creation.getUserId() != null) {
+            achievementService.checkAndUnlock(creation.getUserId());
         }
 
         result.put("likesCount", likeMapper.countByCreationId(creationId));

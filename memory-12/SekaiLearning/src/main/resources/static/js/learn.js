@@ -1,33 +1,33 @@
 ﻿(function() {
-    const userId = sessionStorage.getItem('userId');
-    if (!userId) {
-        window.location.href = '/login';
-        return;
+    async function api(url, options) {
+        const res = await fetch(url, options);
+        if (res.status === 401) {
+            window.location.href = '/login';
+            throw new Error('未登录');
+        }
+        return res.json();
     }
 
     loadUserData();
+    loadDailyTasks();
 
     async function loadUserData() {
         try {
-            const res = await fetch(`/api/auth/user/${userId}/stats`);
-            const data = await res.json();
+            const data = await api('/api/auth/me/stats');
             if (data.success) {
                 const stats = data.data;
-                
-                // Animate number counters
+
                 animateNumber('navCoins', stats.coins || 0);
                 animateNumber('navLevel', stats.level || 1);
                 animateNumber('statLevel', stats.level || 1);
                 animateNumber('statExp', stats.expPoints || 0);
                 animateNumber('statStreak', stats.streakDays || 0);
 
-                // Update exp bar
-                const nextLevelExp = (stats.level || 1) * 100;
-                const currentExp = stats.expPoints || 0;
-                document.getElementById('expProgress').textContent = `${currentExp} / ${nextLevelExp}`;
-                const pct = Math.min((currentExp / nextLevelExp) * 100, 100);
-                
-                // Delay bar animation for visual effect
+                const expIntoLevel = stats.expIntoLevel || 0;
+                const expForNext = stats.expForNextLevel || 100;
+                document.getElementById('expProgress').textContent = `${expIntoLevel} / ${expForNext}`;
+                const pct = Math.min((expIntoLevel / expForNext) * 100, 100);
+
                 setTimeout(() => {
                     document.getElementById('expBarFill').style.width = pct + '%';
                 }, 300);
@@ -37,8 +37,7 @@
         }
 
         try {
-            const res = await fetch(`/api/paper/user/${userId}`);
-            const data = await res.json();
+            const data = await api('/api/paper/me');
             if (data.success) {
                 animateNumber('statPapers', (data.data || []).length);
             }
@@ -47,29 +46,56 @@
         }
     }
 
+    async function loadDailyTasks() {
+        const list = document.getElementById('tasksList');
+        try {
+            const data = await api('/api/daily-task/today');
+            if (!data.success) throw new Error(data.message || '加载失败');
+            const tasks = data.data || [];
+            if (tasks.length === 0) {
+                list.innerHTML = '<div class="empty-hint">暂无任务</div>';
+                return;
+            }
+            list.innerHTML = tasks.map(t => `
+                <div class="task-item ${t.done ? 'task-done' : ''}">
+                    <span class="task-icon">${t.icon || '⭐'}</span>
+                    <span class="task-text">${escapeHtml(t.title)}${t.done ? ' ✅' : ''}</span>
+                    <span class="task-reward">${t.reward > 0 ? '+' + t.reward + ' EXP' : '今日目标'}</span>
+                </div>
+            `).join('');
+        } catch (e) {
+            list.innerHTML = '<div class="empty-hint">任务加载失败</div>';
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     function animateNumber(elementId, target) {
         const el = document.getElementById(elementId);
         if (!el) return;
-        
+
         const current = parseInt(el.textContent) || 0;
         if (current === target) return;
-        
+
         const duration = 800;
         const startTime = performance.now();
-        
+
         function update(now) {
             const elapsed = now - startTime;
             const progress = Math.min(elapsed / duration, 1);
-            // Ease out cubic
             const eased = 1 - Math.pow(1 - progress, 3);
             const value = Math.round(current + (target - current) * eased);
             el.textContent = value;
-            
+
             if (progress < 1) {
                 requestAnimationFrame(update);
             }
         }
-        
+
         requestAnimationFrame(update);
     }
 
@@ -92,21 +118,21 @@
         btn.textContent = '处理中...';
 
         try {
-            const res = await fetch(`/api/user/${userId}/checkin`, { method: 'POST' });
-            const data = await res.json();
+            const data = await api('/api/user/checkin', { method: 'POST' });
             if (data.success && data.data.success) {
                 btn.textContent = '✅ 已打卡！';
                 btn.style.background = 'linear-gradient(135deg, var(--sage), var(--blue))';
                 if (window.showMotionToast) window.showMotionToast('今日签到完成，金币已到账');
-                
+
                 animateNumber('navCoins', data.data.totalCoins);
-                
+
                 setTimeout(() => {
                     hideCheckin();
                     btn.disabled = false;
                     btn.textContent = '确认';
                     btn.style.background = '';
                     loadUserData();
+                    loadDailyTasks();
                 }, 1000);
             } else {
                 if (window.showMotionToast) window.showMotionToast(data.data.message || '签到失败', 'error');
@@ -123,7 +149,6 @@
         }
     };
 
-    // Close modal on escape
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             hideCheckin();

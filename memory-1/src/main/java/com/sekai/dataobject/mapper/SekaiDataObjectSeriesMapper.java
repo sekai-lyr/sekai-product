@@ -4,6 +4,7 @@ import com.sekai.dataobject.dataobject.SekaiDataObjectSeriesDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -21,6 +22,10 @@ public interface SekaiDataObjectSeriesMapper {
     SekaiDataObjectSeriesDO selectByPrimaryKey(Long id);
 
     List<SekaiDataObjectSeriesDO> selectAll();
+
+    List<SekaiDataObjectSeriesDO> selectOptions();
+
+    List<SekaiDataObjectSeriesDO> selectByIds(@Param("ids") Collection<Long> ids);
 
     List<SekaiDataObjectSeriesDO> selectPage(@Param("keyword") String keyword,
                                              @Param("pageSize") int pageSize,

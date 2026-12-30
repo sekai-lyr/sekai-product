@@ -14,6 +14,8 @@ public interface UserDAO {
 
     int update(UserDO userDO);
 
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
+
     int delete(@Param("id") Long id);
 
     UserDO findByUserName(@Param("userName") String userName);

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "sekai_game_users")
 public class User {
 
@@ -32,6 +33,12 @@ public class User {
 
     @Column(columnDefinition = "JSON")
     private String pityCountersJson = "{}";
+
+    @Column(columnDefinition = "JSON")
+    private String purchasedArtsJson = "{}";
+
+    @Column(columnDefinition = "JSON")
+    private String selectedArtsJson = "{}";
 
     private Integer packsOpened = 0;
     private Integer duelsPlayed = 0;
@@ -84,6 +91,11 @@ public class User {
     public void setShardsJson(String shardsJson) { this.shardsJson = shardsJson; }
     public String getPityCountersJson() { return pityCountersJson; }
     public void setPityCountersJson(String pityCountersJson) { this.pityCountersJson = pityCountersJson; }
+
+    public String getPurchasedArtsJson() { return purchasedArtsJson; }
+    public void setPurchasedArtsJson(String value) { purchasedArtsJson = value; }
+    public String getSelectedArtsJson() { return selectedArtsJson; }
+    public void setSelectedArtsJson(String value) { selectedArtsJson = value; }
 
     public Integer getPacksOpened() { return packsOpened; }
     public void setPacksOpened(Integer packsOpened) { this.packsOpened = packsOpened; }

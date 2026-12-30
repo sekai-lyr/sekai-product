@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>编辑封面 - Sekai Song</title>
     <link rel="stylesheet" href="/css/app.css">
-    <script src="/js/site-theme.js?v=20261028"></script>
+    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <link rel="stylesheet" href="/css/library-experience.css?v=20261101-stage2">
 </head>
@@ -20,7 +20,7 @@
         <p><label>选择封面 <input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp"></label></p>
         <button id="cover-save" type="button" disabled>保存本机封面</button>
         <p id="cover-status" role="status">封面保存在当前设备的此浏览器，不上传服务器。清理网站数据后需要重新选择。</p>
-        <p><a th:href="@{/player/{id}(id=${song.id})}">关联音视频 / 播放</a> · <a href="/songs">返回歌曲库</a></p>
+        <p><a th:href="@{/player/{id}(id=${song.id})}">关联音视频 / 播放</a> · <a href="/playlists">返回歌单</a></p>
     </main>
 </div>
 <script src="/js/song-cover-editor.js?v=20261026"></script>

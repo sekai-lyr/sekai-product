@@ -121,7 +121,7 @@ public class MemoryControl {
         }
         anime.setUserId(user.getId());
         if (anime.getStatus() == null || anime.getStatus().isBlank()) {
-            anime.setStatus("看完");
+            anime.setStatus("未标记");
         }
         if ((anime.getMemoryText() == null || anime.getMemoryText().isBlank())
                 && recognizedText != null && !recognizedText.isBlank()) {

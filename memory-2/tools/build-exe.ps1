@@ -5,7 +5,7 @@
 # 用法：powershell -ExecutionPolicy Bypass -File tools\build-exe.ps1
 # ============================================================================
 param(
-    [string]$JavafxHome = "B:\Sekai\javafx\javafx-sdk-25.0.2",
+    [string]$JavafxHome = "F:\Sekai_Project\Sekai\javafx\javafx-sdk-25.0.2",
     [string]$JdkHome    = $env:JAVA_HOME,
     [string]$AppName    = "SekaiShop",
     [string]$Version    = "1.0.0",

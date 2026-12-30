@@ -23,28 +23,18 @@ public class CharacterStatsController {
     }
 
     @PostMapping("/{characterId}/exp") public Result<SekaiFormCharacterDO> gainExp(@PathVariable Long characterId, @RequestBody Map<String, Integer> body) {
-        SekaiFormCharacterDO c = characterService.getById(characterId).getData();
-        if (c == null) return Result.fail("角色不存在");
         int exp = body.getOrDefault("amount", 0);
-        statsService.gainExp(c, exp);
-        return Result.ok(c);
+        return characterService.gainExp(characterId, exp);
     }
 
     @PostMapping("/{characterId}/allocate") public Result<SekaiFormCharacterDO> allocate(@PathVariable Long characterId, @RequestBody Map<String, String> body) {
-        SekaiFormCharacterDO c = characterService.getById(characterId).getData();
-        if (c == null) return Result.fail("角色不存在");
         String stat = body.get("stat");
         if (stat == null) return Result.fail("参数错误");
-        boolean ok = statsService.allocatePoint(c, stat);
-        if (!ok) return Result.fail("没有可用属性点");
-        return Result.ok(c);
+        return characterService.allocatePoint(characterId, stat);
     }
 
     @PostMapping("/{characterId}/reset") public Result<SekaiFormCharacterDO> reset(@PathVariable Long characterId) {
-        SekaiFormCharacterDO c = characterService.getById(characterId).getData();
-        if (c == null) return Result.fail("角色不存在");
-        statsService.resetStats(c);
-        return Result.ok(c);
+        return characterService.reset(characterId);
     }
 
     @PostMapping("/{characterId}/affection") public Result<SekaiFormCharacterDO> saveAffection(@PathVariable Long characterId, @RequestBody Map<String, Integer> body) {

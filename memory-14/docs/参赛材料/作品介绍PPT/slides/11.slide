@@ -1,0 +1,31 @@
+<Slide style={{ width: 1280, height: 720, background: '#F5F5F5', padding: 60, fontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 88, flexDirection: 'column', gap: 10 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>11 / 关键代码</Text>
+    <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.2 }}>三处关键改动，把本地项目接上华为云</Text>
+  </Box>
+  <Box style={{ height: 1, background: '#D4D7E0', marginBottom: 32 }} />
+  <Box style={{ flexDirection: 'row', gap: 24, height: 440 }}>
+  <Box style={{ width: 340, height: 440, background: '#334EAC', padding: 28, flexDirection: 'column', gap: 24, borderRadius: 8 }}>
+    <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.3 }}>改得很少，改在关键处</Text>
+    <Text style={{ fontSize: 18, color: '#D8E0F5', lineHeight: 1.6 }}>云化不是重写：新增一个 profile、给 RedisConfig 补几个参数、加一个健康端点。</Text>
+    <Text style={{ fontSize: 18, color: '#D8E0F5', lineHeight: 1.6 }}>语言、框架、依赖全部保持 Java 21 / Spring Boot 3.5.14。</Text>
+  </Box>
+  <Box style={{ width: 796, height: 440, flexDirection: 'column', gap: 10 }}>
+    <Box style={{ height: 140, background: '#ECECEC', padding: 16, flexDirection: 'column', gap: 8, borderRadius: 8 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#334EAC' }}>① application-cloud.properties</Text>
+      <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>profile 内整体覆盖 exclude 清单，只去掉两条 Redis 排除项；RDS / DCS 连接参数全部走环境变量 → 云上真正启用 Redis，业务代码零改动。</Text>
+    </Box>
+    <Box style={{ height: 140, background: '#ECECEC', padding: 16, flexDirection: 'column', gap: 8, borderRadius: 8 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#334EAC' }}>② chat/config/RedisConfig.java</Text>
+      <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>setPassword(RedisPassword.of(...)) 与 clientConfigBuilder.useSsl()，补齐 DCS 的 AUTH / TLS / 超时 → 同一份代码既连本地 Redis，也连云上 DCS。</Text>
+    </Box>
+    <Box style={{ height: 140, background: '#ECECEC', padding: 16, flexDirection: 'column', gap: 8, borderRadius: 8 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#334EAC' }}>③ core/HealthController.java</Text>
+      <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>数据库不可用返回 503 DOWN，Redis 不可用只标记 DEGRADED 并继续服务 → 可复现验收与优雅降级的直接证据，不引入 actuator 依赖。</Text>
+    </Box>
+  </Box>
+  </Box>
+  <Box style={{ position: 'absolute', top: 670, left: 60, width: 1160, height: 20 }}>
+    <Text style={{ fontSize: 14, color: '#737FA1' }}>SekaiAI 多 Agent 助手平台 · 第十一届华为 ICT 大赛创新赛 · 赛题 1</Text>
+  </Box>
+</Slide>

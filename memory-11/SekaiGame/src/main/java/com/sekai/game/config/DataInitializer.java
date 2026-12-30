@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -35,6 +36,7 @@ public class DataInitializer implements CommandLineRunner {
     private final DeckCardRepository deckCardRepository;
     private final PasswordEncoder passwordEncoder;
     private final StarterDeckService starterDeckService;
+    private final JdbcTemplate jdbcTemplate;
     private final boolean seedEnabled;
     private final String seedUsername;
     private final String seedPassword;
@@ -47,6 +49,7 @@ public class DataInitializer implements CommandLineRunner {
         DeckCardRepository deckCardRepository,
         PasswordEncoder passwordEncoder,
         StarterDeckService starterDeckService,
+        JdbcTemplate jdbcTemplate,
         @Value("${app.seed.enabled:false}") boolean seedEnabled,
         @Value("${app.seed.username:sekai}") String seedUsername,
         @Value("${app.seed.password:}") String seedPassword
@@ -57,6 +60,7 @@ public class DataInitializer implements CommandLineRunner {
         this.deckCardRepository = deckCardRepository;
         this.passwordEncoder = passwordEncoder;
         this.starterDeckService = starterDeckService;
+        this.jdbcTemplate = jdbcTemplate;
         this.seedEnabled = seedEnabled;
         this.seedUsername = seedUsername;
         this.seedPassword = seedPassword;
@@ -70,11 +74,26 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
+        if (cards.stream().anyMatch(card -> "rule".equals(card.getType()))) {
+            ensureRuleCardAttributeNullable();
+        }
         cardRepository.saveAll(cards);
         seedDefaultUser();
         migrateCollections(cards);
         removeObsoleteCards(cards);
         log.info("卡牌初始化完成：{} 张卡牌，{} 位用户", cards.size(), userRepository.count());
+    }
+
+    private void ensureRuleCardAttributeNullable() {
+        // Hibernate update does not drop the old NOT NULL constraint on MySQL.
+        String nullable = jdbcTemplate.queryForObject(
+            "SELECT IS_NULLABLE FROM information_schema.COLUMNS "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sekai_game_cards' AND COLUMN_NAME = 'attribute'",
+            String.class);
+        if ("NO".equals(nullable)) {
+            jdbcTemplate.execute("ALTER TABLE sekai_game_cards MODIFY COLUMN attribute VARCHAR(20) NULL");
+            log.info("规则卡迁移：允许元素属性为空，保留原有卡牌属性数据");
+        }
     }
 
     private void removeObsoleteCards(List<Card> cards) {
@@ -93,7 +112,8 @@ public class DataInitializer implements CommandLineRunner {
 
     private void migrateCollections(List<Card> cards) {
         List<Card> starterCards = cards.stream()
-            .filter(card -> StarterDeckService.STARTER_SERIES.equals(card.getSeries()))
+            .filter(card -> !"ai_poster".equals(card.getSeries()))
+            .filter(card -> Boolean.TRUE.equals(card.getEnabled()))
             .toList();
         for (User user : userRepository.findAll()) {
             boolean owner = seedEnabled && seedUsername != null
@@ -191,8 +211,20 @@ public class DataInitializer implements CommandLineRunner {
             card.setLevel(number(node, "level", 0));
             card.setAttack(number(node, "attack", 0));
             card.setDefense(number(node, "defense", 0));
-            card.setRarity(text(node, "rarity", "N"));
-            card.setCost(number(node, "cost", 0));
+            if ("rule".equals(card.getType())) {
+                card.setRuleKind(text(node, "ruleKind", null));
+                card.setRuleCategory(text(node, "ruleCategory", null));
+                card.setRuleCore(text(node, "ruleCore", null));
+                card.setRuleDesignStatus(text(node, "ruleDesignStatus", null));
+                card.setAttribute(null);
+                card.setRace(null);
+                card.setMember(null);
+                card.setLevel(null);
+                card.setAttack(null);
+                card.setDefense(null);
+            }
+            card.setRarity("rule".equals(card.getType()) ? "PR" : text(node, "rarity", "N"));
+            card.setCost("rule".equals(card.getType()) ? null : number(node, "cost", 0));
             card.setImage(text(node, "image", null));
             card.setDescription(text(node, "description", ""));
             card.setEffectsJson(node.has("effects") ? node.get("effects").toString() : text(node, "effectsJson", null));

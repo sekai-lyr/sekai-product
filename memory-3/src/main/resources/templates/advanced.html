@@ -204,5 +204,9 @@ function analyzeMemory() {
 }
 </script>
 <script src="/js/pwa.js"></script>
+<script>
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); });
+</script>
 </body>
 </html>

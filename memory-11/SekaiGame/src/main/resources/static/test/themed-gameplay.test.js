@@ -27,7 +27,7 @@ function source(p, actions) {
     p.monsterZone.push(c); return c;
 }
 test("308张自制卡全部使用明确动作，60张入门卡保留规则", () => {
-    const custom = ALL_CARDS.filter(c => c.series !== "starter_ygo");
+    const custom = ALL_CARDS.filter(c => c.type !== "rule" && c.series !== "starter_ygo");
     assert.equal(custom.length, 308);
     assert.equal(ALL_CARDS.filter(c => c.series === "starter_ygo").length, 60);
     const actions = new Set();

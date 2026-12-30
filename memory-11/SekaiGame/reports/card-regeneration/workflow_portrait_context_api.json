@@ -1,0 +1,237 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "A seamless continuation of the original illustration into its missing narrow edge margins. Match the exact adjacent colors, lighting, fine linework, shading and brush texture. Continue existing environment and existing clothing only where they meet the edge, at precisely the same positions and scale. The original character remains unchanged in the center. Do not introduce new characters or a new visual style. No duplicate face, new heads, unrelated objects, lettering or frame."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, recognizable franchise character, copied costume, copied poster layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1536,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "21",
+        0
+      ],
+      "seed": 2026120108,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.65
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "16",
+        0
+      ],
+      "filename_prefix": "sekai_preserved_qa/water_008_context_v8"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "sekai-card-references/water_008.jpg"
+    }
+  },
+  "11": {
+    "class_type": "TextEncodeKrea2Reference",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "Use character1. The original artwork and its exact drawing style are immutable. Seamlessly extend only the existing blue-lavender train doorway and reflected light into the masked side margins. Match the original hand-drawn ink linework, irregular painted edges, soft pastel light and material texture. Keep the same original character, face, hair, clothing, pose and expression. Do not redraw the character. No new people, objects, text, lettering or watermark. One coherent hand-drawn illustration, no generic glossy AI finish.",
+      "image1": [
+        "10",
+        0
+      ],
+      "image1_detail": "normal",
+      "layout_split": 0.125
+    }
+  },
+  "12": {
+    "class_type": "Krea2ReferenceLoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_style_reference.safetensors",
+      "strength_text_fusion": 1.0,
+      "strength_dit_body": 0.0
+    }
+  },
+  "13": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 928,
+      "height": 1536,
+      "crop": "disabled"
+    }
+  },
+  "14": {
+    "class_type": "ImagePadForOutpaint",
+    "inputs": {
+      "image": [
+        "13",
+        0
+      ],
+      "left": 48,
+      "top": 0,
+      "right": 48,
+      "bottom": 0,
+      "feathering": 48
+    }
+  },
+  "15": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "20",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "16": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "20",
+        0
+      ],
+      "source": [
+        "8",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "14",
+        1
+      ]
+    }
+  },
+  "19": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+      "height": 1536,
+      "crop": "disabled"
+    }
+  },
+  "20": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "19",
+        0
+      ],
+      "source": [
+        "13",
+        0
+      ],
+      "x": 48,
+      "y": 0,
+      "resize_source": false
+    }
+  },
+  "21": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "samples": [
+        "15",
+        0
+      ],
+      "mask": [
+        "14",
+        1
+      ]
+    }
+  }
+}

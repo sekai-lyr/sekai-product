@@ -27,7 +27,11 @@ public class JwtService {
 
     public JwtService(@Value("${app.security.jwt-secret}") String secret,
                       @Value("${app.security.jwt-expiration-minutes:1440}") long expirationMinutes) {
-        this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        String normalized = secret == null ? "" : secret.trim();
+        if (normalized.length() < 32) {
+            throw new IllegalStateException("JWT_SECRET must be set to at least 32 characters");
+        }
+        this.secret = normalized.getBytes(StandardCharsets.UTF_8);
         this.expirationMinutes = expirationMinutes;
     }
 

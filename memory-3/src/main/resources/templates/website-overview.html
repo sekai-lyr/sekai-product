@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sekai Memory Book · 数据概览</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <link rel="stylesheet" href="/css/website-overview.css">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <a class="brand-mark" href="/home"><h1>Sekai Memory Book</h1><p>二次元回忆录</p></a>
+        <nav class="nav" aria-label="主导航"><a href="/home">首页</a><a class="active" href="/admin/overview" aria-current="page">数据概览</a><a href="/logout">退出</a></nav>
+    </header>
+    <main class="main-wrap overview-wrap">
+        <section class="overview-heading">
+            <div><p class="eyebrow">WEBSITE OVERVIEW</p><h2>管理 · 数据概览</h2><p>看看有多少人，回来记录喜欢的世界。</p></div>
+            <form action="/admin/overview" method="get"><button class="primary-btn" type="submit">刷新数据</button></form>
+        </section>
+        <p class="overview-updated">仅站长可见 · 北京时间 <time th:text="${updatedAt}"></time> · 本页展示当前环境的数据</p>
+        <section class="overview-grid" aria-label="网站统计指标">
+            <article class="overview-card featured"><span>今日登录人数</span><strong th:text="${overview.todayUsers}">0</strong><small>同一账号今天只算 1 人</small></article>
+            <article class="overview-card"><span>近 5 分钟活跃</span><strong th:text="${overview.recentActive}">0</strong><small>最近访问页面的登录账号</small></article>
+            <article class="overview-card"><span>注册总人数</span><strong th:text="${overview.registered}">0</strong><small>当前数据库中的全部账号</small></article>
+            <article class="overview-card"><span>累计登录人数</span><strong th:text="${overview.totalLoginUsers}">0</strong><small>统计启用后，按账号去重</small></article>
+            <article class="overview-card"><span>今日登录次数</span><strong th:text="${overview.todayLogins}">0</strong><small>每次成功登录计 1 次</small></article>
+            <article class="overview-card"><span>近 7 天登录人数</span><strong th:text="${overview.active7Days}">0</strong><small>包含今天，按账号去重</small></article>
+        </section>
+        <section class="overview-panel" aria-labelledby="trend-title">
+            <div class="overview-panel-heading"><h3 id="trend-title">近 7 天登录趋势</h3><span>每日去重人数</span></div>
+            <div class="overview-trend">
+                <div class="overview-day" th:each="day : ${overview.trend}">
+                    <time th:text="${day.day}"></time>
+                    <div class="overview-track" aria-hidden="true"><div th:style="'width: ' + ${day.percent} + '%'"></div></div>
+                    <span><b th:text="${day.users}">0</b> 人 <small th:text="' / ' + ${day.logins} + ' 次'"></small></span>
+                </div>
+            </div>
+        </section>
+        <section class="overview-panel" aria-labelledby="recent-title">
+            <div class="overview-panel-heading"><h3 id="recent-title">最近登录的账号</h3><span>最近 20 人</span></div>
+            <p class="overview-empty" th:if="${#lists.isEmpty(overview.recent)}">还没有登录记录。功能启用后的成功登录会显示在这里。</p>
+            <div class="overview-table-wrap" th:unless="${#lists.isEmpty(overview.recent)}">
+                <table><caption class="overview-sr-only">最近登录的账号及累计成功登录次数</caption><thead><tr><th scope="col">账号</th><th scope="col">昵称</th><th scope="col">最近登录（北京时间）</th><th scope="col">累计次数</th></tr></thead>
+                    <tbody><tr th:each="person : ${overview.recent}"><td th:text="${person.username}"></td><td th:text="${person.nickname != null ? person.nickname : '—'}"></td><td th:text="${person.lastLogin}"></td><td th:text="${person.logins}"></td></tr></tbody>
+                </table>
+            </div>
+        </section>
+        <details class="overview-panel overview-notes" open>
+            <summary>统计口径</summary>
+            <ul><li>登录数据从本功能启用后开始累计，不补造过去的登录记录；注册总人数包含已有账号。</li>
+                <li>自然日按北京时间计算。同一账号多次登录增加次数，但不重复增加人数；登录失败不计入。</li>
+                <li>近 5 分钟活跃按登录账号的页面或接口请求估算，每分钟最多更新一次，不代表精确在线人数。停留不操作的页面不会持续上报，退出后最多保留 5 分钟。</li>
+                <li>本地和服务器分别统计各自数据库的数据；页面不展示密码、手机号或 IP。</li></ul>
+        </details>
+    </main>
+</div>
+</body>
+</html>

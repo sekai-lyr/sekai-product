@@ -90,7 +90,7 @@ public class UserServiceImpl implements UserService {
         if (!PasswordHashUtil.matches(password, dbUser.getPassword())) {
             return fail("密码不正确");
         }
-        if (!PasswordHashUtil.isHashed(dbUser.getPassword())) {
+        if (PasswordHashUtil.needsUpgrade(dbUser.getPassword())) {
             dbUser.setPassword(PasswordHashUtil.hash(password));
             userMapper.updateByPrimaryKeySelective(dbUser);
         }

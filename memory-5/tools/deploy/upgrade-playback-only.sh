@@ -47,8 +47,8 @@ systemctl is-active --quiet sekai-song
 
 # Static assets that live outside the maven resource filter must still be served.
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/images/login-music-room.png)" = 200
-test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/js/vendor/folia-gallery/avatar2-BDV3JGSV.png)" = 200
-test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/js/vendor/folia-sekai-source.zip)" = 200
+test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/js/stage-weather.js)" = 200
+test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/js/sekai-scene.js)" = 200
 
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/)" = "$public_status"
 

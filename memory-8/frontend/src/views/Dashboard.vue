@@ -165,9 +165,9 @@ onMounted(load)
 
 async function load() {
   const [wrong, favorite, userWords, records, member, summary] = await Promise.allSettled([
-    listWrongWords(),
-    listFavoriteWords(),
-    listUserWords(''),
+    listWrongWords(0, 500),
+    listFavoriteWords(0, 500),
+    listUserWords('', 0, 500),
     listStudyRecords(),
     getMembership(),
     getLearningStatusSummary()

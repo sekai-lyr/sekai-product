@@ -3,60 +3,29 @@ package com.sekai.song.control;
 import com.sekai.song.model.Playlist;
 import com.sekai.song.model.Song;
 import com.sekai.song.model.User;
-import com.sekai.song.service.CloudLyricService;
 import com.sekai.song.service.PlaylistService;
 import com.sekai.song.service.SongService;
-import com.sekai.song.util.UploadPathUtil;
+import com.sekai.song.service.media.AudioFileMetadata;
+import com.sekai.song.service.media.AudioMetadataService;
+import com.sekai.song.service.media.LocalAudioLibraryService;
+import com.sekai.song.service.media.MediaStorageService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpSession;
-import org.jaudiotagger.audio.AudioFile;
-import org.jaudiotagger.audio.AudioFileIO;
-import org.jaudiotagger.audio.AudioHeader;
-import org.jaudiotagger.tag.FieldKey;
-import org.jaudiotagger.tag.Tag;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.InitBinder;
-import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 @Controller
 public class MusicControl {
-    private static final Set<String> AUDIO_EXTENSIONS = Set.of(".mp3", ".flac", ".m4a", ".wav", ".ogg", ".aac");
-    private static final Set<String> LYRIC_EXTENSIONS = Set.of(".lrc", ".txt");
-    private static final Set<String> VIDEO_EXTENSIONS = Set.of(".mp4", ".webm", ".m4v", ".mov", ".mkv");
-    private static final Set<String> COVER_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp");
-    private static final Charset GB18030 = Charset.forName("GB18030");
-    private static final Pattern LRC_TIMESTAMP = Pattern.compile("\\[(\\d{1,2}):(\\d{2})(?:\\.(\\d{1,3}))?]");
-    private static final Path AUDIO_UPLOAD_ROOT = UploadPathUtil.uploadRoot().resolve("audio").normalize();
-    private static final Path VIDEO_UPLOAD_ROOT = UploadPathUtil.uploadRoot().resolve("video").normalize();
-    private static final Path COVER_UPLOAD_ROOT = UploadPathUtil.uploadRoot().resolve("covers").normalize();
-    private static final Path EXTERNAL_UPLOAD_ROOT = externalUploadRoot();
-
     @Resource
     private SongService songService;
 
@@ -64,7 +33,13 @@ public class MusicControl {
     private PlaylistService playlistService;
 
     @Resource
-    private CloudLyricService cloudLyricService;
+    private MediaStorageService storage;
+
+    @Resource
+    private AudioMetadataService metadataService;
+
+    @Resource
+    private LocalAudioLibraryService localAudioLibrary;
 
     @InitBinder
     public void restrictMediaBinding(WebDataBinder binder) {
@@ -84,36 +59,28 @@ public class MusicControl {
         Song song = songService.getByIdAndUserId(id, user.getId());
         if (song == null) {
             redirectAttributes.addFlashAttribute("error", "歌曲不存在");
-            return "redirect:/songs";
+            return "redirect:/playlists";
         }
         if (audioFile == null || audioFile.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "请选择一个音频文件");
             return redirectTo(returnTo, "/player/" + id);
         }
-        String extension = extensionOf(audioFile.getOriginalFilename());
-        if (!AUDIO_EXTENSIONS.contains(extension)) {
+        String extension = storage.extensionOf(audioFile.getOriginalFilename());
+        if (!storage.isAudio(extension)) {
             redirectAttributes.addFlashAttribute("error", "只支持 mp3、flac、m4a、wav、ogg、aac 音频文件");
             return redirectTo(returnTo, "/player/" + id);
         }
         try {
-            Files.createDirectories(AUDIO_UPLOAD_ROOT);
-            String fileName = user.getId() + "-" + id + "-" + System.currentTimeMillis() + extension;
-            Path target = AUDIO_UPLOAD_ROOT.resolve(fileName).normalize();
-            if (!target.startsWith(AUDIO_UPLOAD_ROOT)) {
-                redirectAttributes.addFlashAttribute("error", "文件名不安全");
-                return redirectTo(returnTo, "/player/" + id);
-            }
-            Files.copy(audioFile.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-            String audioUrl = "/uploads/audio/" + fileName;
-            AudioFileMetadata metadata = readAudioFileMetadata(target);
-            boolean extractedTimedLyric = hasTimedLyrics(metadata.lyricText());
+            String audioUrl = storage.storeAudio(audioFile, user.getId(), id);
+            AudioFileMetadata metadata = metadataService.read(storage.resolveLocalAudioPath(audioUrl));
+            boolean extractedTimedLyric = metadataService.hasTimedLyrics(metadata.lyricText());
             boolean extractedPlainLyric = metadata.lyricText() != null && !metadata.lyricText().isBlank();
-            metadata = withCloudLyricFallback(song, metadata);
+            metadata = localAudioLibrary.withCloudLyricFallback(song, metadata);
             songService.updateLocalAudioMetadata(id, user.getId(), audioUrl, metadata.lyricText(), metadata.durationSeconds());
             String message = "本地音频已上传，现在优先使用项目播放器播放";
             if (extractedTimedLyric) {
                 message += "；已提取文件内或同名文件中的同步歌词";
-            } else if (hasTimedLyrics(metadata.lyricText())) {
+            } else if (metadataService.hasTimedLyrics(metadata.lyricText())) {
                 message += "；文件未带同步歌词，已从云端自动补全";
             } else if (extractedPlainLyric) {
                 message += "；已提取纯文本歌词，但原文件没有时间戳";
@@ -139,9 +106,10 @@ public class MusicControl {
         Song song = songService.getByIdAndUserId(id, user.getId());
         if (song == null) {
             redirectAttributes.addFlashAttribute("error", "歌曲不存在");
-            return "redirect:/songs";
+            return "redirect:/playlists";
         }
-        MetadataSyncResult result = resyncLocalAudioMetadata(List.of(song), user.getId());
+        LocalAudioLibraryService.MetadataSyncResult result =
+                localAudioLibrary.resyncLocalAudioMetadata(List.of(song), user.getId());
         redirectAttributes.addFlashAttribute(result.success() ? "message" : "error", result.message());
         return redirectTo(returnTo, "/player/" + id);
     }
@@ -159,13 +127,13 @@ public class MusicControl {
         Song song = songService.getByIdAndUserId(id, user.getId());
         if (song == null) {
             redirectAttributes.addFlashAttribute("error", "歌曲不存在");
-            return "redirect:/songs";
+            return "redirect:/playlists";
         }
         if (!force && song.getLyricText() != null && !song.getLyricText().isBlank()) {
             redirectAttributes.addFlashAttribute("message", "这首歌已经有歌词了，无需重复获取");
             return redirectTo(returnTo, "/player/" + id);
         }
-        String lyricText = cloudLyricForSong(song);
+        String lyricText = localAudioLibrary.cloudLyricForSong(song);
         if (lyricText == null) {
             redirectAttributes.addFlashAttribute("error", "网易云、QQ 音乐和 LRCLIB 均未找到可靠的同步歌词；请检查歌曲标题/歌手，或手动导入 LRC");
             return redirectTo(returnTo, "/player/" + id);
@@ -188,14 +156,14 @@ public class MusicControl {
         Song song = songService.getByIdAndUserId(id, user.getId());
         if (song == null) {
             redirectAttributes.addFlashAttribute("error", "歌曲不存在");
-            return "redirect:/songs";
+            return "redirect:/playlists";
         }
         if (coverFile == null || coverFile.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "请选择一张封面图片");
             return redirectTo(returnTo, "/player/" + id);
         }
-        String extension = extensionOf(coverFile.getOriginalFilename()).toLowerCase(Locale.ROOT);
-        if (!COVER_EXTENSIONS.contains(extension)) {
+        String extension = storage.extensionOf(coverFile.getOriginalFilename()).toLowerCase(Locale.ROOT);
+        if (!storage.isCover(extension)) {
             redirectAttributes.addFlashAttribute("error", "只支持 jpg、jpeg、png、webp、gif、bmp 图片文件");
             return redirectTo(returnTo, "/player/" + id);
         }
@@ -204,15 +172,7 @@ public class MusicControl {
             return redirectTo(returnTo, "/player/" + id);
         }
         try {
-            Files.createDirectories(COVER_UPLOAD_ROOT);
-            String fileName = user.getId() + "-" + id + "-" + System.currentTimeMillis() + extension;
-            Path target = COVER_UPLOAD_ROOT.resolve(fileName).normalize();
-            if (!target.startsWith(COVER_UPLOAD_ROOT)) {
-                redirectAttributes.addFlashAttribute("error", "文件名不安全");
-                return redirectTo(returnTo, "/player/" + id);
-            }
-            Files.copy(coverFile.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-            String coverUrl = "/uploads/covers/" + fileName;
+            String coverUrl = storage.storeCover(coverFile, user.getId(), id);
             songService.updateCoverUrl(id, user.getId(), coverUrl);
             redirectAttributes.addFlashAttribute("message", "封面已更新，播放页左侧封面与转盘效果将使用这张图片");
         } catch (IOException e) {
@@ -234,9 +194,9 @@ public class MusicControl {
         Song song = songService.getByIdAndUserId(id, user.getId());
         if (song == null) {
             redirectAttributes.addFlashAttribute("error", "歌曲不存在");
-            return "redirect:/songs";
+            return "redirect:/playlists";
         }
-        if (!isBilibiliVideoSong(song)) {
+        if (!storage.isBilibiliVideoSong(song)) {
             redirectAttributes.addFlashAttribute("error", "只有 B站视频音乐可以绑定本地视频");
             return redirectTo(returnTo, "/player/" + id);
         }
@@ -244,21 +204,13 @@ public class MusicControl {
             redirectAttributes.addFlashAttribute("error", "请选择一个本地视频文件");
             return redirectTo(returnTo, "/player/" + id);
         }
-        String extension = extensionOf(videoFile.getOriginalFilename());
-        if (!VIDEO_EXTENSIONS.contains(extension)) {
+        String extension = storage.extensionOf(videoFile.getOriginalFilename());
+        if (!storage.isVideo(extension)) {
             redirectAttributes.addFlashAttribute("error", "只支持 mp4、webm、m4v、mov、mkv 视频文件");
             return redirectTo(returnTo, "/player/" + id);
         }
         try {
-            Files.createDirectories(VIDEO_UPLOAD_ROOT);
-            String fileName = user.getId() + "-" + id + "-" + System.currentTimeMillis() + extension;
-            Path target = VIDEO_UPLOAD_ROOT.resolve(fileName).normalize();
-            if (!target.startsWith(VIDEO_UPLOAD_ROOT)) {
-                redirectAttributes.addFlashAttribute("error", "文件名不安全");
-                return redirectTo(returnTo, "/player/" + id);
-            }
-            Files.copy(videoFile.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-            String videoUrl = "/uploads/video/" + fileName;
+            String videoUrl = storage.storeVideo(videoFile, user.getId(), id);
             songService.updateLocalVideoUrl(id, user.getId(), videoUrl);
             redirectAttributes.addFlashAttribute("message", "本地视频已绑定，这首 B站视频现在优先使用本地文件播放");
         } catch (IOException e) {
@@ -285,12 +237,13 @@ public class MusicControl {
             redirectAttributes.addFlashAttribute("error", "这个歌单还没有歌曲，先导入歌单后再批量绑定音频");
             return "redirect:/playlists/" + playlistId;
         }
-        List<AudioCandidate> candidates = usableAudioFiles(audioFiles);
+        List<com.sekai.song.service.media.AudioCandidate> candidates = localAudioLibrary.usableAudioFiles(audioFiles);
         if (candidates.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "请选择包含 mp3、flac、m4a、wav、ogg 或 aac 的音乐文件夹");
             return "redirect:/playlists/" + playlistId;
         }
-        BulkBindResult bindResult = bindAudioCandidates(songs, candidates, user.getId());
+        LocalAudioLibraryService.BulkBindResult bindResult =
+                localAudioLibrary.bindAudioCandidates(songs, candidates, user.getId());
         redirectAttributes.addFlashAttribute(bindResult.success() ? "message" : "error", bindResult.message());
         return "redirect:/playlists/" + playlistId;
     }
@@ -313,9 +266,9 @@ public class MusicControl {
             redirectAttributes.addFlashAttribute("error", "这个歌单还没有歌曲，先导入歌单后再批量绑定音频");
             return "redirect:/playlists/" + playlistId;
         }
-        List<AudioCandidate> candidates;
+        List<com.sekai.song.service.media.AudioCandidate> candidates;
         try {
-            candidates = scanAudioFolder(folderPath);
+            candidates = localAudioLibrary.scanAudioFolder(folderPath);
         } catch (IOException e) {
             redirectAttributes.addFlashAttribute("error", "读取本机音乐文件夹失败，请确认路径存在且项目有读取权限");
             return "redirect:/playlists/" + playlistId;
@@ -324,15 +277,16 @@ public class MusicControl {
             redirectAttributes.addFlashAttribute("error", "这个路径下没有找到可用音频文件");
             return "redirect:/playlists/" + playlistId;
         }
-        BulkBindResult bindResult = bindAudioCandidates(songs, candidates, user.getId());
+        LocalAudioLibraryService.BulkBindResult bindResult =
+                localAudioLibrary.bindAudioCandidates(songs, candidates, user.getId());
         redirectAttributes.addFlashAttribute(bindResult.success() ? "message" : "error", bindResult.message());
         return "redirect:/playlists/" + playlistId;
     }
 
     @PostMapping("/playlists/{playlistId}/audio-metadata/resync")
     public String resyncPlaylistAudioMetadata(@PathVariable Long playlistId,
-                                             HttpSession session,
-                                             RedirectAttributes redirectAttributes) {
+                                              HttpSession session,
+                                              RedirectAttributes redirectAttributes) {
         User user = requireUser(session);
         if (user == null) {
             return "redirect:/login";
@@ -342,7 +296,8 @@ public class MusicControl {
             redirectAttributes.addFlashAttribute("error", "歌单不存在");
             return "redirect:/playlists";
         }
-        MetadataSyncResult result = resyncLocalAudioMetadata(playlistService.listSongs(playlistId, user.getId()), user.getId());
+        LocalAudioLibraryService.MetadataSyncResult result =
+                localAudioLibrary.resyncLocalAudioMetadata(playlistService.listSongs(playlistId, user.getId()), user.getId());
         redirectAttributes.addFlashAttribute(result.success() ? "message" : "error", result.message());
         return "redirect:/playlists/" + playlistId;
     }
@@ -357,12 +312,13 @@ public class MusicControl {
         if (user == null) {
             return "redirect:/login";
         }
-        List<AudioCandidate> candidates = usableAudioFiles(audioFiles);
+        List<com.sekai.song.service.media.AudioCandidate> candidates = localAudioLibrary.usableAudioFiles(audioFiles);
         if (candidates.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "请选择包含 mp3、flac、m4a、wav、ogg 或 aac 的本地音乐文件夹");
             return "redirect:/playlists";
         }
-        LocalAudioImportResult result = importAudioCandidatesAsPlaylist(candidates, playlistId, playlistName, coverUrl, user);
+        LocalAudioLibraryService.LocalAudioImportResult result =
+                localAudioLibrary.importAudioCandidatesAsPlaylist(candidates, playlistId, playlistName, coverUrl, user);
         redirectAttributes.addFlashAttribute(result.success() ? "message" : "error", result.message());
         return result.playlistId() == null ? "redirect:/playlists" : "redirect:/playlists/" + result.playlistId();
     }
@@ -377,9 +333,9 @@ public class MusicControl {
         if (user == null) {
             return "redirect:/login";
         }
-        List<AudioCandidate> candidates;
+        List<com.sekai.song.service.media.AudioCandidate> candidates;
         try {
-            candidates = scanAudioFolder(folderPath);
+            candidates = localAudioLibrary.scanAudioFolder(folderPath);
         } catch (IOException e) {
             redirectAttributes.addFlashAttribute("error", "读取本机音乐文件夹失败，请确认路径存在且项目有读取权限");
             return "redirect:/playlists";
@@ -388,293 +344,10 @@ public class MusicControl {
             redirectAttributes.addFlashAttribute("error", "这个路径下没有找到可用音频文件");
             return "redirect:/playlists";
         }
-        LocalAudioImportResult result = importAudioCandidatesAsPlaylist(candidates, playlistId, playlistName, coverUrl, user);
+        LocalAudioLibraryService.LocalAudioImportResult result =
+                localAudioLibrary.importAudioCandidatesAsPlaylist(candidates, playlistId, playlistName, coverUrl, user);
         redirectAttributes.addFlashAttribute(result.success() ? "message" : "error", result.message());
         return result.playlistId() == null ? "redirect:/playlists" : "redirect:/playlists/" + result.playlistId();
-    }
-
-    private BulkBindResult bindAudioCandidates(List<Song> songs, List<AudioCandidate> candidates, Long userId) {
-        int matched = 0;
-        int syncedLyrics = 0;
-        int syncedTimeline = 0;
-        List<String> unmatchedSongs = new ArrayList<>();
-        Set<AudioCandidate> usedFiles = new HashSet<>();
-        try {
-            Files.createDirectories(AUDIO_UPLOAD_ROOT);
-            for (Song song : songs) {
-                Match match = findBestMatch(song, candidates, usedFiles);
-                if (match == null) {
-                    unmatchedSongs.add(compactSongName(song));
-                    continue;
-                }
-                AudioCandidate candidate = match.candidate();
-                String extension = candidate.extension();
-                String fileName = userId + "-" + song.getId() + "-" + System.currentTimeMillis() + extension;
-                Path target = AUDIO_UPLOAD_ROOT.resolve(fileName).normalize();
-                if (!target.startsWith(AUDIO_UPLOAD_ROOT)) {
-                    continue;
-                }
-                copyCandidate(candidate, target);
-                AudioCandidate enrichedCandidate = enrichCandidateWithAudioFile(candidate, target);
-                AudioFileMetadata syncedMetadata = withCloudLyricFallback(song,
-                        new AudioFileMetadata(enrichedCandidate.lyricText(), enrichedCandidate.durationSeconds(),
-                                enrichedCandidate.title(), enrichedCandidate.artist(), enrichedCandidate.album()));
-                boolean updated = songService.updateLocalAudioMetadata(
-                        song.getId(),
-                        userId,
-                        "/uploads/audio/" + fileName,
-                        syncedMetadata.lyricText(),
-                        syncedMetadata.durationSeconds());
-                if (!updated) {
-                    Files.deleteIfExists(target);
-                    continue;
-                }
-                usedFiles.add(candidate);
-                matched++;
-                if (syncedMetadata.lyricText() != null) {
-                    syncedLyrics++;
-                }
-                if (hasTimedLyrics(syncedMetadata.lyricText())) {
-                    syncedTimeline++;
-                }
-            }
-        } catch (IOException e) {
-            return new BulkBindResult(false, "批量绑定失败，请确认文件夹里的音频文件可以正常读取");
-        }
-
-        StringBuilder message = new StringBuilder("已自动绑定 " + matched + " 首本地音频");
-        if (syncedLyrics > 0) {
-            message.append("\uFF0C\u540C\u6B65\u6B4C\u8BCD ").append(syncedLyrics).append(" \u9996");
-        }
-        if (syncedTimeline > 0) {
-            message.append("\uFF0C\u540C\u6B65\u65F6\u95F4\u8F74 ").append(syncedTimeline).append(" \u9996");
-        }
-        if (!unmatchedSongs.isEmpty()) {
-            message.append("，未匹配 ").append(unmatchedSongs.size()).append(" 首：")
-                    .append(String.join("、", unmatchedSongs.stream().limit(8).toList()));
-            if (unmatchedSongs.size() > 8) {
-                message.append(" 等");
-            }
-        }
-        return new BulkBindResult(matched > 0, message.toString());
-    }
-
-    private LocalAudioImportResult importAudioCandidatesAsPlaylist(List<AudioCandidate> candidates,
-                                                                   Long playlistId,
-                                                                   String playlistName,
-                                                                   String coverUrl,
-                                                                   User user) {
-        Playlist playlist = resolveImportPlaylist(playlistId, playlistName, coverUrl, user);
-        if (playlist == null) {
-            return new LocalAudioImportResult(false, null, "请选择已有歌单，或填写新歌单名称后再导入");
-        }
-        int imported = 0;
-        int syncedLyrics = 0;
-        int syncedTimeline = 0;
-        List<String> failedFiles = new ArrayList<>();
-        try {
-            Files.createDirectories(AUDIO_UPLOAD_ROOT);
-            for (AudioCandidate candidate : candidates.stream()
-                    .sorted(Comparator.comparing(this::candidateName, String.CASE_INSENSITIVE_ORDER))
-                    .toList()) {
-                String storedName = user.getId() + "-local-" + System.currentTimeMillis() + "-" + UUID.randomUUID() + candidate.extension();
-                Path target = AUDIO_UPLOAD_ROOT.resolve(storedName).normalize();
-                if (!target.startsWith(AUDIO_UPLOAD_ROOT)) {
-                    failedFiles.add(candidate.originalName());
-                    continue;
-                }
-                copyCandidate(candidate, target);
-                AudioCandidate enrichedCandidate = enrichCandidateWithAudioFile(candidate, target);
-
-                Song song = buildLocalAudioSong(enrichedCandidate, playlist, user.getId(), "/uploads/audio/" + storedName);
-                if (!songService.add(song)) {
-                    Files.deleteIfExists(target);
-                    failedFiles.add(enrichedCandidate.originalName());
-                    continue;
-                }
-                playlistService.addSong(playlist.getId(), song.getId(), user.getId());
-                imported++;
-                if (song.getLyricText() != null) {
-                    syncedLyrics++;
-                }
-                if (hasTimedLyrics(song.getLyricText())) {
-                    syncedTimeline++;
-                }
-            }
-        } catch (IOException e) {
-            return new LocalAudioImportResult(false, playlist.getId(), "本地音频导入失败，请确认文件可以正常读取");
-        }
-
-        StringBuilder message = new StringBuilder("已从本地文件夹导入 " + imported + " 首歌曲到歌单「" + playlist.getName() + "」");
-        if (syncedLyrics > 0) {
-            message.append("\uFF0C\u540C\u6B65\u6B4C\u8BCD ").append(syncedLyrics).append(" \u9996");
-        }
-        if (syncedTimeline > 0) {
-            message.append("\uFF0C\u540C\u6B65\u65F6\u95F4\u8F74 ").append(syncedTimeline).append(" \u9996");
-        }
-        if (!failedFiles.isEmpty()) {
-            message.append("，失败 ").append(failedFiles.size()).append(" 个文件：")
-                    .append(String.join("、", failedFiles.stream().limit(6).map(this::baseName).toList()));
-            if (failedFiles.size() > 6) {
-                message.append(" 等");
-            }
-        }
-        return new LocalAudioImportResult(imported > 0, playlist.getId(), message.toString());
-    }
-
-    private MetadataSyncResult resyncLocalAudioMetadata(List<Song> songs, Long userId) {
-        if (songs == null || songs.isEmpty()) {
-            return new MetadataSyncResult(false, "没有可扫描的歌曲");
-        }
-        int scanned = 0;
-        int updated = 0;
-        int syncedLyrics = 0;
-        int syncedDuration = 0;
-        int missingFiles = 0;
-        for (Song song : songs) {
-            if (song == null || song.getId() == null || song.getLocalAudioUrl() == null || song.getLocalAudioUrl().isBlank()) {
-                continue;
-            }
-            Path audioPath = resolveLocalAudioPath(song.getLocalAudioUrl());
-            if (audioPath == null || !Files.isRegularFile(audioPath)) {
-                missingFiles++;
-                continue;
-            }
-            scanned++;
-            AudioFileMetadata metadata = readAudioFileMetadata(audioPath);
-            metadata = withCloudLyricFallback(song, metadata);
-            if (metadata.lyricText() == null && metadata.durationSeconds() == null) {
-                continue;
-            }
-            boolean success = songService.updateLocalAudioMetadata(
-                    song.getId(),
-                    userId,
-                    song.getLocalAudioUrl(),
-                    metadata.lyricText(),
-                    metadata.durationSeconds());
-            if (success) {
-                updated++;
-                if (metadata.lyricText() != null) {
-                    syncedLyrics++;
-                }
-                if (metadata.durationSeconds() != null) {
-                    syncedDuration++;
-                }
-            }
-        }
-        if (updated == 0) {
-            String message = scanned == 0
-                    ? "没有找到已绑定的本地音频文件"
-                    : "已扫描本地音频，但文件里没有可读取的内嵌歌词；请放同名 .lrc 后再批量绑定";
-            if (missingFiles > 0) {
-                message += "，缺失文件 " + missingFiles + " 个";
-            }
-            return new MetadataSyncResult(false, message);
-        }
-        String message = "已重新读取 " + scanned + " 个本地音频，更新 " + updated + " 首";
-        if (syncedLyrics > 0) {
-            message += "，同步歌词 " + syncedLyrics + " 首";
-        }
-        if (syncedDuration > 0) {
-            message += "，同步时长 " + syncedDuration + " 首";
-        }
-        if (missingFiles > 0) {
-            message += "，缺失文件 " + missingFiles + " 个";
-        }
-        return new MetadataSyncResult(true, message);
-    }
-
-    private Playlist resolveImportPlaylist(Long playlistId, String playlistName, String coverUrl, User user) {
-        if (playlistId != null && playlistId > 0) {
-            return playlistService.getByIdAndUserId(playlistId, user.getId());
-        }
-        String cleanName = playlistName == null || playlistName.isBlank()
-                ? "本地音乐导入"
-                : playlistName.trim();
-        Playlist playlist = new Playlist();
-        playlist.setUserId(user.getId());
-        playlist.setName(cleanName);
-        playlist.setDescription("从本地音频文件夹直接导入");
-        playlist.setCoverUrl(coverUrl == null || coverUrl.isBlank() ? "/images/login-music-room.png" : coverUrl.trim());
-        return playlistService.add(playlist) ? playlist : null;
-    }
-
-    private Song buildLocalAudioSong(AudioCandidate candidate, Playlist playlist, Long userId, String localAudioUrl) {
-        AudioMetadata inferred = inferAudioMetadata(candidate.originalName());
-        String title = firstNonBlank(candidate.title(), inferred.title());
-        String artist = firstNonBlank(candidate.artist(), inferred.artist());
-        String album = firstNonBlank(candidate.album(), playlist.getName());
-        Song song = new Song();
-        song.setUserId(userId);
-        song.setTitle(fit(title, 160));
-        song.setArtist(fit(artist, 160));
-        song.setAnimeTitle("本地音乐");
-        song.setAlbumName(fit(album, 160));
-        song.setCoverUrl(playlist.getCoverUrl());
-        song.setAudioUrl("");
-        song.setLocalAudioUrl(localAudioUrl);
-        song.setSkinUrl("/images/login-music-room.png");
-        song.setTags("本地导入");
-        song.setMood("本地");
-        String extractedLyric = candidate.lyricText();
-        String lyricText = hasTimedLyrics(extractedLyric)
-                ? extractedLyric
-                : cloudLyricService.fetchBestLyric(song.getTitle(), song.getArtist(), song.getAlbumName(), song.getDurationSeconds());
-        song.setLyricText(firstNonBlank(lyricText, extractedLyric));
-        song.setDurationSeconds(candidate.durationSeconds());
-        song.setFavorite(false);
-        return song;
-    }
-
-    private AudioFileMetadata withCloudLyricFallback(Song song, AudioFileMetadata metadata) {
-        if (metadata == null) {
-            metadata = new AudioFileMetadata(null, null, null, null, null);
-        }
-        if (hasTimedLyrics(metadata.lyricText()) || song == null) {
-            return metadata;
-        }
-        String lyricText = cloudLyricForSong(song);
-        return lyricText == null
-                ? metadata
-                : new AudioFileMetadata(lyricText, metadata.durationSeconds(),
-                        metadata.title(), metadata.artist(), metadata.album());
-    }
-
-    private String cloudLyricForSong(Song song) {
-        String neteaseSongId = song.getNeteaseSongId();
-        if (neteaseSongId != null && !neteaseSongId.isBlank()) {
-            String lyricText = cloudLyricService.fetchNeteaseLyric(neteaseSongId);
-            if (lyricText != null && !lyricText.isBlank()) {
-                return lyricText;
-            }
-        }
-        String qqValue = song.getQqSongMid();
-        if (qqValue != null && !qqValue.isBlank()) {
-            String lyricText;
-            if (qqValue.chars().allMatch(Character::isDigit)) {
-                lyricText = cloudLyricService.fetchQqLyric(null, Long.parseLong(qqValue));
-            } else {
-                lyricText = cloudLyricService.fetchQqLyric(qqValue, null);
-            }
-            if (lyricText != null && !lyricText.isBlank()) {
-                return lyricText;
-            }
-        }
-        return cloudLyricService.fetchBestLyric(song.getTitle(), song.getArtist(), song.getAlbumName(), song.getDurationSeconds());
-    }
-
-    private AudioMetadata inferAudioMetadata(String originalName) {
-        String name = baseName(originalName).replaceFirst("^\\d{1,3}[.\\-_\\s]+", "").trim();
-        String[] separators = {" - ", " – ", " — ", "_-_"};
-        for (String separator : separators) {
-            int index = name.indexOf(separator);
-            if (index > 0 && index < name.length() - separator.length()) {
-                String artist = name.substring(0, index).trim();
-                String title = name.substring(index + separator.length()).trim();
-                return new AudioMetadata(title.isBlank() ? name : title, artist.isBlank() ? "本地文件" : artist);
-            }
-        }
-        return new AudioMetadata(name.isBlank() ? "未命名歌曲" : name, "本地文件");
     }
 
     private String redirectTo(String returnTo, String fallback) {
@@ -684,450 +357,11 @@ public class MusicControl {
         return "redirect:" + fallback;
     }
 
-    private String extensionOf(String fileName) {
-        if (fileName == null) {
-            return "";
-        }
-        int dot = fileName.lastIndexOf('.');
-        return dot >= 0 ? fileName.substring(dot).toLowerCase(Locale.ROOT) : "";
-    }
-
-    private List<AudioCandidate> usableAudioFiles(MultipartFile[] files) {
-        if (files == null || files.length == 0) {
-            return List.of();
-        }
-        Map<String, MultipartFile> lyricFiles = new HashMap<>();
-        for (MultipartFile file : files) {
-            if (file == null || file.isEmpty()) {
-                continue;
-            }
-            String originalName = file.getOriginalFilename();
-            if (LYRIC_EXTENSIONS.contains(extensionOf(originalName))) {
-                lyricFiles.putIfAbsent(normalizeForMatch(baseName(originalName)), file);
-            }
-        }
-        List<AudioCandidate> usableFiles = new ArrayList<>();
-        for (MultipartFile file : files) {
-            if (file == null || file.isEmpty()) {
-                continue;
-            }
-            String originalName = file.getOriginalFilename();
-            String extension = extensionOf(originalName);
-            if (AUDIO_EXTENSIONS.contains(extension)) {
-                String normalizedName = normalizeForMatch(baseName(originalName));
-                String lyricText = readLyricSafely(lyricFiles.get(normalizedName));
-                usableFiles.add(new AudioCandidate(
-                        file,
-                        null,
-                        originalName,
-                        extension,
-                        normalizedName,
-                        lyricText,
-                        inferDurationSeconds(lyricText),
-                        null,
-                        null,
-                        null));
-            }
-        }
-        return usableFiles;
-    }
-
-    private List<AudioCandidate> scanAudioFolder(String folderPath) throws IOException {
-        if (folderPath == null || folderPath.isBlank()) {
-            return List.of();
-        }
-        Path root = Paths.get(folderPath.trim()).toAbsolutePath().normalize();
-        if (!Files.isDirectory(root)) {
-            return List.of();
-        }
-        List<Path> audioPaths = new ArrayList<>();
-        Map<String, Path> lyricFiles = new HashMap<>();
-        try (Stream<Path> paths = Files.walk(root, 8)) {
-            paths.filter(Files::isRegularFile)
-                    .forEach(path -> {
-                        String fileName = path.getFileName().toString();
-                        String extension = extensionOf(fileName);
-                        if (LYRIC_EXTENSIONS.contains(extension)) {
-                            lyricFiles.putIfAbsent(normalizeForMatch(baseName(fileName)), path.toAbsolutePath().normalize());
-                            return;
-                        }
-                        if (AUDIO_EXTENSIONS.contains(extension) && audioPaths.size() < 5000) {
-                            audioPaths.add(path.toAbsolutePath().normalize());
-                        }
-                    });
-        }
-        List<AudioCandidate> candidates = new ArrayList<>();
-        for (Path audioPath : audioPaths.stream()
-                .sorted(Comparator.comparing(path -> path.getFileName().toString(), String.CASE_INSENSITIVE_ORDER))
-                .toList()) {
-            String fileName = audioPath.getFileName().toString();
-            String extension = extensionOf(fileName);
-            String normalizedName = normalizeForMatch(baseName(fileName));
-            String lyricText = readLyricSafely(lyricFiles.get(normalizedName));
-            candidates.add(new AudioCandidate(
-                    null,
-                    audioPath,
-                    fileName,
-                    extension,
-                    normalizedName,
-                    lyricText,
-                    inferDurationSeconds(lyricText),
-                    null,
-                    null,
-                    null));
-        }
-        return candidates;
-    }
-
-    private void copyCandidate(AudioCandidate candidate, Path target) throws IOException {
-        if (candidate.file() != null) {
-            Files.copy(candidate.file().getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-            return;
-        }
-        Files.copy(candidate.path(), target, StandardCopyOption.REPLACE_EXISTING);
-    }
-
-    private AudioCandidate enrichCandidateWithAudioFile(AudioCandidate candidate, Path audioPath) {
-        AudioFileMetadata metadata = readAudioFileMetadata(audioPath);
-        String lyricText = firstNonBlank(candidate.lyricText(), metadata.lyricText());
-        Integer durationSeconds = candidate.durationSeconds() != null
-                ? candidate.durationSeconds()
-                : metadata.durationSeconds();
-        if (durationSeconds == null) {
-            durationSeconds = inferDurationSeconds(lyricText);
-        }
-        return new AudioCandidate(
-                candidate.file(),
-                candidate.path(),
-                candidate.originalName(),
-                candidate.extension(),
-                candidate.normalizedName(),
-                lyricText,
-                durationSeconds,
-                metadata.title(),
-                metadata.artist(),
-                metadata.album());
-    }
-
-    private AudioFileMetadata readAudioFileMetadata(Path audioPath) {
-        if (audioPath == null || !Files.isRegularFile(audioPath)) {
-            return new AudioFileMetadata(null, null, null, null, null);
-        }
-        String sidecarLyric = readSidecarLyric(audioPath);
-        try {
-            AudioFile audioFile = AudioFileIO.read(audioPath.toFile());
-            String lyricText = firstNonBlank(sidecarLyric, readEmbeddedLyrics(audioFile.getTag()));
-            Integer durationSeconds = readDurationSeconds(audioFile.getAudioHeader());
-            if (durationSeconds == null) {
-                durationSeconds = inferDurationSeconds(lyricText);
-            }
-            Tag tag = audioFile.getTag();
-            return new AudioFileMetadata(
-                    lyricText,
-                    durationSeconds,
-                    safeTagValue(tag, FieldKey.TITLE),
-                    safeTagValue(tag, FieldKey.ARTIST),
-                    safeTagValue(tag, FieldKey.ALBUM));
-        } catch (Exception e) {
-            return new AudioFileMetadata(sidecarLyric, inferDurationSeconds(sidecarLyric), null, null, null);
-        }
-    }
-
-    private String readSidecarLyric(Path audioPath) {
-        if (audioPath == null || audioPath.getParent() == null) {
-            return null;
-        }
-        String baseName = baseName(audioPath.getFileName().toString());
-        for (String extension : LYRIC_EXTENSIONS) {
-            String lyricFileName = baseName + extension;
-            String upperLyricFileName = baseName + extension.toUpperCase(Locale.ROOT);
-            String lowerLyricFileName = baseName + extension.toLowerCase(Locale.ROOT);
-            String lyric = firstNonBlank(
-                    readLyricSafely(audioPath.getParent().resolve(lyricFileName)),
-                    readLyricSafely(audioPath.getParent().resolve(upperLyricFileName)),
-                    readLyricSafely(audioPath.getParent().resolve(lowerLyricFileName)));
-            if (lyric != null) {
-                return lyric;
-            }
-        }
-        return null;
-    }
-
-    private String readEmbeddedLyrics(Tag tag) {
-        if (tag == null) {
-            return null;
-        }
-        return firstNonBlank(
-                safeTagValue(tag, FieldKey.LYRICS),
-                safeTagValue(tag, "LYRICS"),
-                safeTagValue(tag, "UNSYNCEDLYRICS"),
-                safeTagValue(tag, "SYNCEDLYRICS"),
-                safeTagValue(tag, "UNSYNCED LYRICS"),
-                safeTagValue(tag, "SYNCLYRICS"));
-    }
-
-    private String safeTagValue(Tag tag, FieldKey key) {
-        try {
-            return cleanLyric(tag.getFirst(key));
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private String safeTagValue(Tag tag, String key) {
-        try {
-            return cleanLyric(tag.getFirst(key));
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private Integer readDurationSeconds(AudioHeader header) {
-        if (header == null) {
-            return null;
-        }
-        double preciseLength = header.getPreciseTrackLength();
-        if (Double.isFinite(preciseLength) && preciseLength > 0) {
-            return Math.max(1, (int) Math.round(preciseLength));
-        }
-        int trackLength = header.getTrackLength();
-        return trackLength > 0 ? trackLength : null;
-    }
-
-    private String readLyricSafely(MultipartFile lyricFile) {
-        if (lyricFile == null || lyricFile.isEmpty()) {
-            return null;
-        }
-        try {
-            byte[] bytes = lyricFile.getBytes();
-            String text = new String(bytes, StandardCharsets.UTF_8);
-            if (looksBrokenEncoding(text)) {
-                text = new String(bytes, GB18030);
-            }
-            return cleanLyric(text);
-        } catch (IOException e) {
-            return null;
-        }
-    }
-
-    private String readLyricSafely(Path lyricPath) {
-        if (lyricPath == null || !Files.isRegularFile(lyricPath)) {
-            return null;
-        }
-        try {
-            return cleanLyric(Files.readString(lyricPath, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            try {
-                return cleanLyric(Files.readString(lyricPath, GB18030));
-            } catch (IOException ignored) {
-                return null;
-            }
-        }
-    }
-
-    private Integer inferDurationSeconds(String lyricText) {
-        if (lyricText == null || lyricText.isBlank()) {
-            return null;
-        }
-        Matcher matcher = LRC_TIMESTAMP.matcher(lyricText);
-        int maxSeconds = -1;
-        while (matcher.find()) {
-            int minutes = Integer.parseInt(matcher.group(1));
-            int seconds = Integer.parseInt(matcher.group(2));
-            maxSeconds = Math.max(maxSeconds, minutes * 60 + seconds);
-        }
-        return maxSeconds >= 0 ? Math.min(maxSeconds + 8, 24 * 60 * 60) : null;
-    }
-
-    private boolean hasTimedLyrics(String lyricText) {
-        return lyricText != null && LRC_TIMESTAMP.matcher(lyricText).find();
-    }
-
-    private String cleanLyric(String text) {
-        if (text == null) {
-            return null;
-        }
-        String cleaned = text.replace("\uFEFF", "")
-                .replace("\r\n", "\n")
-                .replace('\r', '\n')
-                .trim();
-        return cleaned.isEmpty() ? null : cleaned;
-    }
-
-    private boolean looksBrokenEncoding(String text) {
-        return text != null && (text.indexOf('\uFFFD') >= 0 || text.contains("\u951F\u65A4\u62F7"));
-    }
-
-    private String firstNonBlank(String... values) {
-        if (values == null) {
-            return null;
-        }
-        for (String value : values) {
-            String cleaned = cleanLyric(value);
-            if (cleaned != null) {
-                return cleaned;
-            }
-        }
-        return null;
-    }
-
-    private Match findBestMatch(Song song, List<AudioCandidate> files, Set<AudioCandidate> usedFiles) {
-        String title = normalizeForMatch(song.getTitle());
-        String artist = normalizeForMatch(song.getArtist());
-        String artistTitle = artist + title;
-        String titleArtist = title + artist;
-        return files.stream()
-                .filter(file -> !usedFiles.contains(file))
-                .map(file -> new Match(file, matchScore(file, title, artist, artistTitle, titleArtist)))
-                .filter(match -> match.score() >= 70)
-                .max(Comparator.comparingInt(Match::score))
-                .orElse(null);
-    }
-
-    private int matchScore(AudioCandidate file, String title, String artist, String artistTitle, String titleArtist) {
-        String name = file.normalizedName();
-        if (name.isBlank() || title.isBlank()) {
-            return 0;
-        }
-        int score = 0;
-        if (name.equals(artistTitle) || name.equals(titleArtist)) {
-            score = 130;
-        } else if (name.equals(title)) {
-            score = 115;
-        } else if (name.contains(title)) {
-            score = 75 + Math.min(title.length(), 25);
-        } else if (title.contains(name) && name.length() >= 4) {
-            score = 70;
-        }
-        if (!artist.isBlank() && name.contains(artist)) {
-            score += 25;
-        }
-        return score;
-    }
-
-    private String baseName(String fileName) {
-        if (fileName == null) {
-            return "";
-        }
-        String normalizedPath = fileName.replace('\\', '/');
-        String name = normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1);
-        int dot = name.lastIndexOf('.');
-        return dot >= 0 ? name.substring(0, dot) : name;
-    }
-
-    private Path resolveLocalAudioPath(String url) {
-        if (url == null || url.isBlank()) {
-            return null;
-        }
-        String cleanUrl = url.trim().replace('\\', '/');
-        if (cleanUrl.startsWith("/uploads/audio/")) {
-            String fileName = cleanUrl.substring("/uploads/audio/".length());
-            Path path = AUDIO_UPLOAD_ROOT.resolve(fileName).normalize();
-            return path.startsWith(AUDIO_UPLOAD_ROOT) ? path : null;
-        }
-        if (cleanUrl.startsWith("/external-uploads/audio/")) {
-            String fileName = cleanUrl.substring("/external-uploads/audio/".length());
-            Path externalAudioRoot = EXTERNAL_UPLOAD_ROOT.resolve("audio").normalize();
-            Path path = externalAudioRoot.resolve(fileName).normalize();
-            return path.startsWith(externalAudioRoot) ? path : null;
-        }
-        return null;
-    }
-
-    private String candidateName(AudioCandidate candidate) {
-        return candidate == null || candidate.originalName() == null ? "" : candidate.originalName();
-    }
-
-    private String normalizeForMatch(String value) {
-        if (value == null) {
-            return "";
-        }
-        String normalized = Normalizer.normalize(value, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
-        StringBuilder builder = new StringBuilder(normalized.length());
-        for (int i = 0; i < normalized.length(); i++) {
-            char ch = normalized.charAt(i);
-            if (Character.isLetterOrDigit(ch)) {
-                builder.append(ch);
-            }
-        }
-        return builder.toString();
-    }
-
-    private String compactSongName(Song song) {
-        if (song == null) {
-            return "未知歌曲";
-        }
-        String title = song.getTitle() == null ? "未知歌曲" : song.getTitle();
-        if (song.getArtist() == null || song.getArtist().isBlank()) {
-            return title;
-        }
-        return song.getArtist() + " - " + title;
-    }
-
-    private String fit(String value, int maxLength) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.length() <= maxLength ? trimmed : trimmed.substring(0, maxLength);
-    }
-
-    private boolean isBilibiliVideoSong(Song song) {
-        return song != null
-                && song.getAudioUrl() != null
-                && song.getAudioUrl().contains("bilibili.com");
-    }
-
     private User requireUser(HttpSession session) {
         Object loginUser = session.getAttribute("loginUser");
         if (loginUser instanceof User user) {
             return user;
         }
         return null;
-    }
-
-    private static Path externalUploadRoot() {
-        String configured = System.getProperty("sekai.externalUploadRoot");
-        if (configured == null || configured.isBlank()) {
-            configured = System.getenv("SEKAI_EXTERNAL_UPLOAD_ROOT");
-        }
-        if (configured == null || configured.isBlank()) {
-            configured = "D:/SekaiSongExternalUploads/memory-5/uploads";
-        }
-        return Paths.get(configured).toAbsolutePath().normalize();
-    }
-
-    private record AudioCandidate(MultipartFile file,
-                                  Path path,
-                                  String originalName,
-                                  String extension,
-                                  String normalizedName,
-                                  String lyricText,
-                                  Integer durationSeconds,
-                                  String title,
-                                  String artist,
-                                  String album) {
-    }
-
-    private record Match(AudioCandidate candidate, int score) {
-    }
-
-    private record BulkBindResult(boolean success, String message) {
-    }
-
-    private record LocalAudioImportResult(boolean success, Long playlistId, String message) {
-    }
-
-    private record MetadataSyncResult(boolean success, String message) {
-    }
-
-    private record AudioMetadata(String title, String artist) {
-    }
-
-    private record AudioFileMetadata(String lyricText,
-                                     Integer durationSeconds,
-                                     String title,
-                                     String artist,
-                                     String album) {
     }
 }

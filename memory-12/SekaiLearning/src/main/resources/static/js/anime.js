@@ -1,11 +1,19 @@
 (function() {
-    const userId = sessionStorage.getItem('userId');
-    if (!userId) {
-        window.location.href = '/login';
-        return;
-    }
+    init();
 
-    loadClips('');
+    async function init() {
+        try {
+            const res = await fetch('/api/auth/me');
+            if (res.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
+        } catch (e) {
+            window.location.href = '/login';
+            return;
+        }
+        loadClips('');
+    }
 
     async function loadClips(difficulty) {
         const url = difficulty ? `/api/anime/clips/${difficulty}` : '/api/anime/clips';

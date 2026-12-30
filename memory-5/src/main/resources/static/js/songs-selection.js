@@ -1,5 +1,6 @@
 (() => {
     "use strict";
+    if(window.SekaiMobile?.enabled)return;
 
     const page = document.querySelector(".song-selection-page");
     const trackButtons = Array.from(document.querySelectorAll("[data-selection-track]"));

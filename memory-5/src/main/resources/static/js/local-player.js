@@ -5,8 +5,19 @@
     const songSelect = document.querySelector('#local-track');
     const modeSelect = document.querySelector('#local-mode');
     const playlistSelect=document.querySelector('#local-playlist');
+    const mobileLite=!!window.SekaiMobile?.enabled;
+    let mobileEffects=false;
     let account=null, csrf='', playlists=[], libraryReady;
     const handles=new WeakMap(), filePaths=new WeakMap(), lyricHandles=new Map();
+    const mobileFilePicker=(mobileLite || /Android|iPhone|iPad/i.test(navigator.userAgent)) && !window.showDirectoryPicker;
+    if(mobileFilePicker){
+        for(const id of ['local-folder','local-link-folder'])document.getElementById(id)?.removeAttribute('webkitdirectory');
+        const label=document.getElementById('local-files-label');
+        if(label)label.textContent='选择音频、LRC和封面（可多选）';
+        const note=document.querySelector('.local-guide-note');
+        if(note)note.textContent='手机请同时选择音频、同名 LRC 和 PNG。封面会保存在本机；离开当前播放页后，音频可能需要重新选择。';
+    }
+
     let databasePromise;
     function database(){
         databasePromise ||= new Promise((resolve,reject)=>{
@@ -39,10 +50,12 @@
     async function loadBindings(){
         const playlistId=bindingPlaylistId();
         // 歌曲库大时逐首串行会让页面像卡死：这里并发受限地批量恢复关联。
+        const ids=mobileLite && playlistId ? new Set((playlists.find(item=>String(item.id)===playlistId)?.songIds || []).map(String)) : null;
+        const targets=ids ? tracks.filter(track=>ids.has(String(track.id))) : tracks;
         let cursor=0;
-        const workers=Array.from({length:Math.min(24,tracks.length)},async()=>{
-            while(cursor<tracks.length){
-                const track=tracks[cursor++];
+        const workers=Array.from({length:Math.min(mobileLite?6:24,targets.length)},async()=>{
+            while(cursor<targets.length){
+                const track=targets[cursor++];
                 const refs=await remembered(referenceKey(track));
                 const global=await remembered(referenceKey(track,null));
                 Object.assign(track,{handle:refs?.audio,videoHandle:refs?.video,lyricHandle:refs?.lyric,
@@ -101,7 +114,7 @@
     };
     settingsToggle?.addEventListener('click',()=>setSettingsOpen(!document.body.classList.contains('stage-settings-open')));
     // 演出时浮钮 3 秒后自动淡出，碰一下屏幕再出现，不挡画面也不是死路。
-    if(playbackPage){
+    if(playbackPage && !mobileLite){
         let chromeIdle;
         const wakeChrome=()=>{
             document.body.classList.remove('chrome-idle');
@@ -124,6 +137,7 @@
     const isAudio=file=>/\.(mp3|flac|m4a|wav|ogg|aac|opus)$/i.test(file.name);
     const isVideo=file=>/\.(mp4|webm|mov)$/i.test(file.name);
     const normalized=value=>String(value || '').normalize('NFKC').toLowerCase().replace(/\s/g,'');
+    const normalizedArtist=value=>normalized(value).replace(/[,，、/&＆_]+/g,'');
     function mediaGroups(files){
         const groups=new Map();
         for(const file of files){
@@ -136,7 +150,8 @@
     }
     const modes = window.SekaiStages.map(item => item.id);
     const savedMode = localStorage.getItem('sekai.local.mode');
-    if (modes.includes(savedMode)) modeSelect.value = savedMode;
+    if (!mobileLite && modes.includes(savedMode)) modeSelect.value = savedMode;
+    if(mobileLite){modeSelect.value='disc';const option=modeSelect.querySelector('option[value="disc"]');if(option)option.textContent='轻量播放（默认）';}
 
     function parseLyrics(text) {
         const rows = [];
@@ -145,7 +160,15 @@
             const stamps = [...line.matchAll(/\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)];
             const words = line.replace(/\[[^\]]*\]/g, '').trim();
             if (!words) continue;
-            for (const stamp of stamps) rows.push({seconds:Math.max(0, Number(stamp[1])*60 + Number(stamp[2]) + Number(`0.${stamp[3] || '0'}`) + offset),text:words});
+            const timeOf = m => Number(m[1])*60+Number(m[2])+Number('0.'+(m[3]||'0'));
+            for (const stamp of stamps) {
+                const delta = offset+timeOf(stamp)-timeOf(stamps[0]);
+                const text = delta===0 ? words : words.replace(/<(\d+):([0-5]?\d)(?:[.:](\d{1,3}))?>/g,(_,m,s,f)=>{
+                    const ms = Math.max(0,Math.round((timeOf([null,m,s,f])+delta)*1000));
+                    return '<'+Math.floor(ms/60000)+':'+(ms%60000/1000).toFixed(3).padStart(6,'0')+'>';
+                });
+                rows.push({seconds:Math.max(0,timeOf(stamp)+offset),text});
+            }
         }
         return rows.sort((a,b) => a.seconds-b.seconds);
     }
@@ -157,6 +180,7 @@
         catch{return new TextDecoder('gb18030').decode(bytes);}
     }
     function parser() {
+        if(mobileLite && window.SekaiMobile.readMetadata)return Promise.resolve(window.SekaiMobile.readMetadata);
         parserPromise ||= new Promise((resolve,reject) => {
             const script = document.createElement('script'); script.src='/js/vendor/local-metadata.js';
             script.onload=()=>resolve(window.sekaiParseLocalMetadata); script.onerror=()=>{parserPromise=null;reject(new Error('本地标签解析器加载失败'));};
@@ -164,7 +188,9 @@
         });
         return parserPromise;
     }
-    async function prepare(track) {
+    async function coverUrl(file){return URL.createObjectURL(mobileLite ? await window.SekaiMobile.thumbnail(file) : file);}
+    async function prepare(track, options={}) {
+        if(mobileLite && track.ready && !options.metadataOnly && !track.cover && !track.embeddedCoverChecked){track.ready=false;track.embeddedCoverChecked=true;}
         if (track.ready) {
             const lrc=sidecars.get(stem(track.file));
             if(lrc && track.sidecar!==lrc){track.rows=parseLyrics(await readLocalLyric(lrc));track.sidecar=lrc;}
@@ -175,13 +201,21 @@
         // coverHandle / 同名图片提供，这里只接受真正的 URL。
         track.cover=/^(?:https?:)?\/\//i.test(track.coverUrl || '') || /^\/(?!\/)/.test(track.coverUrl || '') ? track.coverUrl : null;
         track.title ||= track.file.name.replace(/\.[^.]+$/, ''); track.artist ||= ''; track.album ||= ''; track.rows=parseLyrics(track.lyrics || '');
+        const externalCover=track.coverHandle || track.coverBlob || coverFiles.has(stem(track.file)) || track.cover;
+        const externalLyric=track.lyricHandle || sidecars.has(stem(track.file)) || track.rows.length;
+        if(mobileLite && !track.id){
+            const parts=track.file.name.replace(/\.[^.]+$/,'').split(' - ');
+            if(parts.length===2){track.artist=parts[0];track.title=parts[1];track.filenameMetadata=true;}
+        }
         try {
-            const read = await parser(); const tags = (await read(track.file)).common;
+            const needsTags=(!track.id && !track.filenameMetadata) || (!externalCover && !options.metadataOnly) || !externalLyric;
+            const read = needsTags ? await parser() : null;
+            const tags = read ? (await read(track.file,{skipCovers:!!externalCover || !!options.metadataOnly})).common : {};
             if(!track.id){track.title=tags.title || track.title; track.artist=tags.artist || track.artist; track.album=tags.album || track.album;}
             const picture = tags.picture?.[0];
             if (picture && !track.coverHandle && !(track.coverBlob instanceof Blob) && !coverFiles.has(stem(track.file))) {
                 track.coverBlob=new Blob([picture.data],{type:picture.format});
-                track.cover=URL.createObjectURL(track.coverBlob);
+                track.cover=await coverUrl(track.coverBlob);
             }
             for (const lyric of tags.lyrics || []) {
                 const rows = parseLyrics(typeof lyric === 'string' ? lyric : lyric.text);
@@ -197,10 +231,10 @@
             try{lrc=await track.lyricHandle.getFile();track.lyricUnavailable=false;}
             catch(error){track.lyricUnavailable=true;lrc=null;}
         }
-        if(track.coverHandle){try{const picture=await track.coverHandle.getFile();if(track.cover)URL.revokeObjectURL(track.cover);track.cover=URL.createObjectURL(picture);}catch{}}
+        if(track.coverHandle){try{const picture=await track.coverHandle.getFile();if(track.cover)URL.revokeObjectURL(track.cover);track.cover=await coverUrl(picture);}catch{}}
         const coverFile=coverFiles.get(stem(track.file));
-        if(coverFile){if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);track.cover=URL.createObjectURL(coverFile);track.coverHandle=handles.get(coverFile);}
-        if(track.coverBlob instanceof Blob){if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);track.cover=URL.createObjectURL(track.coverBlob);}
+        if(coverFile){if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);track.cover=await coverUrl(coverFile);track.coverHandle=handles.get(coverFile);}
+        if(track.coverBlob instanceof Blob){if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);track.cover=await coverUrl(track.coverBlob);}
         if (lrc) {track.rows=parseLyrics(await readLocalLyric(lrc));track.sidecar=lrc;}
         track.ready=true;
     }
@@ -208,9 +242,9 @@
     // 只需接上同名 LRC 与封面文件，跳过整段音频标签解析（大文件时动辄数分钟）。
     async function prepareLinked(track) {
         track.cover=/^(?:https?:)?\/\//i.test(track.coverUrl || '') || /^\/(?!\/)/.test(track.coverUrl || '') ? track.coverUrl : null;
-        if(track.coverBlob instanceof Blob){if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);track.cover=URL.createObjectURL(track.coverBlob);}
+        if(track.coverBlob instanceof Blob){if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);track.cover=await coverUrl(track.coverBlob);}
         track.rows=parseLyrics(track.lyrics || '');
-        if(track.coverHandle){try{const picture=await track.coverHandle.getFile();if(track.cover)URL.revokeObjectURL(track.cover);track.cover=URL.createObjectURL(picture);}catch{}}
+        if(track.coverHandle){try{const picture=await track.coverHandle.getFile();if(track.cover)URL.revokeObjectURL(track.cover);track.cover=await coverUrl(picture);}catch{}}
         let lrc=sidecars.get(stem(track.file));
         if(track.lyricHandle){try{lrc=await track.lyricHandle.getFile();track.lyricUnavailable=false;}catch(error){track.lyricUnavailable=true;lrc=null;}}
         if(lrc){track.rows=parseLyrics(await readLocalLyric(lrc));track.sidecar=lrc;}
@@ -243,8 +277,15 @@
         window.__sekaiLocalPlayer.queue=visible().map(index=>({title:label(tracks[index]),index}));
         frame.hidden=false; document.querySelector('#local-empty').hidden=true;
         document.body.classList.toggle('local-playback-ready',playbackPage);
-        frame.dataset.stageUrl=`/local-stage?mode=${encodeURIComponent(videoPlaying?'disc':modeSelect.value)}&selection=${++generation}`;
-        frame.contentWindow.location.replace(frame.dataset.stageUrl);
+        frame.dataset.stageUrl=mobileLite && !videoPlaying && modeSelect.value==='disc'
+            ? `/mobile-stage.html?selection=${++generation}`
+            : `/local-stage?mode=${encodeURIComponent(videoPlaying?'disc':modeSelect.value)}&selection=${++generation}`;
+        if(mobileLite && !videoPlaying && modeSelect.value==='disc' && window.SekaiMobile.stageHTML){
+            frame.srcdoc=window.SekaiMobile.stageHTML;
+        }else{
+            frame.removeAttribute('srcdoc');
+            frame.contentWindow.location.replace(frame.dataset.stageUrl);
+        }
         if(playbackPage && track.id){
             const url=new URL(location.href);url.pathname=`/player/${track.id}`;
             url.searchParams.set('mode',modeSelect.value);
@@ -259,6 +300,12 @@
         const switching=window.__sekaiLocalPlayer.track && window.__sekaiLocalPlayer.track.key!==track.key;
         savePreferences();const request=++generation;
         frame.contentDocument?.querySelector('audio')?.pause();
+        if(mobileLite && switching){
+            const previous=tracks[current];const media=frame.contentDocument?.querySelector('audio');
+            if(media){media.removeAttribute('src');media.load();}
+            if(previous?.url?.startsWith('blob:')){URL.revokeObjectURL(previous.url);previous.url=null;}
+            if(previous?.cover?.startsWith('blob:')){URL.revokeObjectURL(previous.cover);previous.cover=null;previous.ready=false;}
+        }
         current=index; songSelect.value=String(index); status.textContent='正在本机读取音频标签…';
         if(track.handle){
             try{
@@ -291,11 +338,12 @@
         refreshOptions();songSelect.value=String(index);
         if(!window.__sekaiLocalPlayer.track && modes.includes(track.preferences?.stageMode))modeSelect.value=track.preferences.stageMode;
         restorePreferences(track,!window.__sekaiLocalPlayer.track);
+        if(mobileLite && !mobileEffects)modeSelect.value='disc';
         render({time:switching?0:Number(track.preferences?.position || 0),playing});return true;
     }
     function changeMode(mode) {
         if (!modes.includes(mode) || modeSelect.disabled) return;
-        const state=snapshot(); modeSelect.value=mode; localStorage.setItem('sekai.local.mode',mode); render(state);
+        const state=snapshot(); if(mobileLite)mobileEffects=mode!=='disc'; modeSelect.value=mode; localStorage.setItem('sekai.local.mode',mode); render(state);
         savePreferences();
     }
     function toggleServerMedia(){
@@ -380,6 +428,7 @@
         if(!track.lyricHandle && sameFile && (!track.sidecar || track.sidecar.name===previous.lyric?.name))track.lyricHandle=previous.lyric;
         if(!track.coverHandle && sameFile)track.coverHandle=previous.cover;
         if(track.coverBlob===undefined)track.coverBlob=previous?.coverBlob;
+        if(mobileLite && track.coverBlob instanceof Blob)track.coverBlob=await window.SekaiMobile.thumbnail(track.coverBlob);
         if(track.handle || track.videoHandle || track.lyricHandle || track.coverHandle || track.coverBlob)await remembered(key,{audio:track.handle,video:track.videoHandle,lyric:track.lyricHandle,cover:track.coverHandle,coverBlob:track.coverBlob,fileName:track.file.name,fileSize:track.file.size,lastModified:track.file.lastModified});
         else await remembered(key,null);
         if(account && track.id && !bindingPlaylistId())await api(`/songs/${track.id}/binding`,{fileName:track.file.name,fileSize:track.file.size,lastModified:track.file.lastModified,lyricFileName:track.lyricHandle?.name || track.sidecar?.name || null});
@@ -396,11 +445,12 @@
         }
         if(!response.ok)throw new Error('账户歌曲目录加载失败。');
         const data=await response.json();account=data.user;csrf=data.csrf;playlists=data.playlists;
-        document.querySelector('#local-account').textContent=`${account.name} · 账户歌曲`;document.querySelector('#local-account').href='/songs';
+        document.querySelector('#local-account').textContent=`${account.name} · 账户歌曲`;document.querySelector('#local-account').href='/playlists';
         tracks=data.songs.map(song=>({...song,key:`account:${account.id}:${song.id}`,availability:'unlinked'}));
         playlistSelect.append(...playlists.map(p=>new Option(p.name,String(p.id))));
         const requestedPlaylist=document.body.dataset.playlistId || new URLSearchParams(location.search).get('playlistId') || localStorage.getItem(`sekai.local.playlist.${account.id}`) || await rememberedPlaylist(account.id,playlists);
         if(playlists.some(p=>String(p.id)===requestedPlaylist))playlistSelect.value=requestedPlaylist;
+        if(mobileLite && !bindingPlaylistId() && playlists.length)playlistSelect.value=String(playlists[0].id);
         if(bindingPlaylistId())localStorage.setItem(`sekai.local.playlist.${account.id}`,playlistSelect.value);
         await loadBindings();
         importTarget.append(...playlists.map(p=>new Option(`歌单：${p.name}`,String(p.id))));
@@ -411,7 +461,7 @@
         document.querySelector('#local-restore').hidden=!tracks.some(track=>track.availability==='permission');
         const linked=tracks.filter(track=>track.availability==='linked').length;
         const needsPermission=tracks.filter(track=>track.availability==='permission').length;
-        status.textContent=`${account.name}：歌曲库已有${tracks.length}首，已自动恢复本机关联${linked}首。${needsPermission?'另有'+needsPermission+'首只需恢复文件访问授权，无需重新关联；浏览器出现选项时可选择“每次访问都允许”。':'新增歌曲时再选择本机文件。'}`;
+        status.textContent=`${account.name}：全部歌曲已有${tracks.length}首，已自动恢复本机关联${linked}首。${needsPermission?'另有'+needsPermission+'首只需恢复文件访问授权，无需重新关联；浏览器出现选项时可选择“每次访问都允许”。':'新增歌曲时再选择本机文件。'}`;
         const params=new URLSearchParams(location.search);
         const requestedMode=document.body.dataset.stageMode || params.get('mode');
         if(modes.includes(requestedMode))modeSelect.value=requestedMode;
@@ -465,6 +515,9 @@
                 const coverFile=coverFiles.get(stem(file));
                 const coverHandle=(coverFile && handles.get(coverFile)) || track.coverHandle || null;
                 Object.assign(track,{file,fileName:file.name,fileSize:file.size,deviceFileName:file.name,deviceFileSize:file.size,lastModified:file.lastModified,handle:handles.get(file),videoFile:group.videoFile || track.videoFile,videoHandle:group.videoFile ? handles.get(group.videoFile) : track.videoHandle,lyricHandle:lyricHandles.get(stem(file)),coverHandle,availability:'linked',ready:false});
+                // 普通文件选择器没有持久句柄，保存选中的封面 Blob 供其他页面读取。
+                const selectedCover=coverFiles.get(stem(file));
+                if(selectedCover)track.coverBlob=handles.get(selectedCover) ? null : selectedCover;
                 track.sidecar=sidecars.get(stem(file));
                 if(!linkOnly || confirmed)await prepare(track);
                 await persistBinding(track);
@@ -563,15 +616,19 @@
             // 文件名与站内歌曲唯一对应时直接命中，跳过整段音频标签解析（大文件夹动辄数分钟）。
             let title=file.name.replace(/\.[^.]+$/,''),artist='';
             const byFile=candidates.filter(track=>track.fileName===file.name && (!track.fileSize || track.fileSize===file.size));
+            const parts=title.split(' - ');
+            const byFilename=parts.length===2 ? candidates.filter(track=>
+                normalized(track.title)===normalized(parts[1]) && normalizedArtist(track.artist)===normalizedArtist(parts[0]) ||
+                normalized(track.title)===normalized(parts[0]) && normalizedArtist(track.artist)===normalizedArtist(parts[1])) : [];
             let byName=[];
             // 视频解析标签要读整段文件（几百个 MP4 会卡死数十分钟），一律跳过；音频按预算+单文件超时。
-            if(byFile.length!==1 && !isVideo(file) && parseUsed<parseBudget){
+            if(byFile.length!==1 && byFilename.length!==1 && !isVideo(file) && parseUsed<parseBudget){
                 try{parseUsed++;
                     const tags=(await withParseTimeout((await parser())(file,{skipCovers:true}),4000)).common;
                     title=tags.title || title;artist=tags.artist || '';}catch{}
                 byName=candidates.filter(track=>normalized(track.title)===normalized(title) && (!artist || normalized(track.artist)===normalized(artist)));
             }
-            const matches=byName.length===1?byName:byFile.length===1?byFile:[];
+            const matches=byFile.length===1?byFile:byFilename.length===1?byFilename:byName.length===1?byName:[];
             const duplicate=[];
             for(const {playlist:source,refs} of prior){
                 if(refs.fileName!==file.name || refs.fileSize!==file.size)continue;
@@ -656,10 +713,15 @@
                         Object.assign(track,{file,handle:handles.get(file),videoFile,videoHandle:videoFile?handles.get(videoFile):null,
                             deviceFileName:file.name,deviceFileSize:file.size,coverHandle:handles.get(coverFiles.get(stem(file))) || track.coverHandle,
                             lyricHandle:lyricHandles.get(stem(file)),availability:'linked',ready:false});
-                        track.sidecar=sidecars.get(stem(file));
+                        // 普通文件选择器没有持久句柄，保存选中的封面 Blob 供其他页面读取。
+                const selectedCover=coverFiles.get(stem(file));
+                if(selectedCover)track.coverBlob=handles.get(selectedCover) ? null : selectedCover;
+                track.sidecar=sidecars.get(stem(file));
                         report('通知服务器');
                         // 遥测回执只是排查用，失败不影响关联本身。
+                        if(!mobileLite){
                         try{await withTimeout(retry(()=>api(`/songs/${track.id}/link-ack`),2),15000,'服务器通知');}catch(error){if(error.status===401)throw error;}
+                        }
                         report('读取封面歌词');
                         await withTimeout(prepareLinked(track),15000,'本机文件读取');
                         report('保存授权记录');
@@ -706,12 +768,21 @@
     document.querySelector('#local-link-existing').addEventListener('click',async()=>{
         if(!account){status.textContent='请先登录并等待账户歌曲加载完成。';return;}
         if(!linkPlaylist.value){status.textContent='请先选择要关联的网站歌单。';linkPlaylist.focus();return;}
-        if(!window.showDirectoryPicker){status.textContent='此浏览器不支持持久文件夹授权。请用最新版 Edge 或 Chrome 关联本机歌单。';return;}
+        if(!window.showDirectoryPicker){document.querySelector('#local-link-folder').click();return;}
         try{await linkDirectory(await showDirectoryPicker({mode:'read'}));}
         catch(error){status.textContent=error.name==='AbortError'?'已取消选择文件夹。':`预览失败：${error.message}`;}
     });
     document.querySelector('#local-link-folder').addEventListener('change',async event=>{
-        try{throw new Error('此浏览器不支持持久文件夹授权。请用最新版 Edge 或 Chrome。');}
+        try{
+            const files=[...event.target.files];
+            if(!files.length)return;
+            sidecars.clear();coverFiles.clear();lyricHandles.clear();
+            for(const file of files){
+                if(/\.lrc$/i.test(file.name))sidecars.set(stem(file),file);
+                if(/\.(png|jpe?g|webp)$/i.test(file.name))coverFiles.set(stem(file),file);
+            }
+            await previewExistingFiles(files);
+        }
         catch(error){status.textContent=`预览失败：${error.message}`;}
         finally{event.target.value='';}
     });
@@ -760,7 +831,7 @@
         const results=document.querySelector('#local-import-results');results.replaceChildren();
         for(const group of mediaGroups(files)){
             const file=group.file;
-            const track={file,videoFile:group.videoFile,videoHandle:handles.get(group.videoFile),lyricHandle:handles.get(sidecars.get(stem(file)))};await prepare(track);
+            const track={file,videoFile:group.videoFile,videoHandle:handles.get(group.videoFile),lyricHandle:handles.get(sidecars.get(stem(file)))};await prepare(track,{metadataOnly:mobileLite});
             const nameMatches=tracks.filter(item=>normalized(item.title)===normalized(track.title) && normalized(item.artist)===normalized(track.artist));
             const known=target || tracks.find(item=>(item.fileName===file.name && (!item.fileSize || item.fileSize===file.size)) || item.videoFileName===file.name) || (nameMatches.length===1?nameMatches[0]:null);
             if(known){track.title=known.title;track.artist=known.artist;track.album=known.album;if(!track.rows.length)track.rows=parseLyrics(known.lyrics || '');if(!track.cover)track.cover=known.coverUrl;}
@@ -798,12 +869,12 @@
                 const index=tracks.findIndex(track=>String(track.id)===requestedSongId);
                 if(index>=0 && tracks[index].availability==='linked'){importPanel.hidden=true;await select(index,true);return;}
             }
-            location.href=playlistId==='library'?'/songs':`/playlists/${playlistId}`;
+            location.href=playlistId==='library'?'/playlists':`/playlists/${playlistId}`;
         }catch(error){status.textContent=`导入未全部完成：${error.message} 已保存的字段保留，重试不会重复添加同一文件。`;importConfirm.disabled=false;}
     });
     songSelect.addEventListener('change',()=>{if(songSelect.value!=='')select(Number(songSelect.value));});
     linkPlaylist.addEventListener('change',()=>{linkPreview.hidden=true;linkPreviewPlaylist=null;});
-    playlistSelect.addEventListener('change',async()=>{if(account)localStorage.setItem(`sekai.local.playlist.${account.id}`,playlistSelect.value);frame.contentDocument?.querySelector('audio')?.pause();frame.hidden=true;current=-1;await loadBindings();status.textContent=bindingPlaylistId()?'已切换歌单；只显示这个歌单独立关联的本机文件。':'已切换到歌曲库关联。';});
+    playlistSelect.addEventListener('change',async()=>{if(account)localStorage.setItem(`sekai.local.playlist.${account.id}`,playlistSelect.value);frame.contentDocument?.querySelector('audio')?.pause();frame.hidden=true;current=-1;await loadBindings();status.textContent=bindingPlaylistId()?'已切换歌单；只显示这个歌单独立关联的本机文件。':'已切换到全部歌曲关联。';});
     modeSelect.addEventListener('change',()=>changeMode(modeSelect.value));
     async function chooseLrc(file,handle){
         if (!file || current<0 || !tracks[current].file) return;
@@ -824,7 +895,17 @@
         try{await api(`/songs/${track.id}`,undefined,'DELETE');frame.contentDocument?.querySelector('audio')?.pause();tracks.splice(current,1);current=-1;frame.hidden=true;refreshOptions();status.textContent='账户歌曲已删除，本地文件保留。';}catch(error){status.textContent=error.message;}
     });
     libraryReady=loadLibrary().catch(error=>{status.textContent=error.message;});
-    setInterval(async()=>{const track=tracks[current];if(!track?.handle)return;try{await track.handle.getFile();}catch(error){unavailable(track,error);}},30000);
+    const permissionTimer=setInterval(async()=>{if(document.hidden)return;const track=tracks[current];if(!track?.handle)return;try{await track.handle.getFile();}catch(error){unavailable(track,error);}},30000);
+    window.addEventListener('pagehide',event=>{
+        if(event.persisted){frame.contentDocument?.querySelector('audio')?.pause();return;}
+        clearInterval(permissionTimer);
+        for(const timer of preferenceTimers.values())clearTimeout(timer);
+        for(const track of [...tracks,...pendingTracks]){
+            if(track.url?.startsWith('blob:'))URL.revokeObjectURL(track.url);
+            if(track.cover?.startsWith('blob:'))URL.revokeObjectURL(track.cover);
+        }
+        frame.contentDocument?.querySelector('audio')?.pause();
+    });
     async function chooseCover(file,handle){
         if (!file || current<0 || !tracks[current].file) return;
         if (tracks[current].cover) URL.revokeObjectURL(tracks[current].cover);

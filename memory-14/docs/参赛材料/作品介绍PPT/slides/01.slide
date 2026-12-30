@@ -1,0 +1,12 @@
+<Slide style={{ width: 1280, height: 720, background: '#041133', padding: 60, fontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 88 }}>
+    <Text style={{ fontSize: 14, color: '#93B4E0', fontWeight: 'bold' }}>第十一届华为 ICT 大赛 · 中国创新赛 · 赛题 1</Text>
+  </Box>
+  <Box style={{ height: 480, justifyContent: 'center', flexDirection: 'column', gap: 26 }}>
+    <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.15 }}>SekaiAI 多 Agent 助手平台</Text>
+    <Text style={{ fontSize: 28, color: '#A3AFDA', lineHeight: 1.4 }}>三个隔离的 Agent，共用一套工具编排内核</Text>
+    <Text style={{ fontSize: 18, color: '#93B4E0', lineHeight: 1.5 }}>动漫 / 绿意 / 远行 三助手　·　32 个工具　·　人格、工具面与记忆域三重隔离</Text>
+    <Text style={{ fontSize: 18, color: '#93B4E0', lineHeight: 1.5 }}>华为云 RDS for MySQL · DCS for Redis · ECS 容器部署</Text>
+    <Text style={{ fontSize: 18, color: '#93B4E0', lineHeight: 1.5 }}>学校 / 队名 / 队长 / 指导教师：【待填】　·　2026 年 11 月</Text>
+  </Box>
+</Slide>

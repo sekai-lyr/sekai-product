@@ -21,6 +21,8 @@ public class AnimeSiteServiceImpl implements AnimeSiteService {
     public Result<AnimeSite> create(AnimeSite site) {
         if (site == null || trimToNull(site.getSiteName()) == null || trimToNull(site.getSiteUrl()) == null)
             return Result.fail("站点名称和URL不能为空");
+        site.setSiteName(site.getSiteName().trim());
+        site.setSiteUrl(site.getSiteUrl().trim());
         site.setClickCount(0);
         site.setStatus("ACTIVE");
         SekaiAnimeSiteDO siteDO = new SekaiAnimeSiteDO(site);
@@ -59,6 +61,12 @@ public class AnimeSiteServiceImpl implements AnimeSiteService {
     }
 
     @Override
+    public List<AnimeSite> listFavoriteByUserId(Long userId) {
+        return siteMapper.listFavoriteSitesByUserId(userId).stream()
+                .map(SekaiAnimeSiteDO::convertToSite).toList();
+    }
+
+    @Override
     @Transactional
     public Result<Void> deleteById(Long id, Long userId) {
         SekaiAnimeSiteDO siteDO = siteMapper.selectByPrimaryKey(id);
@@ -72,9 +80,14 @@ public class AnimeSiteServiceImpl implements AnimeSiteService {
     @Transactional
     public Result<AnimeSite> update(AnimeSite site) {
         if (site == null || site.getId() == null) return Result.fail("站点信息不完整");
+        if (trimToNull(site.getSiteName()) == null || trimToNull(site.getSiteUrl()) == null)
+            return Result.fail("站点名称和URL不能为空");
+        site.setSiteName(site.getSiteName().trim());
+        site.setSiteUrl(site.getSiteUrl().trim());
         SekaiAnimeSiteDO siteDO = new SekaiAnimeSiteDO(site);
         siteMapper.updateByPrimaryKeySelective(siteDO);
-        return Result.ok(siteMapper.selectByPrimaryKey(site.getId()).convertToSite(), "更新成功");
+        SekaiAnimeSiteDO updated = siteMapper.selectByPrimaryKey(site.getId());
+        return updated == null ? Result.fail("站点不存在") : Result.ok(updated.convertToSite(), "更新成功");
     }
 
     @Override

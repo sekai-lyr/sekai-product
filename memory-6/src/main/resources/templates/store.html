@@ -22,6 +22,7 @@
             <a th:href="@{/privacy}" href="/privacy">隐私政策</a>
         </nav>
         <form th:action="@{/user/logout}" action="/user/logout" method="post">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
             <button class="text-btn" type="submit">退出登录</button>
         </form>
     </aside>
@@ -92,6 +93,7 @@
                     <p class="eyebrow">Contact</p>
                     <h2>提交购买/赞助意向</h2>
                     <form th:action="@{/monetization/lead}" action="/monetization/lead" method="post">
+                        <input type="hidden" name="_csrf" th:value="${csrfToken}">
                         <label>
                             <span>选择项目</span>
                             <select name="offerCode" required>

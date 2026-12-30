@@ -4,30 +4,27 @@
 
 import { createDeck } from "./deck.js";
 
+import { ALL_CARDS } from "./catalog.js?v=1.9.0-art-ratings";
+import { getCardCopyLimit } from "./deck.js";
+
+const ordered = [...ALL_CARDS].sort((a, b) => (a.level || 0) - (b.level || 0) || a.id.localeCompare(b.id));
+const main = [];
+for (const card of ordered.filter(card => card.type === "monster")) {
+    for (let copy = 0; copy < getCardCopyLimit(card) && main.length < 24; copy++) main.push(card.id);
+}
+for (const card of [...ordered.filter(card => card.type === "trap"), ...ordered.filter(card => card.type === "spell")]) {
+    for (let copy = 0; copy < getCardCopyLimit(card) && main.length < 40; copy++) main.push(card.id);
+}
+for (const card of ordered) {
+    while (main.length < 40 && main.filter(id => id === card.id).length < getCardCopyLimit(card)) main.push(card.id);
+}
 export const AI_FALLBACK_DECK = {
-    id: "ai_fallback",
-    name: "AI基础卡组",
-    coverCardId: "water_010",
-    difficulty: "normal",
-    strategy: "balanced",
-    // 必须满足 deck.js 的校验：40～60 张、同名卡最多 3 张。
-    // 旧版本对 6 种卡各放了 4 张，导致这个"预设卡组"本身是非法卡组。
-    main: [
-        "water_007", "water_007", "water_007", "water_008", "water_008", "water_008",
-        "water_009", "water_009", "water_009", "water_010", "water_010", "water_010",
-        "water_011", "water_011", "water_011", "dark_006", "dark_006", "dark_006",
-        "nc_sp_ur_001", "nc_sp_ur_002", "nc_sp_ur_003", "nc_sp_ur_004",
-        "nc_sp_ur_005", "nc_sp_ur_006", "nc_sp_ur_007", "nc_sp_ur_008",
-        "nc_sp_ur_001", "nc_sp_ur_002", "nc_sp_ur_003", "nc_sp_ur_004",
-        "nc_sp_ur_005", "nc_sp_ur_006", "nc_sp_ur_007", "nc_sp_ur_008",
-        "nc_tr_001", "nc_tr_002", "nc_tr_003", "nc_tr_004",
-        "nc_tr_005", "nc_tr_001",
-    ],
-    extra: [],
+    id: "ai_fallback", name: "竖版入门卡组", coverCardId: main[0],
+    difficulty: "normal", strategy: "balanced", main, extra: [],
 };
 
 export const NIGHTCORD_STARTER_DECK = AI_FALLBACK_DECK;
-export const PRESET_DECKS = [];
+export const PRESET_DECKS = [AI_FALLBACK_DECK];
 
 export function getDefaultDecks() {
     return PRESET_DECKS.map(d => ({

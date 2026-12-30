@@ -1,6 +1,7 @@
 package com.sekai.game2048.control;
 
 import com.sekai.game2048.model.User;
+import com.sekai.game2048.security.SessionUserSupport;
 import com.sekai.game2048.service.Game2048Service;
 import com.sekai.game2048.service.MonetizationService;
 import jakarta.annotation.Resource;
@@ -18,6 +19,9 @@ public class PageControl {
 
     @Resource
     private MonetizationService monetizationService;
+
+    @Resource
+    private SessionUserSupport sessionUserSupport;
 
     @Value("${sekai.ads.enabled:false}")
     private boolean adsEnabled;
@@ -90,8 +94,7 @@ public class PageControl {
     }
 
     private User loginUser(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        return value instanceof User user ? user : null;
+        return sessionUserSupport.current(session);
     }
 
     private void addMonetization(Model model) {

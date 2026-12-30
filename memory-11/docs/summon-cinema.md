@@ -1,0 +1,50 @@
+# Summon cinema — 2026-12-02
+
+Reference reviewed through GitHub: https://github.com/shadorki/genshin-impact-wish-simulator/blob/master/src/components/wish.jsx and wish-results.jsx. Adapted separation of rarity-aware animation, skip and sorted results. No upstream video, artwork, source code or probabilities copied.
+
+Implemented: dark resonance portal, card-back buildup, settled-rarity feedback, full portrait hero, staggered card flip, portrait single/ten result sheet. Standard sequence approximately 5.45–6.31 seconds; SSR/UR approximately 6.15–7.01 seconds depending on reward count. All rewards remain precomputed by the existing game flow. Skip cancels the timeline; reduced motion directly shows cards. Result entry cancels the previous timeline. High-resolution portraits use contain. Single results center one card; ten results use five columns desktop and two on mobile. Preview uses three mobile columns.
+
+Editable sources: SekaiGame/src/main/resources/static/js/app.js, js/card-ignition.js, css/summon-cinema.css, index.html and test/recruitment-preview.html. Existing local Spring Boot runtime: http://localhost:8091. Preview without currency or inventory changes: http://localhost:8091/test/recruitment-preview.html.
+
+Passed: node .tools/verify-summon-cinema.mjs (real app DOM, reduced motion, skip, single/ten count, immutable inputs, horizontal card bounds at 1440x900, 390x844, 844x390); node .tools/verify-summon-timeline.cjs (timeline setup, completion, cancellation); card-ignition.test.js 5 tests; JS syntax and CSS parse; live stylesheet HTTP 200. Timeline orchestration is tested with a deterministic timeline mock; actual rendered frames, asset loading timing and real-device visual quality remain unverified. No browser controlled.
+
+
+## Original frontend intro — 2026-12-08
+
+The final implementation uses the supplied Bilibili video only as a movement reference. The source excerpt and HTML video player from the abandoned approach have been removed from both source assets and the local running build. No video, reference still, watermark, source audio or external media request is used by the intro.
+
+The 7.1-second frontend sequence is authored with CSS gradients, DOM transforms, an original inline SVG floating island, and the game's existing SEKAI card-back artwork. The stages are energy condensation (0–1.2s), a rotating vortex and seven perspective card flights (1.2–3.4s), parallax clouds/moon and floating shrine arrival (3.4–5.2s), then the central card door opening, widening beam, ground shockwave and camera push (5.2–7.1s). The existing native character and single/ten results continue afterwards. This adapts the reference's staging and rhythm; it does not claim frame-identical rendering.
+
+All moving elements are controlled by the same Anime.js timeline. Skip/replacement pauses that timeline; no video listeners, watchdog timers, independent effect loops or new dependencies remain. Reduced motion directly exposes settled reward cards and hides the entire intro world.
+
+Validation includes actual Anime.js timeline seeks checking vortex/card flight visibility, gate arrival, finite intermediate CSS transforms, intro exit and completion; mock timeline cancellation and reduced-motion cases; actual application DOM checks for seven native flying card backs, 32 motes, original SVG terrain and no video element; single/ten counts, unchanged input rewards, skip, syntax, CSS parse and frozen duel layout invariants. No browser control or rendered visual comparison was performed.
+
+
+## Refinement and reward inspection — 2026-12-08
+
+Added a gate compression before release, two authored lightning paths, a second delayed ground shockwave, 14 outward light fragments and a slow landscape push. These remain on the same finite, cancellable timeline. Every settled preview card and final result card now opens its exact reward object's existing effect-detail overlay on right click, Enter or Space. Preview interaction activates only after the reveal completes. Detail inspection preserves the draw results and selected artwork; rarity sorting and duplicate rewards remain mapped to their rendered entries. The standalone preview also provides the actual result grid and detail overlay.
+
+Regression checks dispatch contextmenu on every card in all tested preview viewports and every sorted final card, verify the exact source card or rendered label, exercise keyboard access and single-result access, and invoke the real effect-detail renderer to confirm effects appear without replacing the result modal.
+
+
+## Reference shot reconstruction in Canvas — 2026-12-08
+
+The front sequence now uses `js/summon-scene.js`; the earlier DOM world, icon-like island, travelling-card elements and line-ring vortex have been removed. Runtime assets consist solely of the existing native SEKAI card back. Cloud and vortex textures, grass/earth texture, terrain, moon, rocks, ring markings, energy trails and lighting are drawn or generated by code. A software perspective camera projects textured card quadrilaterals and terrain into Canvas 2D; no reference frame or video is embedded or fetched.
+
+The reference's actual shot structure guides the renderer: point/flare (0–0.9s), cloud vortex and cards spreading from its focus (0.6–2.2s), nine cards descending at different depths with upward light trails (2.2–5.2s), a hard cut to a continuous moonlit grassy ground and five grounded card gates (5.2s), landing light pulse, brief hold, then the camera pushing towards the larger right-side central gate, rune ring and floor burst (6.75–7.6s). Native character reveal and results follow. The header stays hidden during this front sequence. The scene clock is driven by the existing Anime.js timeline and is disposed on cancellation or after the handoff. Reduced motion bypasses Canvas construction.
+
+Actual production drawing code was rendered with @napi-rs/canvas into `.tools/summon-render/storyboard.jpg` and an offline inspection clip `.tools/summon-render/frontend-preview.mp4`. These are verification artifacts, not runtime videos. Initial frames exposed overly regular vortex lines, small cards and a flat ground grid; the renderer was revised based on those observations. Final material/lighting remain a procedural reconstruction rather than a frame-identical AE render. No browser control was performed.
+
+Checks: deterministic production render seeks and time clamps, distinct rendered shots, gate luminance growth, portrait/landscape rendering, real Anime.js clock/handoff/disposal, cancellation/reduced motion, and every reward's right-click effect query. Runtime raster resolution is capped at 1280×720; the native offline raster benchmark measured approximately 1–28 ms per sampled frame on this machine, not a browser/device FPS measurement. The only added package is under the local verification tool directory; no production dependency was added.
+
+
+## Photoreal environment with synchronized motion — 2026-12-08
+
+Added an original built-in image_gen background plate in `assets/summon/moonlit-clearing-v1.webp`, with the exact prompt and provenance in `docs/summon-background-generation.md`. The ground shot uses this plate instead of the procedural earth mesh when loaded. Airborne shots track through a sky crop of the same image; the grounded camera transforms the plate around the projected central foot point while approaching the gate. Independently moving high cloud and foreground mist overlays add depth. Projected shadows and cyan energy spill follow every card base, and the card geometry meets ground height after landing. All movement uses the same scene clock; no HTML video or new runtime dependency was added. Offline frame and animation previews were regenerated with the actual background asset.
+
+
+## Depth motion and landing dynamics — 2026-12-08
+
+The photographic ground is now reprojected onto a world plane using the current camera and an inverse projection from the photo's reference camera. The sky/mountains stay on a separate distant layer. A screen-space mesh samples that plane without near-plane holes; mirrored photographic overscan covers camera margins. Nine low mist banks move in world space at different depths. The main gate and four secondary gates land at staggered times using accelerated descent, a small damped rebound, altitude-dependent contact shadow and outward dust puffs. Everything is deterministic from the existing scene clock and cancels with that clock. No additional imagery or runtime video was introduced.
+
+Production-code keyframes were inspected and exposed uncovered photographic plane edges. Those were fixed with side/bottom overscan and inverse viewport sampling, then frames were rendered again. The updated offline animation is `.tools/summon-render/frontend-preview-depth-v2.mp4`. Renderer, timeline/cancellation/reduced-motion and per-result right-click tests pass. These changes improve depth and grounding; native Canvas exports do not replace an actual browser/device performance assessment.

@@ -54,6 +54,61 @@ public class FileController {
         this.config = config;
     }
 
+    /** 聊天附件可上传的扩展名：解析器支持的全集。 */
+    private static final List<String> DOCUMENT_EXTENSIONS =
+            Arrays.asList("txt", "md", "json", "csv", "log", "pdf", "docx");
+
+    /**
+     * 聊天附件上传。
+     *
+     * <p>只负责落盘并返回可访问 URL，解析交给 {@code analyzeFile} 工具按需触发——
+     * 用户传了文件但只是随口问一句时，不必每次都跑一遍解析。
+     */
+    @PostMapping("/upload")
+    public ResponseEntity<Map<String, Object>> uploadAttachment(@RequestParam("file") MultipartFile file) {
+        Map<String, Object> response = new HashMap<>();
+        if (file == null || file.isEmpty()) {
+            response.put("error", "文件不能为空");
+            return ResponseEntity.badRequest().body(response);
+        }
+
+        String originalName = file.getOriginalFilename() == null ? "file" : file.getOriginalFilename();
+        String extension = "";
+        int dot = originalName.lastIndexOf('.');
+        if (dot >= 0 && dot < originalName.length() - 1) {
+            extension = originalName.substring(dot + 1).toLowerCase();
+        }
+        if (!DOCUMENT_EXTENSIONS.contains(extension)) {
+            response.put("error", "暂时不支持这种文件类型");
+            response.put("supported_types", DOCUMENT_EXTENSIONS);
+            return ResponseEntity.badRequest().body(response);
+        }
+        if (file.getSize() > 10 * 1024 * 1024) {
+            response.put("error", "文件请小于 10MB");
+            return ResponseEntity.badRequest().body(response);
+        }
+
+        try {
+            String storedName = "chat_" + java.util.UUID.randomUUID().toString().replace("-", "")
+                    + "." + extension;
+            java.nio.file.Path uploadDir = java.nio.file.Paths.get("./uploads");
+            java.nio.file.Files.createDirectories(uploadDir);
+            file.transferTo(uploadDir.resolve(storedName).toAbsolutePath().toFile());
+
+            response.put("success", true);
+            response.put("fileName", originalName);
+            response.put("storedName", storedName);
+            response.put("url", "/uploads/" + storedName);
+            response.put("size", file.getSize());
+            response.put("parseable", true);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            logger.error("附件上传失败: {}", originalName, e);
+            response.put("error", "文件保存失败，请稍后重试");
+            return ResponseEntity.internalServerError().body(response);
+        }
+    }
+
     @PostMapping("/process")
     public ResponseEntity<Map<String, Object>> processFile(
             @RequestParam("file") MultipartFile file,
@@ -181,14 +236,21 @@ public class FileController {
     private ResponseEntity<Map<String, Object>> processImageFile(MultipartFile file, String style) throws Exception {
         Map<String, Object> response = new HashMap<>();
         
+        byte[] sourceBytes = file.getBytes();
         String extension = getFileExtension(file.getOriginalFilename());
-        String imageUrl = fileStorageService.storeImage(file.getBytes(), extension);
-        
-        ImageAnalysisResponse analysis = visionService.analyzeImageWithUrl(imageUrl);
-        
+        // 本地留档只用于前端回显，不能把 http://localhost:8094/uploads/... 交给云端视觉模型：
+        // 智谱等服务端无法回源本机地址，会直接返回 400「请求参数不合法」。
+        String imageUrl = fileStorageService.storeImage(sourceBytes, extension);
+
+        // OpenAI 兼容视觉接口只接受 data URL 或公网可访问 URL，统一内联下发。
+        String sourceMime = detectImageMimeType(sourceBytes);
+        String dataUrl = "data:" + sourceMime + ";base64," + Base64.getEncoder().encodeToString(sourceBytes);
+        ImageAnalysisResponse analysis = visionService.analyzeImageWithUrl(dataUrl);
+
         response.put("success", true);
         response.put("type", "image_analysis");
         response.put("analysis", analysis);
+        response.put("sourceImageUrl", imageUrl);
         
         if (style != null && !style.trim().isEmpty()) {
             String generatedImageUrl = imageGenerationService.generateImage(analysis, style);

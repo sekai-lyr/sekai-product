@@ -1,10 +1,12 @@
 package com.sekai.learn.control;
 
+import com.sekai.learn.config.AuthContext;
 import com.sekai.learn.model.Result;
 import com.sekai.learn.service.ProgressService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -15,10 +17,9 @@ public class ProgressController {
     private ProgressService progressService;
 
     @PostMapping("/lesson/{lessonId}/start")
-    public Result<?> startLesson(@PathVariable Long lessonId, @RequestBody Map<String, Object> body) {
+    public Result<?> startLesson(@PathVariable Long lessonId) {
         try {
-            Long userId = Long.valueOf(body.get("userId").toString());
-            progressService.startLesson(userId, lessonId);
+            progressService.startLesson(AuthContext.currentUserId(), lessonId);
             return Result.ok("开始学习");
         } catch (RuntimeException e) {
             return Result.fail(e.getMessage());
@@ -26,10 +27,9 @@ public class ProgressController {
     }
 
     @PostMapping("/lesson/{lessonId}/complete")
-    public Result<?> completeLesson(@PathVariable Long lessonId, @RequestBody Map<String, Object> body) {
+    public Result<?> completeLesson(@PathVariable Long lessonId) {
         try {
-            Long userId = Long.valueOf(body.get("userId").toString());
-            progressService.completeLesson(userId, lessonId);
+            progressService.completeLesson(AuthContext.currentUserId(), lessonId);
             return Result.ok("完成学习");
         } catch (RuntimeException e) {
             return Result.fail(e.getMessage());
@@ -38,17 +38,16 @@ public class ProgressController {
 
     @SuppressWarnings("unchecked")
     @PostMapping("/lesson/{lessonId}/quiz")
-    public Result<?> submitQuiz(@PathVariable Long lessonId, @RequestBody Map<String, Object> body) {
+    public Result<?> submitQuiz(@PathVariable Long lessonId, @RequestBody(required = false) Map<String, Object> body) {
         try {
-            Long userId = Long.valueOf(body.get("userId").toString());
-            Map<String, Object> answersRaw = (Map<String, Object>) body.get("answers");
-            Map<Long, String> answers = new java.util.HashMap<>();
+            Map<String, Object> answersRaw = body == null ? null : (Map<String, Object>) body.get("answers");
+            Map<Long, String> answers = new HashMap<>();
             if (answersRaw != null) {
                 for (Map.Entry<String, Object> entry : answersRaw.entrySet()) {
                     answers.put(Long.valueOf(entry.getKey()), entry.getValue().toString());
                 }
             }
-            return Result.ok(progressService.submitQuiz(userId, lessonId, answers));
+            return Result.ok(progressService.submitQuiz(AuthContext.currentUserId(), lessonId, answers));
         } catch (RuntimeException e) {
             return Result.fail(e.getMessage());
         }

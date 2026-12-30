@@ -22,9 +22,36 @@ public class AnimeService {
     private final HttpClient httpClient;
     private final MovieTicketService movieTicketService;
 
+    /**
+     * 角色检索的本地缓存。
+     *
+     * <p>跑批时同一批角色名会被反复查询（2782 张图里「流萤」「青雀」各出现几十次），
+     * 不清缓存等于把同样的汉字往 AniList 打几十遍；而 AniList 有 90 次/分钟的限流，
+     * 打满之后返回的是空结果——表现出来就是「校验莫名失效」。
+     * 负结果同样要缓存：查不到的冷门角色名也是高频重复的。
+     */
+    private final java.util.concurrent.ConcurrentMap<String, Cached<Character>> characterCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** AniList 同时在途请求上限。它按分钟限流，并发打满只会让队尾拿到空结果。 */
+    private final java.util.concurrent.Semaphore anilistGate = new java.util.concurrent.Semaphore(8, true);
+
+    private record Cached<T>(T value, long expiresAt) {
+    }
+
+    private record Character(java.util.List<String[]> hits) {
+    }
+
+    /** 角色检索缓存有效期。角色数据几乎不变，6 小时足够覆盖一次跑批。 */
+    private static final long CHARACTER_CACHE_TTL_MS = 6 * 60 * 60 * 1000L;
+
     public AnimeService(MovieTicketService movieTicketService) {
         this.movieTicketService = movieTicketService;
-        this.httpClient = SafeHttpClientFactory.create(Duration.ofSeconds(3));
+        // 两个实测坑（2026-11-15）：
+        // 1) 建连超时只给 3 秒时，到 graphql.anilist.co 的 TCP+TLS 握手经常超时，
+        //    所有 AniList 优先策略被打掉，整批工具降级到不可达的 Jikan；
+        // 2) Java HttpClient 默认 HTTP/2 到该域名会随机卡满建连超时，固定 HTTP/1.1 后稳定在 1 秒左右。
+        this.httpClient = SafeHttpClientFactory.create(Duration.ofSeconds(10), HttpClient.Version.HTTP_1_1);
     }
 
     // ============ searchAnime ============
@@ -44,7 +71,7 @@ public class AnimeService {
             for (int i = 0; i < count; i++)
                 sb.append(formatAnimeEntry(data.getJSONObject(i), i + 1));
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ getAnimeDetail (with seiyuu) ============
@@ -54,7 +81,7 @@ public class AnimeService {
             JSONObject data = JSON.parseObject(result).getJSONObject("data");
             if (data == null) return null;
             return formatAnimeDetail(data);
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ getCurrentSeasonAnime ============
@@ -65,7 +92,7 @@ public class AnimeService {
             int m = now.getMonthValue();
             String season = m <= 3 ? "winter" : m <= 6 ? "spring" : m <= 9 ? "summer" : "fall";
             return getSeasonalAnimeInternal(season, year, "=== Current Season Anime ===");
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ getSeasonAnime (with upcoming fallback) ============
@@ -83,7 +110,7 @@ public class AnimeService {
                 return getUpcomingAnime();
             }
             return result;
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ getUpcomingAnime ============
@@ -99,7 +126,7 @@ public class AnimeService {
             for (int i = 0; i < count; i++)
                 sb.append(formatAnimeEntry(data.getJSONObject(i), i + 1));
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ getTopAnime ============
@@ -116,7 +143,7 @@ public class AnimeService {
             for (int i = 0; i < count; i++)
                 sb.append(formatAnimeEntry(data.getJSONObject(i), i + 1));
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ searchAnimeCharacter ============
@@ -160,7 +187,54 @@ public class AnimeService {
                 sb.append("\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
+    }
+
+    /** 近期热门新番；Jikan 只用于「最新上线」，不可用时用 AniList 趋势榜顶上。 */
+    public String getAnimeNewsAniList(int limit) {
+        try {
+            String gql = "{\"query\":\"query($l:Int){Page(perPage:$l){media(type:ANIME,sort:TRENDING_DESC){id title{romaji english native}"
+                    + " format status episodes averageScore season seasonYear genres siteUrl}}}\",\"variables\":{\"l\":" + limit + "}}";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://graphql.anilist.co"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(gql))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            JSONObject json = JSON.parseObject(resp.body());
+            JSONObject data = json.getJSONObject("data");
+            JSONObject page = data == null ? null : data.getJSONObject("Page");
+            JSONArray media = page == null ? null : page.getJSONArray("media");
+            if (media == null || media.isEmpty()) return null;
+            StringBuilder sb = new StringBuilder("=== Trending Anime Now (AniList) ===\n\n");
+            for (int i = 0; i < media.size(); i++) {
+                JSONObject m = media.getJSONObject(i);
+                JSONObject title = m.getJSONObject("title");
+                sb.append("[").append(i + 1).append("] ")
+                        .append(title.getString("native") != null ? title.getString("native") : title.getString("romaji"));
+                String eng = title.getString("english");
+                if (eng != null && !eng.isBlank()) sb.append(" / ").append(eng);
+                sb.append("\n    Score: ").append(m.getInteger("averageScore")).append("%")
+                        .append(" | Format: ").append(m.getString("format"))
+                        .append(" | Season: ").append(m.getString("season")).append(" ").append(m.getInteger("seasonYear"))
+                        .append(" | Status: ").append(m.getString("status")).append("\n");
+                JSONArray genres = m.getJSONArray("genres");
+                if (genres != null && !genres.isEmpty()) {
+                    sb.append("    Genres: ");
+                    for (int j = 0; j < Math.min(genres.size(), 4); j++) {
+                        if (j > 0) sb.append(", ");
+                        sb.append(genres.getString(j));
+                    }
+                    sb.append("\n");
+                }
+                sb.append("    ").append(m.getString("siteUrl")).append("\n\n");
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // ============ getAnimeNews ============
@@ -176,7 +250,7 @@ public class AnimeService {
             for (int i = 0; i < count; i++)
                 sb.append(formatAnimeEntry(data.getJSONObject(i), i + 1));
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ Internals ============
@@ -194,7 +268,7 @@ public class AnimeService {
             for (int i = 0; i < count; i++)
                 sb.append(formatAnimeEntry(data.getJSONObject(i), i + 1));
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     private String formatAnimeEntry(JSONObject anime, int index) {
@@ -265,7 +339,7 @@ public class AnimeService {
 
     private String httpGet(String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url)).timeout(Duration.ofSeconds(3))
+                .uri(URI.create(url)).timeout(Duration.ofSeconds(8))
                 .header("User-Agent", "AnimeAI/1.0").GET().build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 429) {
@@ -283,7 +357,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($q:String!,$l:Int){Page(perPage:$l){media(search:$q,type:ANIME,sort:POPULARITY_DESC){id title{romaji english native}format status episodes averageScore genres description}}}\",\"variables\":{\"q\":\"" + escaped + "\",\"l\":" + limit + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql))
@@ -321,7 +395,180 @@ public class AnimeService {
                 sb.append("    AniList: https://anilist.co/anime/").append(m.getInteger("id")).append("\n\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
+    }
+
+    /** 按 MAL ID 查详情；Jikan 不可用时由它顶上，避免模型反复搜索。 */
+    public String getAnimeDetailAniList(int malId) {
+        try {
+            String gql = "{\"query\":\"query($idMal:Int){Media(idMal:$idMal,type:ANIME){id idMal title{romaji english native}"
+                    + " format status episodes duration averageScore meanScore popularity favourites"
+                    + " genres season seasonYear studios{nodes{name}} description siteUrl}}\",\"variables\":{\"idMal\":" + malId + "}}";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://graphql.anilist.co"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(gql))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            JSONObject json = JSON.parseObject(resp.body());
+            JSONObject data = json.getJSONObject("data");
+            JSONObject media = data == null ? null : data.getJSONObject("Media");
+            if (media == null) return null;
+            JSONObject title = media.getJSONObject("title");
+            StringBuilder sb = new StringBuilder("=== Anime Detail (AniList) ===\n\n");
+            sb.append(title.getString("native") != null ? title.getString("native") : title.getString("romaji"));
+            sb.append(" / ").append(title.getString("romaji"));
+            String english = title.getString("english");
+            if (english != null && !english.isBlank()) sb.append(" / ").append(english);
+            sb.append("\n");
+            sb.append("AniList ID: ").append(media.getInteger("id"))
+                    .append(" | MAL ID: ").append(media.getInteger("idMal")).append("\n");
+            sb.append("Format: ").append(media.getString("format"))
+                    .append(" | Episodes: ").append(media.getInteger("episodes"))
+                    .append(" | Duration: ").append(media.getInteger("duration")).append(" min/ep\n");
+            sb.append("Status: ").append(media.getString("status"))
+                    .append(" | Season: ").append(media.getString("season"))
+                    .append(" ").append(media.getInteger("seasonYear")).append("\n");
+            sb.append("Score: ").append(media.getInteger("averageScore")).append("% (average) / ")
+                    .append(media.getInteger("meanScore")).append("% (mean)")
+                    .append(" | Popularity: ").append(media.getInteger("popularity")).append("\n");
+            JSONArray studios = media.getJSONObject("studios") == null ? null
+                    : media.getJSONObject("studios").getJSONArray("nodes");
+            if (studios != null && !studios.isEmpty()) {
+                sb.append("Studio: ");
+                for (int i = 0; i < studios.size(); i++) {
+                    if (i > 0) sb.append(", ");
+                    sb.append(studios.getJSONObject(i).getString("name"));
+                }
+                sb.append("\n");
+            }
+            JSONArray genres = media.getJSONArray("genres");
+            if (genres != null && !genres.isEmpty()) {
+                sb.append("Genres: ");
+                for (int i = 0; i < genres.size(); i++) {
+                    if (i > 0) sb.append(", ");
+                    sb.append(genres.getString(i));
+                }
+                sb.append("\n");
+            }
+            String desc = media.getString("description");
+            if (desc != null && !desc.isBlank()) {
+                String clean = desc.replaceAll("<[^>]+>", "").trim();
+                sb.append("\n").append(clean.length() > 600 ? clean.substring(0, 600) + "..." : clean).append("\n");
+            }
+            sb.append("\n").append(media.getString("siteUrl")).append("\n");
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * AniList 角色检索，用于给视觉模型认出来的角色做「存在性校验」。
+     *
+     * <p>为什么不用 Jikan：本机到 api.jikan.moe 长期不可达，而角色校验是识图链路的关键一环，
+     * 不能依赖一条随时会断的通路。AniList 走 GraphQL，实测 0.5–1.7 秒返回。
+     *
+     * @return 每个元素为 {角色全名, 日文名, 作品名（可能多个，用 / 分隔）}；查不到返回空列表
+     */
+    public java.util.List<String[]> searchCharacterAniList(String name, int limit) {
+        if (name == null || name.isBlank()) return new java.util.ArrayList<>();
+        String key = name.trim().toLowerCase() + "|" + Math.max(1, Math.min(10, limit));
+        long now = System.currentTimeMillis();
+        Cached<Character> cached = characterCache.get(key);
+        if (cached != null && cached.expiresAt() > now) {
+            return new java.util.ArrayList<>(cached.value().hits());
+        }
+        java.util.List<String[]> hits = fetchCharacterAniList(name, limit);
+        if (hits == null) {
+            // 网络失败不写缓存：否则一次抖动会把「查不到」固化 6 小时
+            return new java.util.ArrayList<>();
+        }
+        if (characterCache.size() > 20000) characterCache.clear();
+        characterCache.put(key, new Cached<>(new Character(java.util.List.copyOf(hits)), now + CHARACTER_CACHE_TTL_MS));
+        return new java.util.ArrayList<>(hits);
+    }
+
+    /** 真正打 AniList 的那一步。返回 null 表示「调用失败」，与「查无此人」区分开，避免污染缓存。 */
+    private java.util.List<String[]> fetchCharacterAniList(String name, int limit) {
+        String safe = name.replace("\\", "").replace("\"", "");
+        String gql = "{\"query\":\"query($s:String,$l:Int){Page(perPage:$l){characters(search:$s){id "
+                + "name{full native} media(perPage:3){nodes{title{romaji english native}}}}}}\","
+                + "\"variables\":{\"s\":\"" + safe + "\",\"l\":" + Math.max(1, Math.min(10, limit)) + "}}";
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create("https://graphql.anilist.co"))
+                        .timeout(Duration.ofSeconds(12))
+                        .header("Content-Type", "application/json").header("Accept", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
+                HttpResponse<String> resp;
+                anilistGate.acquire();
+                try {
+                    resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                } finally {
+                    anilistGate.release();
+                }
+                if (resp.statusCode() == 429 || resp.statusCode() >= 500) {
+                    log.warn("AniList 限流或故障（{}）：HTTP {}", name, resp.statusCode());
+                    try {
+                        Thread.sleep(700L * (attempt + 1));
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
+                    }
+                    continue;
+                }
+                if (resp.statusCode() != 200) {
+                    log.warn("AniList 角色校验失败（{}）：HTTP {}", name, resp.statusCode());
+                    return java.util.List.of();
+                }
+                return parseCharacters(resp.body());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return null;
+            } catch (Exception e) {
+                log.warn("AniList 角色校验失败（{}）：{}", name, e.toString());
+            }
+        }
+        return null;
+    }
+
+    private java.util.List<String[]> parseCharacters(String body) {
+        java.util.List<String[]> hits = new java.util.ArrayList<>();
+        try {
+            JSONObject page = JSON.parseObject(body).getJSONObject("data");
+            if (page == null) return hits;
+            JSONArray chars = page.getJSONObject("Page").getJSONArray("characters");
+            if (chars == null) return hits;
+            for (int i = 0; i < chars.size(); i++) {
+                JSONObject ch = chars.getJSONObject(i);
+                JSONObject nm = ch.getJSONObject("name");
+                String full = nm == null ? null : nm.getString("full");
+                if (full == null || full.isBlank()) continue;
+                String nativeName = nm.getString("native");
+                StringBuilder series = new StringBuilder();
+                JSONObject media = ch.getJSONObject("media");
+                JSONArray nodes = media == null ? null : media.getJSONArray("nodes");
+                if (nodes != null) {
+                    for (int j = 0; j < nodes.size(); j++) {
+                        JSONObject t = nodes.getJSONObject(j).getJSONObject("title");
+                        if (t == null) continue;
+                        String title = t.getString("romaji");
+                        if (title == null || title.isBlank()) title = t.getString("english");
+                        if (title == null || title.isBlank()) continue;
+                        if (series.length() > 0) series.append(" / ");
+                        series.append(title);
+                    }
+                }
+                hits.add(new String[]{full, nativeName == null ? "" : nativeName, series.toString()});
+            }
+        } catch (Exception e) {
+            log.warn("AniList 角色响应解析失败：{}", e.toString());
+        }
+        return hits;
     }
 
     public String getSeasonalAniList(String season, int year) {
@@ -333,7 +580,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($s:MediaSeason,$y:Int){Page(perPage:10){media(season:$s,seasonYear:$y,type:ANIME,sort:POPULARITY_DESC){id title{romaji english}averageScore episodes format status genres description}}}\",\"variables\":{\"s\":\"" + s + "\",\"y\":" + year + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -360,7 +607,7 @@ public class AnimeService {
                 sb.append("\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     // ============ AniList: Top / Upcoming / Movie ============
@@ -370,7 +617,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($l:Int){Page(perPage:$l){media(type:ANIME,sort:SCORE_DESC,status_in:[FINISHED,RELEASING]){id title{romaji english}averageScore format episodes genres status}}}\",\"variables\":{\"l\":" + limit + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -397,7 +644,7 @@ public class AnimeService {
                 sb.append("\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     public String getPopularAnimeAniList(int limit) {
@@ -405,7 +652,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($l:Int){Page(perPage:$l){media(type:ANIME,sort:POPULARITY_DESC){id title{romaji english}averageScore format episodes genres status}}}\",\"variables\":{\"l\":" + limit + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -422,7 +669,7 @@ public class AnimeService {
                 sb.append("\n    Format: ").append(m.getString("format")).append(" | Ep: ").append(m.getInteger("episodes")).append("\n\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     public String getUpcomingAnimeAniList(int limit) {
@@ -436,7 +683,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($s1:MediaSeason,$y1:Int,$s2:MediaSeason,$y2:Int,$l:Int){Page(perPage:$l){media(season_in:[$s1,$s2],seasonYear_in:[$y1,$y2],type:ANIME,sort:POPULARITY_DESC){id title{romaji english}averageScore format episodes genres status}}}\",\"variables\":{\"s1\":\"" + s + "\",\"y1\":" + y2 + ",\"s2\":\"" + nextS + "\",\"y2\":" + nextY + ",\"l\":" + limit + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -463,7 +710,7 @@ public class AnimeService {
                 sb.append("\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     public String searchAnimeMovie(String query, int limit) {
@@ -472,7 +719,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($q:String!,$l:Int){Page(perPage:$l){media(search:$q,format:MOVIE,type:ANIME,sort:POPULARITY_DESC){id title{romaji english native}averageScore status duration genres description startDate{year month day}}}}\",\"variables\":{\"q\":\"" + escaped + "\",\"l\":" + limit + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -500,7 +747,7 @@ public class AnimeService {
                 sb.append("\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
     }
 
     public String getUpcomingMoviesAniList(int limit) {
@@ -510,7 +757,7 @@ public class AnimeService {
             String gql = "{\"query\":\"query($y:Int,$l:Int){Page(perPage:$l){media(format:MOVIE,type:ANIME,status:NOT_YET_RELEASED,seasonYear_greater:" + (y - 1) + ",sort:POPULARITY_DESC){id title{romaji english native}averageScore duration genres startDate{year month day}}}}\",\"variables\":{\"y\":" + y + ",\"l\":" + limit + "}}";
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json").header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(gql)).build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -541,7 +788,94 @@ public class AnimeService {
                 sb.append("\n");
             }
             return sb.toString();
-        } catch (Exception e) { return null; }
+        } catch (Exception e) { log.warn("外部番剧数据请求失败：{}", e.toString()); return null; }
+    }
+
+    /**
+     * 按年份列出剧场版动画（地区无关）。
+     *
+     * 用于回答「今年 / 明年有什么动画电影」这类问题：不要求中国大陆已引进、不查票务，
+     * 只给作品清单。票务属于另一条链路，不能反过来当作「有没有这部片」的前置条件。
+     */
+    public String getAnimeMoviesByYear(int year, int limit) {
+        try {
+            int safeLimit = limit < 1 || limit > 30 ? 15 : limit;
+            String fields = "id siteUrl title{romaji english native} status averageScore popularity "
+                    + "duration genres startDate{year month day} studios(isMain:true){nodes{name}}";
+            String query = "query($y:Int,$limit:Int){Page(perPage:$limit){media(type:ANIME,format:MOVIE,"
+                    + "seasonYear:$y,sort:POPULARITY_DESC){" + fields + "}}}";
+            JSONObject payload = new JSONObject();
+            payload.put("query", query);
+            payload.put("variables", JSONObject.of("y", year, "limit", safeLimit));
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://graphql.anilist.co"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "AnimeAI/1.0")
+                    .POST(HttpRequest.BodyPublishers.ofString(payload.toJSONString()))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) return null;
+            JSONObject body = JSON.parseObject(response.body());
+            JSONObject data = body == null ? null : body.getJSONObject("data");
+            JSONObject page = data == null ? null : data.getJSONObject("Page");
+            JSONArray media = page == null ? null : page.getJSONArray("media");
+            if (media == null || media.isEmpty()) return null;
+
+            StringBuilder sb = new StringBuilder(year + " 年剧场版动画（按热度排序，含各地区上映作品）\n\n");
+            int count = 0;
+            for (int i = 0; i < media.size() && count < safeLimit; i++) {
+                JSONObject item = media.getJSONObject(i);
+                JSONObject titles = item.getJSONObject("title");
+                if (titles == null) continue;
+                String title = titles.getString("native");
+                if (title == null || title.isBlank()) title = titles.getString("romaji");
+                if (title == null || title.isBlank()) continue;
+
+                count++;
+                sb.append(count).append(". ").append(title);
+                String english = titles.getString("english");
+                if (english != null && !english.isBlank()) sb.append(" / ").append(english);
+                sb.append("\n");
+
+                JSONObject date = item.getJSONObject("startDate");
+                if (date != null && date.getInteger("year") != null) {
+                    sb.append("   发行日期：").append(date.getInteger("year"));
+                    if (date.getInteger("month") != null) {
+                        sb.append("-").append(date.getInteger("month"));
+                        if (date.getInteger("day") != null) sb.append("-").append(date.getInteger("day"));
+                    }
+                    sb.append("\n");
+                }
+                Integer score = item.getInteger("averageScore");
+                if (score != null) sb.append("   评分：").append(score).append("%\n");
+                Integer duration = item.getInteger("duration");
+                if (duration != null) sb.append("   时长：").append(duration).append(" 分钟\n");
+                JSONArray genres = item.getJSONArray("genres");
+                if (genres != null && !genres.isEmpty()) {
+                    sb.append("   类型：");
+                    for (int j = 0; j < Math.min(genres.size(), 4); j++) {
+                        if (j > 0) sb.append(", ");
+                        sb.append(genres.getString(j));
+                    }
+                    sb.append("\n");
+                }
+                JSONObject studioObject = item.getJSONObject("studios");
+                JSONArray studios = studioObject == null ? null : studioObject.getJSONArray("nodes");
+                if (studios != null && !studios.isEmpty()) {
+                    sb.append("   制作：").append(studios.getJSONObject(0).getString("name")).append("\n");
+                }
+                sb.append("   来源：").append(item.getString("siteUrl")).append("\n\n");
+            }
+            if (count == 0) return null;
+            sb.append("说明：AniList 不提供发行地区字段，以上为作品清单；")
+                    .append("具体在哪个国家/地区上映、是否引进中国大陆，请用 webSearch 核实。\n");
+            return sb.toString();
+        } catch (Exception e) {
+            log.warn("外部番剧数据请求失败：{}", e.toString());
+            return null;
+        }
     }
 
     public String getRecentAnimeMoviesAniList(int limit) {
@@ -559,7 +893,7 @@ public class AnimeService {
             payload.put("variables", JSONObject.of("from", from, "until", until, "limit", safeLimit));
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://graphql.anilist.co"))
-                    .timeout(Duration.ofSeconds(8))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")
                     .header("User-Agent", "AnimeAI/1.0")
@@ -572,7 +906,8 @@ public class AnimeService {
             JSONObject page = data == null ? null : data.getJSONObject("Page");
             JSONArray media = page == null ? null : page.getJSONArray("media");
             if (media == null || media.isEmpty()) return null;
-            StringBuilder result = new StringBuilder("最近两个月中国大陆上映动漫电影（查询日期 ").append(now).append("）\n\n");
+            StringBuilder result = new StringBuilder("最近两个月上映的动漫电影（查询日期 ").append(now)
+                    .append("；含中国大陆暂未引进的作品，发行地区以各作品页面为准）\n\n");
             int resultCount = 0;
             for (int index = 0; index < media.size() && resultCount < safeLimit; index++) {
                 JSONObject item = media.getJSONObject(index);
@@ -588,8 +923,10 @@ public class AnimeService {
                     continue;
                 }
                 if (releaseDate.isBefore(fromDate) || !releaseDate.isBefore(untilDate)) continue;
+                // 关键改动：不再因为「猫眼查不到 / 中国大陆未引进」把影片丢掉。
+                // 用户问的是「有什么电影」，票务只是附加信息，不参与内容过滤；
+                // 旧逻辑在这里 continue，导致票务一挂整份清单归零，最后只剩一句「暂未查到」。
                 MovieTicketService.TicketLink ticket = movieTicketService.findMaoyanMovie(title);
-                if (ticket == null || !ticket.hasMainlandRelease()) continue;
 
                 resultCount++;
                 result.append(resultCount).append(". ").append(title);
@@ -605,16 +942,29 @@ public class AnimeService {
                 JSONArray studios = studioObject == null ? null : studioObject.getJSONArray("nodes");
                 if (studios != null && !studios.isEmpty()) result.append("｜制作：").append(studios.getJSONObject(0).getString("name"));
                 result.append("\n   来源：").append(item.getString("siteUrl")).append("\n\n");
-                result.append("   详情：猫眼《").append(ticket.title()).append("》 ").append(ticket.url()).append("\n")
-                        .append("   上映信息：").append(ticket.releaseInfo()).append("\n")
-                        .append("   购票状态：").append(ticket.purchaseStatus()).append("\n");
-                if (ticket.purchasable()) result.append("   购票：打开上方猫眼详情页选择影院和场次\n");
+                if (ticket == null) {
+                    result.append("   中国大陆：暂未查到引进或票务信息（多为日本等地区已上映，可照常介绍）\n");
+                } else if (!ticket.hasMainlandRelease()) {
+                    String info = ticket.releaseInfo();
+                    result.append("   中国大陆：未定档（")
+                            .append(info == null || info.isBlank() ? "无档期信息" : info).append("）\n");
+                    result.append("   猫眼：").append(ticket.url()).append("\n");
+                } else {
+                    String info = ticket.releaseInfo();
+                    result.append("   中国大陆：").append(ticket.purchaseStatus()).append("\n");
+                    result.append("   猫眼：").append(ticket.url()).append("\n");
+                    result.append("   上映信息：").append(info == null ? "无" : info).append("\n");
+                    if (ticket.purchasable()) result.append("   购票：打开上方猫眼详情页选择影院和场次\n");
+                }
                 result.append("\n");
             }
-            if (resultCount == 0) return "最近两个月内暂未查到同时满足‘动漫电影’、‘中国大陆上映’且有可核验购票信息的影片。";
-            result.append("想继续查购票和路线，请告诉我你所在的城市/区县或商圈，例如：‘我在杭州滨江，帮我找附近能看的影院’。\n")
-                    .append("选定电影后还可以说：‘提醒我上映当天去看’，我会生成日历提醒。\n")
-                    .append("说明：具体排片与中国大陆上映状态以猫眼/淘票票页面和影院为准。");
+            if (resultCount == 0) {
+                return "近两个月 AniList 未返回该窗口内的剧场版动画记录（属数据源缺档，不代表没有影片上映）；"
+                        + "建议改用 webSearch 检索「" + now.getYear() + "年 日本 动画电影 上映」，或按指定年份重新查询。";
+            }
+            result.append("说明：以上是作品清单，是否引进中国大陆不影响影片本身的介绍，未引进的作品也是有效答案；"
+                            + "具体排片与票务以猫眼/淘票票和影院为准。\n")
+                    .append("想继续查购票和路线，请告诉我你所在的城市/区县或商圈。\n");
             return result.toString();
         } catch (Exception error) {
             return null;
@@ -717,7 +1067,7 @@ public class AnimeService {
     private JSONObject aniList(String query, JSONObject variables) throws Exception {
         JSONObject payload = JSONObject.of("query", query, "variables", variables);
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create("https://graphql.anilist.co"))
-                .timeout(Duration.ofSeconds(8)).header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(15)).header("Content-Type", "application/json")
                 .header("Accept", "application/json").header("User-Agent", "AnimeAI/1.0")
                 .POST(HttpRequest.BodyPublishers.ofString(payload.toJSONString())).build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

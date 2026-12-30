@@ -38,6 +38,10 @@ public interface SekaiDataObjectQuoteMapper {
 
     int countWithAudio();
 
+    int deleteBySeriesId(@Param("seriesId") Long seriesId);
+
+    int clearCharacterId(@Param("characterId") Long characterId);
+
     int updateByPrimaryKeySelective(SekaiDataObjectQuoteDO record);
 
     int updateByPrimaryKey(SekaiDataObjectQuoteDO record);

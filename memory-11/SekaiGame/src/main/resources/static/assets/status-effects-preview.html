@@ -1,0 +1,47 @@
+<!doctype html>
+<html data-show="status" lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>状态特效预览</title>
+<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/summon-cinema.css">
+<style>
+body{margin:0;background:#10121c;color:#f4f2ea;font-family:system-ui}main{max-width:760px;margin:0 auto;padding:36px 22px}h1{font-size:24px}p{color:#aeb5c8;line-height:1.7}nav{display:flex;flex-wrap:wrap;gap:10px}button{padding:10px 18px;border:1px solid #63718d;border-radius:8px;background:#222b40;color:white;cursor:pointer}button[aria-pressed=true]{border-color:#ffdb89;background:#514332}.preview-stage{display:flex;justify-content:center;gap:50px;align-items:center;padding:70px 0 50px}.preview-card{position:relative;width:160px;height:230px;border:2px solid #6e7b99;border-radius:12px;background:linear-gradient(150deg,#36425b,#192032 70%);display:grid;place-items:center;isolation:isolate}.preview-card b{font-size:48px}.preview-hp{position:relative;padding:18px;background:#263447;border:1px solid #6a8ca4;border-radius:8px}.card-rule-status{bottom:12px}.preview-actions{display:flex;gap:12px}#hint{min-height:52px}@media(max-width:450px){.preview-stage{gap:20px}.preview-card{width:140px}}
+</style>
+<script defer src="/js/astral-orbit.js?v=3"></script>
+<link rel="stylesheet" href="/css/showcase.css?v=1">
+<main id="battle-screen"><h1>状态特效预览</h1><p>卡面持续展示火焰、毒液、电弧、冰晶等状态；点击“播放结算”查看实际触发时的特效。这里是演示，不改变对局。</p><nav id="choices"></nav><p><button id="mixed-two">灼烧＋剧毒</button> <button id="mixed-three">灼烧＋剧毒＋麻痹</button></p><div class="preview-stage"><div class="preview-card" data-zone="monster" data-instance-id="preview"><b id="icon">♠</b><div id="status"></div></div><div class="preview-hp">生命值<br><strong id="lp">8000</strong></div></div><p id="hint"></p><div class="preview-actions"><button id="trigger">播放结算</button><button id="clear">解除状态</button></div><p id="result" role="status"></p></main>
+<script type="module">
+import { cardRuleStatusHtml } from '/js/card-view.js';
+import { statusVisualQueue } from '/js/status-visual-timing.js';
+import { cancelDuelMotion } from '/js/duel-motion.js';
+import { playRuleDrivenEffect, showDamageNumber } from '/js/effects.js';
+const defs={burn:['灼烧','ignite','♨','结束阶段造成伤害，并减少一层。',500],venom:['剧毒','venom','☠','结束阶段造成伤害，层数不衰减。',450],paralyze:['麻痹','paralyze','ϟ','持续限制攻击与改变表示；演示按钮播放状态命中特效。',0],bleed:['出血','bleed','♦','战斗后造成伤害，并减少一层。',400],curse:['诅咒','curse','◎','被破坏时触发诅咒伤害。',700],freeze:['冻结','freeze','❄','持续限制行动；演示按钮播放状态命中特效。',0]};
+Object.assign(defs,{detonate:['延迟爆破','detonate','✹','引信燃烧，实际爆破时触发伤害。',600],seal:['封印','seal','⛓','锁链封锁效果。',0],shelter:['庇护','shelter','◇','晶体护盾抵挡伤害。',0],ward:['防护','ward','◇','结界保护，不能成为对象。',0],pierce:['贯穿','pierce','†','锋刃贯穿防御。',0]});
+let selected=['burn'],active=true;
+const slot=document.querySelector('.preview-card'),hp=document.querySelector('.preview-hp');
+function render(){
+    const state={};
+    if(active)for(const id of selected){
+        if(['burn','venom','bleed','curse'].includes(id)){state.statuses??={};state.statuses[id]=2;}
+        else if(id==='detonate')state.bombTurn=3;
+        else state[{paralyze:'paralyzedUntil',freeze:'frozenUntil',seal:'sealedUntil',shelter:'shelterUntil',ward:'wardUntil',pierce:'piercingUntil'}[id]]=4;
+    }
+    document.querySelector('#status').innerHTML=cardRuleStatusHtml({themedState:state},3);
+    document.querySelector('#icon').textContent=defs[selected[0]][2];
+    document.querySelector('#hint').textContent=selected.map(id=>defs[id][0]).join(' → ')+'：每种展示 1.8 秒，间隔 0.4 秒，循环轮播。';
+    document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(selected.includes(b.dataset.id))));
+    document.querySelector('#trigger').disabled=!active;
+}
+function choose(ids){cancelDuelMotion('preview-change');selected=ids;active=true;document.querySelector('#result').textContent='';render();}
+for(const [id,[label]] of Object.entries(defs)){const b=document.createElement('button');b.textContent=label;b.dataset.id=id;b.onclick=()=>choose([id]);document.querySelector('nav').append(b);}
+document.querySelector('#mixed-two').onclick=()=>choose(['burn','venom']);
+document.querySelector('#mixed-three').onclick=()=>choose(['burn','venom','paralyze']);
+document.querySelector('#trigger').onclick=()=>{
+    for(const id of selected){
+        const [label,action,,,value]=defs[id];
+        const effect={type:'themedAction',action,params:{stacks:2},...(value?{status:id,value:value*2}:{})};
+        const targets=[{target:slot,key:action,recipient:{instanceId:'preview'}}];
+        if(value)targets.push({target:hp,key:'damage'});
+        playRuleDrivenEffect(effect,slot,0,null,{effect,targets,origin:slot,ownerIndex:0,played:false});
+    }
+    document.querySelector('#result').textContent='按顺序播放：'+selected.map(id=>defs[id][0]).join(' → ');
+};
+document.querySelector('#clear').onclick=()=>{cancelDuelMotion('preview-clear');active=false;render();document.querySelector('#result').textContent='状态已解除，待播放的演出已清空。';};render();
+</script></html>

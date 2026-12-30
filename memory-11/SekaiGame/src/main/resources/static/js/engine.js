@@ -1,3 +1,34 @@
+import { settleRuleBattleRecall } from "./rule-recall-runtime.js";
+import { initializeRuleUniqueNames, settleRuleUniqueNames } from "./rule-unique-runtime.js";
+import { cycleRuleCharacter } from "./rule-cycle-runtime.js";
+import { ruleAttackBlockReason, settleRuleTurnDraw, settleRuleEndPhase, ruleBattleDamage } from "./distinct-rule-runtime.js";
+import { settleRuleSummon, settleRuleSpellDestination, settleRuleExpiry, settleRuleBattleMill, settleRuleTokenDepartures } from "./rule-event-runtime.js";
+import { snapshotRuleAilments, settleRuleAilmentForge } from "./rule-ailment-forge-runtime.js";
+import { rotateRuleSpellTarget } from "./rule-prism-runtime.js";
+import { shiftRuleFormation } from "./rule-formation-runtime.js";
+import { ruleWagerAttackBlock, openRuleWager, finishRuleWager, abandonRuleWagers } from "./rule-wager-runtime.js";
+import { pickRuleBookmarkDraw, declareRuleBookmark } from "./rule-bookmark-runtime.js";
+import { settleRuleSkillChain } from "./rule-skill-chain-runtime.js";
+import { snapshotRuleFocus, ruleFocusBlock, recordRuleFocus } from "./rule-focus-runtime.js";
+import { ruleFutureSummonAvailability, futureRuleSummon } from "./rule-future-summon-runtime.js";
+import { ruleHandTrapsActive, ruleTrapCandidates, ruleTrapReady, ruleTrapResponsePlan } from "./rule-hand-trap-runtime.js";
+import { ruleTributeCandidates, ruleTributeSelectionFits } from "./rule-shared-tribute-runtime.js";
+import { settleRuleTurnStart, settleRuleTurnEnd, settleRuleSpellEcho } from "./rule-turn-runtime.js";
+import { recordRuleSummon, ruleSpecialVictory, settleRuleEmptyDeck, settleRuleInheritance } from "./rule-progress-runtime.js";
+import { deferRuleBattleDamage, settleRuleDamageDebts, routeRuleDraw } from "./rule-routing-runtime.js";
+import { settleRuleScriptRotation, reconcileRuleScripts } from "./rule-script-runtime.js";
+import { ruleDrawSource, replaceRuleHealing, compareRuleBattlePower } from "./rule-polarity-runtime.js";
+import { ruleRescuePossible, settleRuleRescue } from "./rule-rescue-runtime.js";
+import { ruleColumnPartner, ruleColumnEchoDestroys, settleRuleColumnEcho } from "./rule-column-runtime.js";
+import { openRuleMarket, tradeRuleMarket } from "./rule-market-runtime.js";
+import { recordRuleRebirth, snapshotRuleRebirth } from "./rule-rebirth-runtime.js";
+import { bindRuleRoyalAnchors, recordRuleRoyalAnchor, recordRuleRoyalDestruction, ruleRoyalDefeatedSeats, resolveRuleRoyalDefeat } from "./rule-royal-runtime.js";
+import { deferRuleSpell } from "./rule-deferred-runtime.js";
+import { rulePaperBlockReason, transmuteRuleSpell } from "./rule-paper-runtime.js";
+import { ruleHandBorrowAvailability, borrowRuleHandSpell } from "./rule-hand-borrow-runtime.js";
+import { ruleLaneTargets, ruleLaneAttackBlock } from "./rule-lane-runtime.js";
+import { ruleBattleGuardMaterial, replaceRuleBattleDestruction } from "./rule-grave-guard.js";
+import { hasRule, ruleAvailability, ruleAllowsEffect, soloAttackAllowed, recordRuleAttack } from "./rule-cards.js";
 import { battleSnapshot, battleReport } from "./battle-report.js";
 /**
  * engine.js
@@ -162,13 +193,23 @@ function destroyMonster(owner, monster, engine, cause = "effect") {
     if (isDestruction && cause === "battle"
         && (monster.cannotBeDestroyedByBattle || monster.destructionPreventedThisTurn)) return false;
     if (isDestruction && cause === "effect" && monster.cannotBeDestroyedByEffect) return false;
+    if (cause === "battle" && engine && replaceRuleBattleDestruction(engine, owner, monster)) return false;
+    const columnPartner = isDestruction && engine && !engine._resolvingRuleColumnEcho
+        ? ruleColumnPartner(engine.state, owner, monster) : null;
+    const destroyedGeneration = monster.fieldGeneration || 0;
+    if (isDestruction && engine) recordRuleRoyalDestruction(engine.state, monster);
 
     if (isDestruction) {
         const curseStacks = Number(monster.themedState?.statuses?.curse) || 0;
-        if (curseStacks > 0) owner.takeDamage((Number(monster.themedState.curseDamage) || 0) * curseStacks);
+        if (curseStacks > 0) {
+            const damage = (Number(monster.themedState.curseDamage) || 0) * curseStacks;
+            owner.takeDamage(damage);
+            engine?.emit("onStatusTick", { card: monster, status: "curse", damage, owner });
+        }
     }
 
     owner.monsterZone.splice(idx, 1);
+    const exileInstead = isDestruction && engine && hasRule(engine.state, "grave_exile");
     const revivesToHand = isDestruction
         && monster.effects?.some(e => e.type === "reviveToHand" || e.type === "REVIVE_TO_HAND");
     if (revivesToHand) {
@@ -178,7 +219,7 @@ function destroyMonster(owner, monster, engine, cause = "effect") {
         monster.canAttack = false;
         monster.hasAttackedThisTurn = true;
         monster.attacksMadeThisTurn = getAttackLimit(monster);
-        if (!monster.isToken) owner.graveyard.push(monster);
+        if (!monster.isToken) (exileInstead ? owner.banished : owner.graveyard).push(monster);
         monster.themedState = {};
     }
 
@@ -190,7 +231,7 @@ function destroyMonster(owner, monster, engine, cause = "effect") {
         sentCard: monster,
         cause,
     };
-    if (!revivesToHand) {
+    if (!revivesToHand && !exileInstead) {
         engine.emit("onSentToGraveyard", event);
         engine.triggerEvent("onSentToGraveyard", event);
     }
@@ -205,11 +246,16 @@ function destroyMonster(owner, monster, engine, cause = "effect") {
             engine.emit("onDestroyByBattle", event);
             engine.triggerEvent("onDestroyByBattle", event);
         }
+        settleRuleInheritance(engine, owner, monster);
+        recordRuleRebirth(engine.state, owner, monster, destroyedGeneration);
+        settleRuleColumnEcho(engine, columnPartner);
     }
     return true;
 }
 
 function resetCardState(card) {
+    if (card.type === "rule") return;
+    card.fieldGeneration = (card.fieldGeneration || 0) + 1;
     card.themedState = {};
     card.currentAttack = card.attack || 0;
     card.currentDefense = card.defense || card.health || 0;
@@ -460,6 +506,7 @@ const effectHandlers = {
         return `造成${ctx.value}伤害并恢复${ctx.value}LP`;
     },
     reviveToHand(ctx) {
+        if (hasRule(ctx.engine.state, "closed_grave")) return "闭幕之后：墓地移动被禁止";
         const chars = ctx.player.graveyard.filter(c => c.type === "monster");
         // 优先使用玩家/效果选定的目标；没有指定目标时才退回"墓地最后一张"。
         const chosen = ctx.targets?.length ? ctx.targets[0] : ctx.target;
@@ -835,6 +882,7 @@ const effectHandlers = {
         return `破坏了对方${t.length}只怪兽`;
     },
     specialSummonFromGraveyard(ctx) {
+        if (hasRule(ctx.engine.state, "closed_grave")) return "闭幕之后：墓地移动被禁止";
         const target = ctx.target;
         if (!target || target.type !== "monster") return "没有可复活的怪兽";
         if (!canSpecialSummon(ctx.player)) return "当回合不能特殊召唤";
@@ -1349,7 +1397,7 @@ const effectHandlers = {
             m.currentHealth = m.defense || m.health || 0;
         });
         let msg = "恢复1500LP，己方怪兽恢复满血";
-        if (hasResonance(ctx.player, 4)) {
+        if (hasResonance(ctx.player, 4) && !hasRule(ctx.engine.state, "closed_grave")) {
             const chars = ctx.player.graveyard.filter(c => c.type === "monster").slice(0, 3);
             for (const c of chars) {
                 const idx = ctx.player.graveyard.indexOf(c);
@@ -1544,6 +1592,7 @@ const effectHandlers = {
 
     // 复活墓地中最后进入的怪兽（旧版兼容）
     reviveRecentGraveyard(ctx) {
+        if (hasRule(ctx.engine.state, "closed_grave")) return "闭幕之后：墓地移动被禁止";
         if (!canSpecialSummon(ctx.player)) return "当回合不能特殊召唤";
         let targetIndex = -1;
         for (let index = ctx.player.graveyard.length - 1; index >= 0; index--) {
@@ -1570,6 +1619,7 @@ const effectHandlers = {
 
     // 八千年的思念：复活最近2回合怪兽，当回合不能攻击/作为素材
     reviveRecentGraveyardV2(ctx) {
+        if (hasRule(ctx.engine.state, "closed_grave")) return "闭幕之后：墓地移动被禁止";
         if (!canSpecialSummon(ctx.player)) return "当回合不能特殊召唤";
         const candidates = ctx.player.graveyard.filter(c => c.type === "monster");
         if (candidates.length === 0) return "墓地没有符合条件的怪兽";
@@ -1839,6 +1889,26 @@ export class GameEngine {
         this.rng = rng; // 可注入的 RNG：PvP 模式下使用 seeded RNG
         this.eventBus = new EventBus();
         this._setupDefaultListeners();
+        this._bindRulePlayerHooks();
+        reconcileRuleScripts(this.state);
+    }
+
+    _bindRulePlayerHooks() {
+        initializeRuleUniqueNames(this.state);
+        for (const player of this.state.players) {
+            Object.defineProperty(player, "_onRuleEmptyDeck", { configurable: true, writable: true,
+                value: () => settleRuleEmptyDeck(this.state, player) });
+            Object.defineProperty(player, "_onRuleDrawn", { configurable: true, writable: true,
+                value: card => routeRuleDraw(this, player, card) });
+            Object.defineProperty(player, "_onRuleDrawSource", { configurable: true, writable: true,
+                value: () => ruleDrawSource(this.state, player) });
+            Object.defineProperty(player, "_onRuleDrawPick", { configurable: true, writable: true,
+                value: source => pickRuleBookmarkDraw(this.state, player, source) });
+            Object.defineProperty(player, "_onRuleDrawSkipped", { configurable: true, writable: true,
+                value: result => this.emit("onRuleDrawSkipped", { player, ...result }) });
+            Object.defineProperty(player, "_onRuleHealing", { configurable: true, writable: true,
+                value: amount => replaceRuleHealing(this.state, player, amount) });
+        }
     }
 
     /** 返回 [0,1) 随机数，PvP 模式下使用同步 RNG */
@@ -1889,16 +1959,19 @@ export class GameEngine {
         if (typeof this.trapConfirmHandler === "function" && owner === this.state.players[0]
             && !(this._trapDecisionCache instanceof Set)) {
             this._pendingReactiveTrapConfirm = { owner, triggerType, eventContext, traps: eligible };
-            this.trapConfirmHandler({ traps: eligible, triggerType });
+            this.trapConfirmHandler({ traps: eligible, triggerType,
+                ...(ruleHandTrapsActive(this.state) ? { responseLimit: CHAIN_RULES.maxReactivePerWindow } : {}) });
             return "";
         }
         return this._runReactiveTraps(owner, triggerType, eventContext, eligible);
     }
 
     _eligibleReactiveTraps(owner, triggerType, eventContext = {}) {
-        return owner.spellTrapZone.filter(card => {
-            if (card.type !== "trap" || !card.faceDown || !card.canActivate || card.setTurn >= this.state.turn) return false;
+        return ruleTrapCandidates(this.state, owner).filter(card => {
+            if (!ruleTrapReady(this.state, owner, card)) return false;
+            if (ruleHandTrapsActive(this.state)) return !!ruleTrapResponsePlan(this, owner, card, triggerType, eventContext);
             return (card.effects || []).some(effect => getEffectTrigger(effect) === triggerType
+                && ruleAllowsEffect(this.state, effect)
                 && (!effect.cost || this._checkCost(owner, effect.cost, { dryRun: true }).ok)
                 && (effect.type !== "themedAction" || this.canActivateThemedEffect(owner, card, effect, eventContext)));
         });
@@ -1916,10 +1989,15 @@ export class GameEngine {
                 if (activated >= CHAIN_RULES.maxReactivePerWindow) break;
                 const shouldActivate = this._trapDecide(owner, trap, triggerType, eventContext);
                 if (!shouldActivate) continue;
-                const effects = (trap.effects || []).filter(effect => getEffectTrigger(effect) === triggerType);
-                const index = owner.spellTrapZone.indexOf(trap);
+                if (!ruleTrapReady(this.state, owner, trap)) continue;
+                const expanded = ruleHandTrapsActive(this.state), fromHand = owner.hand.includes(trap);
+                const plan = expanded ? ruleTrapResponsePlan(this, owner, trap, triggerType, eventContext) : null;
+                if (expanded && !plan) continue;
+                const effects = plan?.effects || (trap.effects || []).filter(effect => getEffectTrigger(effect) === triggerType && ruleAllowsEffect(this.state, effect));
+                if (!effects.length) continue;
+                const origin = fromHand ? owner.hand : owner.spellTrapZone, index = origin.indexOf(trap);
                 if (index < 0) continue;
-                owner.spellTrapZone.splice(index, 1);
+                origin.splice(index, 1);
                 trap.faceDown = false;
                 trap.canActivate = false;
                 const paidCosts = [];
@@ -1927,9 +2005,9 @@ export class GameEngine {
                     if (!effect.cost) continue;
                     if (this._checkCost(owner, effect.cost).ok) paidCosts.push(this.describeCost(effect.cost));
                 }
-                const result = this.triggerAllEffects(owner, trap, triggerType, { ...eventContext, reactiveTrap: true });
+                const result = this.triggerAllEffects(owner, trap, triggerType, { ...eventContext, reactiveTrap: true, ...(plan ? { effectIndices: plan.indices } : {}) });
                 owner.graveyard.push(trap);
-                this.emit("onTrapActivated", { owner, trap, triggerType, sourceCard: trap, sourcePlayer: owner });
+                this.emit("onTrapActivated", { owner, trap, triggerType, sourceCard: trap, sourcePlayer: owner, ...(fromHand ? { fromHand: true } : {}) });
                 const costSuffix = paidCosts.length ? `（${paidCosts.join("，")}）` : "";
                 messages.push(`发动陷阱【${trap.name}】${costSuffix}${result ? `，${result}` : ""}`);
                 activated++;
@@ -1999,8 +2077,10 @@ export class GameEngine {
             specialSummon: true,
             reason,
         };
+        recordRuleSummon(this.state, player, card);
+        const uniqueResult = settleRuleUniqueNames(this, player, card);
         this.emit("onSpecialSummon", event);
-        return this.triggerEvent("onSpecialSummon", event);
+        return [uniqueResult, this.triggerEvent("onSpecialSummon", event)].filter(Boolean).join("，") || null;
     }
 
     // ---------- 元素克制 ----------
@@ -2012,9 +2092,11 @@ export class GameEngine {
     // ---------- 回合流程 ----------
     startTurn({ skipDraw = false } = {}) {
         this.state.turn++;
+        this.state.firstTurn = this.state.turn === 1;
         this._restoreTemporaryBanishments();
         const player = this.state.currentPlayer;
         player.resetTurnState();
+        settleRuleTurnStart(player);
         // 盖放卡必须经过至少一次回合交换才可以发动。
         for (const owner of this.state.players) {
             owner.spellTrapZone.forEach(card => {
@@ -2033,8 +2115,10 @@ export class GameEngine {
         this.state.phase = PHASE.DRAW;
         this.emit("onTurnStart", { player });
         this.triggerEvent("onTurnStart", { player });
-        if (skipDraw) return { success: true, skipped: true, message: "先攻首回合跳过抽卡" };
-        return this.drawCard(player);
+        if (this.state.firstTurn || skipDraw) return { success: true, skipped: true, message: "先攻首回合跳过抽卡" };
+        const drawn = this.drawCard(player);
+        if (drawn.card) settleRuleTurnDraw(this, player);
+        return drawn;
     }
 
     _restoreTemporaryBanishments() {
@@ -2067,7 +2151,10 @@ export class GameEngine {
     }
 
     advancePhase() {
-        const order = [PHASE.DRAW, PHASE.STANDBY, PHASE.MAIN_1, PHASE.BATTLE, PHASE.MAIN_2, PHASE.END];
+        const skipBattle = this.state.turn === 1 || this.state.firstTurn || this.state.currentPlayer.skipBattlePhase;
+        const order = skipBattle
+            ? [PHASE.DRAW, PHASE.STANDBY, PHASE.MAIN_1, PHASE.END]
+            : [PHASE.DRAW, PHASE.STANDBY, PHASE.MAIN_1, PHASE.BATTLE, PHASE.MAIN_2, PHASE.END];
         const idx = order.indexOf(this.state.phase);
         // 目标选择/祭品选择等不在正常顺序内的阶段：indexOf 返回 -1，
         // 不加这层判断会被当成"还能前进"而把阶段跳回抽卡阶段。
@@ -2080,8 +2167,10 @@ export class GameEngine {
 
     endTurn() {
         if (this.state.gameOver) return;
+        const rebirthDue = snapshotRuleRebirth(this.state);
         this.state.phase = PHASE.END;
         const player = this.state.currentPlayer;
+        abandonRuleWagers(this.state, player);
         this.emit("onTurnEnd", { player });
         this.triggerEvent("onTurnEnd", { player });
         resolveThemedTurnEnd(this, player);
@@ -2109,14 +2198,26 @@ export class GameEngine {
         this.state.pendingTribute = null;
         this.state.tributeNeeded = 0;
         this.state.tributeSelected = [];
+        settleRuleDamageDebts(this.state);
+        settleRuleEndPhase(this.state);
+        settleRuleTurnEnd(this, rebirthDue);
+        settleRuleScriptRotation(this.state);
+        // 结束阶段所有效果与弃牌结算完成后，再分别移除对手发动的规则。
+        for (const owner of this.state.players) {
+            if (owner !== player && owner.ruleZone) {
+                settleRuleExpiry(this.state, owner.ruleZone, this);
+                owner.graveyard.push(owner.ruleZone.card);
+                owner.ruleZone = null;
+            }
+        }
         if (this.checkGameOver()) return;
         this.state.switchPlayer();
         this.state.firstTurn = false;
     }
 
-    drawCard(player) {
+    drawCard(player, { effectDraw = false } = {}) {
         const result = player.drawCard();
-        if (result.card && this.state.phase !== PHASE.DRAW && !this._resolvingReactiveTrap) {
+        if (result.card && (effectDraw || this.state.phase !== PHASE.DRAW) && !this._resolvingReactiveTrap) {
             const opponent = this.state.players.find(owner => owner !== player);
             const trapResult = this._resolveReactiveTraps(opponent, "onOpponentDraw", {
                 drawnCard: result.card, sourceCard: result.card, sourcePlayer: player,
@@ -2151,6 +2252,9 @@ export class GameEngine {
     }
 
     resetFieldCard(card) { resetCardState(card); }
+    retireRuleDuplicate(owner, card) {
+        return sendMonsterToGraveyard(owner, card, this, "rule_unique_names");
+    }
     destroyFieldMonster(owner, card) {
         const destroyed = destroyMonster(owner, card, this);
         // 领域源卡被效果破坏时立即清算它留下的 ongaku 攻防修。
@@ -2161,12 +2265,17 @@ export class GameEngine {
         return { ...eventContext, player, card, effect, engine: this, gameState: this.state,
             opponent: this.state.players.find(owner => owner !== player) };
     }
-    getMonsterEffectAvailability(player, card, index) {
+    getMonsterEffectAvailability(player, card, index, { resolvingSelection = false } = {}) {
         const blocked = reason => ({ canActivate: false, reason });
         const effect = card?.effects?.[index];
+        const focusBlock = ruleFocusBlock(this.state, card, "skill");
+        if (focusBlock) return blocked(focusBlock);
+        if (!ruleAllowsEffect(this.state, effect)) return blocked("闭幕之后：此效果被禁止");
+        if (hasRule(this.state, "silent")) return blocked("静默展厅：不能发动场上角色主动技能");
         if (this.state.gameOver || player !== this.state.currentPlayer) return blocked("等待自己的回合");
-        if (![PHASE.MAIN_1, PHASE.MAIN_2].includes(this.state.phase)) return blocked("只能在主要阶段发动");
-        if (!player.monsterZone.includes(card) || !card.faceUp || effect?.trigger !== "manual") return blocked("需要己方表侧怪兽的主动技");
+        if (![PHASE.MAIN_1, PHASE.MAIN_2].includes(this.state.phase)
+            && !(resolvingSelection && [PHASE.TARGET_SELECT, PHASE.GRAVEYARD_SELECT].includes(this.state.phase))) return blocked("只能在主要阶段发动");
+        if (!player.monsterZone.includes(card) || !card.faceUp || !effect || getEffectTrigger(effect) !== "manual") return blocked("需要己方表侧怪兽的主动技");
         if (card.effectNegated || card.themedState?.sealedUntil >= this.state.turn) return blocked("效果已被无效或封印");
         if (Number(card.themedState?.statuses?.curse) > 0) return blocked("诅咒中，不能发动效果");
         if (activeDomain(this, this.state.opponentPlayer, "wuji")) return blocked("对方领域封锁怪兽效果");
@@ -2178,12 +2287,13 @@ export class GameEngine {
         if (effect.action === "charge" && card.themedState?.charges >= 3) return blocked("蓄力已达上限 3");
         if (effect.action === "ensemble" && card.hasAttackedThisTurn) return blocked("本回合已攻击，不能用攻击机会换取补给");
         const targetType = this.getEffectTargetType(effect);
-        if (targetType !== "none" && !this.getValidTargets(player, effect).length) return blocked(effect.action === "combust" ? "需要已灼烧的合法表侧目标" : "没有合法目标");
+        if (!["none", "enemy_player", "self_player", "both_players"].includes(targetType) && !this.getValidTargets(player, effect).length) return blocked(effect.action === "combust" ? "需要已灼烧的合法表侧目标" : "没有合法目标");
         if (effect.type === "themedAction" && !this.canActivateThemedEffect(player, card, effect)) return blocked("资源或场面条件不足，请查看下方技能说明");
         return { canActivate: true, reason: "本回合可发动" };
     }
 
     canActivateThemedEffect(player, card, effect, eventContext = {}) {
+        if (!ruleAllowsEffect(this.state, effect)) return false;
         const index = card.effects.indexOf(effect);
         if (player.themedUses?.[`${card.id}:${index}`] === this.state.turn) return false;
         if (card.themedState?.sealedUntil >= this.state.turn) return false;
@@ -2195,6 +2305,10 @@ export class GameEngine {
         if (level >= 7) return 2;
         if (level >= 5) return 1;
         return 0;
+    }
+
+    getTributeCandidates(player) {
+        return ruleTributeCandidates(this.state, player);
     }
 
     normalSummon(player, cardIndex, position = "attack", faceDown = false) {
@@ -2216,7 +2330,7 @@ export class GameEngine {
         if (player.monsterZone.length >= GAME_CONFIG.MAX_MONSTER_ZONE && this.getTributeNeeded(card.level) === 0) return { success: false, message: "怪兽区已满" };
 
         const needed = this.getTributeNeeded(card.level);
-        if (player.monsterZone.length < needed) return { success: false, message: `需要${needed}只祭品，场上只有${player.monsterZone.length}只` };
+        if ((hasRule(this.state, "shared_tribute") ? this.getTributeCandidates(player).length : player.monsterZone.length) < needed && !ruleFutureSummonAvailability(this, player, card).canBorrow) return { success: false, message: `需要${needed}只合法祭品` };
 
         if (needed > 0) {
             this.state.pendingTribute = { player, cardIndex, card, needed, selected: [], previousPhase: this.state.phase, setFaceDown: faceDown };
@@ -2229,18 +2343,25 @@ export class GameEngine {
         return this._executeSummon(player, cardIndex, position, faceDown);
     }
 
+    futureRuleSummon(player, instanceId, faceDown = false) {
+        return futureRuleSummon(this, player, instanceId, faceDown);
+    }
+
     selectTribute(card) {
         const pt = this.state.pendingTribute;
         if (!pt) return { success: false, message: "没有待处理的祭品选择" };
-        if (!pt.player.monsterZone.includes(card)) return { success: false, message: "只能选择己方场上的怪兽作为祭品" };
+        if (!pt.player.monsterZone.includes(card) && !(hasRule(this.state, "shared_tribute")
+            && card.faceUp && this.state.players.some(owner => owner !== pt.player && owner.monsterZone.includes(card)))) return { success: false, message: "只能选择当前合法的场上祭品" };
         if (card.cannotUseAsMaterial) return { success: false, message: `${card.name}不能用作召唤素材` };
         if (Number(card?.themedState?.statuses?.curse) > 0) return { success: false, message: "被诅咒的怪兽不能作为祭品" };
         if (pt.selected.includes(card)) {
             pt.selected = pt.selected.filter(c => c !== card);
+            if (pt.selectedGenerations) delete pt.selectedGenerations[card.instanceId];
             return { success: true, message: `取消选择${card.name}` };
         }
         if (pt.selected.length >= pt.needed) return { success: false, message: "已选满祭品" };
         pt.selected.push(card);
+        (pt.selectedGenerations ||= {})[card.instanceId] = card.fieldGeneration || 0;
         return { success: true, message: `选择了${card.name} (${pt.selected.length}/${pt.needed})` };
     }
 
@@ -2248,9 +2369,19 @@ export class GameEngine {
         const pt = this.state.pendingTribute;
         if (!pt) return { success: false, message: "没有待处理的祭品选择" };
         if (pt.player !== this.state.currentPlayer) return { success: false, message: "只能在自己的回合确认祭品" };
+        if ((hasRule(this.state, "shared_tribute") || pt.selectedGenerations) && (this.state.phase !== PHASE.TRIBUTE_SELECT
+            || (pt.player.normalSummonUsed && pt.player.additionalNormalSummon <= 0))) return { success: false, message: "原召唤时机或次数已失效" };
         if (pt.selected.length !== pt.needed) return { success: false, message: `还需要选择${pt.needed - pt.selected.length}只祭品` };
-        if (pt.selected.some(card => !pt.player.monsterZone.includes(card) || card.cannotUseAsMaterial) || !pt.player.hand.includes(pt.card)) return { success: false, message: "祭品或召唤卡已经不在原区域" };
-        for (const tribute of pt.selected) { sendMonsterToGraveyard(pt.player, tribute, this, "tribute"); }
+        const candidates = hasRule(this.state, "shared_tribute") || pt.selectedGenerations ? this.getTributeCandidates(pt.player)
+            : pt.player.monsterZone.filter(card => !card.cannotUseAsMaterial);
+        if (new Set(pt.selected).size !== pt.needed || pt.selected.some(card => !candidates.includes(card)
+            || (pt.selectedGenerations?.[card.instanceId] !== undefined && pt.selectedGenerations[card.instanceId] !== (card.fieldGeneration || 0)))
+            || !pt.player.hand.includes(pt.card)) return { success: false, message: "祭品或召唤卡已经失效" };
+        if (!ruleTributeSelectionFits(this.state, pt.player, pt.selected)) return { success: false, message: "必须献祭至少一只己方角色，为召唤腾出位置" };
+        const tributes = pt.selected.map(tribute => ({ tribute, owner: this.state.players.find(owner => owner.monsterZone.includes(tribute)) }));
+        for (const { tribute, owner } of tributes) {
+            sendMonsterToGraveyard(owner, tribute, this, "tribute");
+        }
         const wasSetFaceDown = pt.setFaceDown;
         this.state.pendingTribute = null;
         this.state.phase = pt.previousPhase || PHASE.MAIN_1;
@@ -2286,13 +2417,18 @@ export class GameEngine {
         card.doubleAttackThisTurn = false;
         card.wasFlipSummoned = false;
         card.setTurn = this.state.turn;
+        card.fieldGeneration = (card.fieldGeneration || 0) + 1;
         player.monsterZone.push(card);
         player.normalSummonUsed = true;
         player.normalSummonTurn = this.state.turn;
 
         let msg = faceDown ? `盖放了${card.name}` : `通常召唤了${card.name}`;
         const summonEvent = { sourceCard: card, sourcePlayer: player, summonedCard: card };
+        recordRuleSummon(this.state, player, card);
+        const uniqueResult = settleRuleUniqueNames(this, player, card);
+        if (uniqueResult) msg += `，${uniqueResult}`;
         this.emit("onSummon", summonEvent);
+        settleRuleSummon(this, player, card, { faceDown });
 
         if (!faceDown) {
             const effResult = this.triggerEvent("onSummon", summonEvent);
@@ -2304,13 +2440,70 @@ export class GameEngine {
         return { success: true, message: msg, card };
     }
 
+    getActivationEffect(card) {
+        return (card.effects?.length ? card.effects : card.effect ? [card.effect] : []).find(effect => ruleAllowsEffect(this.state, effect));
+    }
+
+    checkSpellCosts(player, card, fromHand) {
+        if (hasRule(this.state, "no_spells")) return { ok: false, reason: "素色舞台：不能发动魔法，仍可盖放" };
+        const toll = fromHand && hasRule(this.state, "spell_toll") ? 300 : 0;
+        const trigger = card.isFieldSpell ? "field" : "manual";
+        const costs = (card.effects || []).filter(e => getEffectTrigger(e) === trigger && ruleAllowsEffect(this.state, e)).map(e => e.cost).filter(Boolean);
+        const lp = toll + costs.filter(c => c.type === "payLife").reduce((sum, c) => sum + c.value, 0);
+        const discards = costs.filter(c => c.type === "discard").reduce((sum, c) => sum + c.value, 0);
+        if (lp && player.lp <= lp) return { ok: false, reason: `LP不足（总费用${lp}，不能支付至0LP）` };
+        if (player.hand.filter(c => c !== card).length < discards) return { ok: false, reason: "手牌不足以支付全部代价" };
+        return { ok: true, toll };
+    }
+
     // ---------- 魔法卡发动 ----------
-    activateSpell(player, cardIndex, selectedTarget = null) {
+    activateRule(player, cardIndex) {
+        const card = player.hand[cardIndex];
+        const check = ruleAvailability(this.state, player, card);
+        if (!check.canPlay) return { success: false, message: check.reason };
+        player.hand.splice(cardIndex, 1);
+        player.ruleZone = { card, activatedTurn: this.state.turn };
+        openRuleMarket(this.state, player.ruleZone);
+        if (card.ruleKind === "royal_anchor") bindRuleRoyalAnchors(this.state);
+        this._bindRulePlayerHooks();
+        return { success: true, card, isRule: true, message: `发动规则「${card.name}」：${card.description}` };
+    }
+
+    tradeRuleMarket(player, ruleInstanceId, offeredInstanceId, wantedInstanceId) {
+        return tradeRuleMarket(this.state, player, ruleInstanceId, offeredInstanceId, wantedInstanceId);
+    }
+
+    declareRuleBookmark(player, ruleId, type) {
+        return declareRuleBookmark(this, player, ruleId, type);
+    }
+
+    cycleRuleCharacter(player, ruleId, instanceId) {
+        return cycleRuleCharacter(this, player, ruleId, instanceId);
+    }
+
+    shiftRuleFormation(player, ruleId, firstId, firstGeneration, secondId, secondGeneration) {
+        return shiftRuleFormation(this, player, ruleId, firstId, firstGeneration, secondId, secondGeneration);
+    }
+
+    getRuleHandBorrowAvailability(player, ruleId, spellId) {
+        return ruleHandBorrowAvailability(this, player, ruleId, spellId);
+    }
+
+    borrowRuleHandSpell(player, ruleId, spellId, targetId = null, targetGeneration = 0) {
+        return borrowRuleHandSpell(this, player, ruleId, spellId, targetId, targetGeneration);
+    }
+
+    activateSpell(player, cardIndex, selectedTarget = null, expectedInstanceId = null) {
+        if (expectedInstanceId && player.hand[cardIndex]?.instanceId !== expectedInstanceId) return { success: false, message: "卡牌已离开原手牌位置，忽略重复发动" };
+        if (player.hand[cardIndex]?.type === "rule") return this.activateRule(player, cardIndex);
         this._lastRevivedCard = null;
         if (this.state.gameOver) return { success: false, message: "游戏已结束" };
         if (player !== this.state.currentPlayer) return { success: false, message: "只能在自己的回合发动魔法" };
         const card = player.hand[cardIndex];
         if (!card || card.type !== "spell") return { success: false, message: "不是魔法卡" };
+        if (hasRule(this.state, "no_spells")) return { success: false, message: "素色舞台：不能发动魔法，仍可盖放" };
+        const ruleCheck = this.canPlayEffect(player, card);
+        if (!ruleCheck.canPlay) return { success: false, message: ruleCheck.reason };
         if (card.cannotActivateThisTurn) return { success: false, message: `${card.name}本回合不能发动` };
         const inMainPhase = this.state.phase === PHASE.MAIN_1 || this.state.phase === PHASE.MAIN_2;
         const resolvingSelection = selectedTarget && (this.state.phase === PHASE.TARGET_SELECT || this.state.phase === PHASE.GRAVEYARD_SELECT);
@@ -2320,7 +2513,7 @@ export class GameEngine {
             const playable = this.canPlayEffect(player, card);
             if (!playable.canPlay) return { success: false, message: playable.reason || "条件、资源不足或同名效果本回合已使用" };
         }
-        const primaryEffect = card.effect || card.effects?.[0];
+        const primaryEffect = this.getActivationEffect(card);
         const targetType = this.getEffectTargetType(primaryEffect);
         const requiresTarget = !["none", "enemy_player", "self_player", "both_players"].includes(targetType);
         if (requiresTarget && !selectedTarget) {
@@ -2341,21 +2534,24 @@ export class GameEngine {
         // 干跑时排除这张卡自身：发动中的卡已经离开手牌，不能同时充当自己的弃牌代价。
         if (card.effects) {
             for (const eff of card.effects) {
-                if (!eff.cost) continue;
+                if (!eff.cost || !ruleAllowsEffect(this.state, eff)) continue;
                 const costCheck = this._checkCost(player, eff.cost, { dryRun: true, exclude: card });
                 if (!costCheck.ok) return { success: false, message: costCheck.reason };
             }
         }
 
+        const combinedCost = this.checkSpellCosts(player, card, true);
+        if (!combinedCost.ok) return { success: false, message: combinedCost.reason };
         player.hand.splice(cardIndex, 1);
+        if (combinedCost.toll) player.takeDamage(combinedCost.toll);
 
         // 确认可以发动后再实际支付代价，并且只支付本次真正会结算的效果的代价。
         // 付费文案回传进发动消息：玩家能看到 LP 为什么少了，而不是只看到卡效结算。
-        const paidCosts = [];
+        const paidCosts = combinedCost.toll ? ["规则额外支付300LP"] : [];
         const payTrigger = card.isFieldSpell ? "field" : "manual";
         if (card.effects) {
             for (const eff of card.effects) {
-                if (eff.cost && getEffectTrigger(eff) === payTrigger) {
+                if (eff.cost && ruleAllowsEffect(this.state, eff) && getEffectTrigger(eff) === payTrigger) {
                     if (this._checkCost(player, eff.cost).ok) paidCosts.push(this.describeCost(eff.cost));
                 }
             }
@@ -2373,15 +2569,19 @@ export class GameEngine {
             return { success: true, message: `发动了场地魔法${card.name}${costSuffix}${result ? "，" + result : ""}`, card, isFieldSpell: true };
         }
 
-        const result = selectedTarget
+        const deferred = deferRuleSpell(this, player, card, selectedTarget);
+        const transmuted = deferred ? null : transmuteRuleSpell(this, player, card);
+        const result = deferred || transmuted || (selectedTarget
             ? this.triggerEffect(player, card, selectedTarget)
-            : this.triggerAllEffects(player, card, "manual");
-        player.graveyard.push(card);
+            : this.triggerAllEffects(player, card, "manual"));
+        const ruleEcho = deferred || transmuted ? null : settleRuleSpellEcho(this, player, card);
+        if (!deferred) settleRuleSpellDestination(this.state, player, card);
         const opponent = this.state.players.find(owner => owner !== player);
         const trapResult = this._resolveReactiveTraps(opponent, "onOpponentSpell", {
             activatedCard: card, sourceCard: card, sourcePlayer: player,
         });
-        return { success: true, message: `发动了${card.name}${costSuffix}${result ? "，" + result : ""}${trapResult ? "，" + trapResult : ""}`, card };
+        return { success: true, message: `发动了${card.name}${costSuffix}${result ? "，" + result : ""}${ruleEcho ? "，" + ruleEcho : ""}${trapResult ? "，" + trapResult : ""}`, card,
+            ...(deferred ? { ruleDeferred: true } : {}), ...(transmuted ? { ruleTransmuted: true } : {}) };
     }
 
     /** 代价的统一文案：发动消息、战斗日志与陷阱结算共用，避免把弃牌误报成"支付0LP"。 */
@@ -2458,7 +2658,7 @@ export class GameEngine {
             if (summonedThisTurn && player.additionalNormalSummon <= 0) return { success: false, message: "本回合已进行过通常召唤" };
 
             const needed = this.getTributeNeeded(card.level);
-            if (player.monsterZone.length < needed) return { success: false, message: `需要${needed}只祭品，场上只有${player.monsterZone.length}只` };
+            if ((hasRule(this.state, "shared_tribute") ? this.getTributeCandidates(player).length : player.monsterZone.length) < needed && !ruleFutureSummonAvailability(this, player, card).canBorrow) return { success: false, message: `需要${needed}只合法祭品` };
 
             if (needed > 0) {
                 this.state.pendingTribute = { player, cardIndex, card, needed, selected: [], previousPhase: this.state.phase, setFaceDown: true };
@@ -2488,7 +2688,7 @@ export class GameEngine {
     activateSetTrap(player, trap) {
         const check = this.canActivateTrapManually(player, trap);
         if (!check.canActivate) return { success: false, message: check.reason };
-        const effects = (trap.effects || []).filter(effect => effect.type === "themedAction"
+        const effects = (trap.effects || []).filter(effect => ruleAllowsEffect(this.state, effect)).filter(effect => effect.type === "themedAction"
             ? this.canActivateThemedEffect(player, trap, effect, { reactiveTrap: true, manualActivation: true })
             : getEffectTrigger(effect) === "manual");
         if (effects.length === 0) return { success: false, message: "当前不满足陷阱的发动条件" };
@@ -2519,6 +2719,11 @@ export class GameEngine {
     }
 
     canActivateSetSpell(player, card, selectedTarget = null) {
+        if (card?.type === "spell") {
+            const playable = this.canPlayEffect(player, card);
+            if (!playable.canPlay) return { canActivate: false, reason: playable.reason };
+        }
+        if (hasRule(this.state, "no_spells")) return { canActivate: false, reason: "素色舞台：不能发动魔法，仍可盖放" };
         if (!card || card.type !== "spell" || !card.faceDown) return { canActivate: false, reason: "这不是盖放的魔法卡" };
         if (player !== this.state.currentPlayer) return { canActivate: false, reason: "只能在自己的回合发动魔法" };
         if (!player.spellTrapZone.includes(card)) return { canActivate: false, reason: "该魔法卡不在你的后场" };
@@ -2536,7 +2741,7 @@ export class GameEngine {
             const playable = this.canPlayEffect(player, card);
             if (!playable.canPlay) return { canActivate: false, reason: playable.reason || "条件、资源不足或同名效果本回合已使用" };
         }
-        const effect = card.effect || card.effects?.[0];
+        const effect = this.getActivationEffect(card);
         const targetType = this.getEffectTargetType(effect);
         if (!["none", "enemy_player", "self_player", "both_players"].includes(targetType)
             && this.getValidTargets(player, effect).length === 0) {
@@ -2548,7 +2753,7 @@ export class GameEngine {
     activateSetSpell(player, card, selectedTarget = null) {
         const check = this.canActivateSetSpell(player, card, selectedTarget);
         if (!check.canActivate) return { success: false, message: check.reason };
-        const effect = card.effect || card.effects?.[0];
+        const effect = this.getActivationEffect(card);
         const targetType = this.getEffectTargetType(effect);
         const requiresTarget = !["none", "enemy_player", "self_player", "both_players"].includes(targetType);
         if (requiresTarget && !selectedTarget) return { success: false, needsTarget: true, targetType, message: "请选择合法目标" };
@@ -2561,12 +2766,12 @@ export class GameEngine {
             // 原来的实现只查第一段效果、并把所有失败都报成"LP不足"，弃牌类代价会被误报。
             const payTrigger = card.isFieldSpell ? "field" : "manual";
             for (const eff of card.effects || []) {
-                if (!eff.cost) continue;
+                if (!eff.cost || !ruleAllowsEffect(this.state, eff)) continue;
                 const costCheck = this._checkCost(player, eff.cost, { dryRun: true });
                 if (!costCheck.ok) return { success: false, message: costCheck.reason };
             }
             for (const eff of card.effects || []) {
-                if (eff.cost && getEffectTrigger(eff) === payTrigger) this._checkCost(player, eff.cost);
+                if (eff.cost && ruleAllowsEffect(this.state, eff) && getEffectTrigger(eff) === payTrigger) this._checkCost(player, eff.cost);
             }
         }
         const paidCosts = card.rulesVersion
@@ -2584,11 +2789,15 @@ export class GameEngine {
             const fieldMessage = this.triggerAllEffects(player, card, "field");
             return { success: true, message: `翻开发动场地魔法${card.name}${costSuffix}${fieldMessage ? `：${fieldMessage}` : ""}`, card, isFieldSpell: true };
         }
-        const effectMessage = selectedTarget
+        const deferred = deferRuleSpell(this, player, card, selectedTarget);
+        const transmuted = deferred ? null : transmuteRuleSpell(this, player, card);
+        const effectMessage = deferred || transmuted || (selectedTarget
             ? this.triggerEffect(player, card, selectedTarget)
-            : this.triggerAllEffects(player, card, "manual");
-        player.graveyard.push(card);
-        return { success: true, message: `发动了${card.name}${costSuffix}：${effectMessage}`, card };
+            : this.triggerAllEffects(player, card, "manual"));
+        const ruleEcho = deferred || transmuted ? null : settleRuleSpellEcho(this, player, card);
+        if (!deferred) settleRuleSpellDestination(this.state, player, card);
+        return { success: true, message: `发动了${card.name}${costSuffix}：${effectMessage}${ruleEcho ? "，" + ruleEcho : ""}`, card,
+            ...(deferred ? { ruleDeferred: true } : {}), ...(transmuted ? { ruleTransmuted: true } : {}) };
     }
 
     // ---------- 翻转召唤 ----------
@@ -2616,10 +2825,14 @@ export class GameEngine {
         let msg = `翻转召唤了${card.name}`;
         // 触发翻转效果
         const flipEvent = { sourceCard: card, sourcePlayer: player, flippedCard: card };
+        recordRuleRoyalAnchor(this.state, player, card);
+        const uniqueResult = settleRuleUniqueNames(this, player, card);
+        if (uniqueResult) msg += `，${uniqueResult}`;
         this.emit("onFlip", flipEvent);
         const flipResult = this.triggerEvent("onFlip", flipEvent);
         if (flipResult) msg += `，${flipResult}`;
 
+        recordRuleSummon(this.state, player, card);
         this.emit("onSummon", { sourceCard: card, sourcePlayer: player, summonedCard: card, isFlipSummon: true });
         return { success: true, message: msg, card };
     }
@@ -2670,8 +2883,12 @@ export class GameEngine {
 
     // ---------- 效果处理 ----------
     triggerAllEffects(player, card, triggerType, eventContext = {}) {
+        if (card) this.eventBus.emit("onEffectBatchStarted", { card });
+        if (triggerType === "manual" && card.type === "monster" && player.monsterZone.includes(card) && hasRule(this.state, "silent")) return null;
         if (this.state.gameOver || !card) return null;
-        const resolvingMonsterTarget = !!eventContext.selectedTarget
+        if (triggerType === "manual" && card.type === "monster" && player.monsterZone.includes(card)
+            && ruleFocusBlock(this.state, card, "skill")) return null;
+        const resolvingMonsterTarget = (!!eventContext.selectedTarget || (eventContext.ruleSkillChain && eventContext.resolvingSelection))
             && (this.state.phase === PHASE.TARGET_SELECT || this.state.phase === PHASE.GRAVEYARD_SELECT);
         if (triggerType === "manual" && card.type === "monster" &&
             (player !== this.state.currentPlayer || !player.monsterZone.includes(card) || !card.faceUp ||
@@ -2685,9 +2902,12 @@ export class GameEngine {
         const effects = card.effects || [];
         if (!effects.length && card.effect) return this._triggerLegacyEffect(player, card, triggerType, eventContext);
         const messages = [];
+        const attemptedIndices = [], ruleChainGeneration = card.fieldGeneration || 0;
+        let resolvedEffect = false;
         for (const [index, eff] of effects.entries()) {
-            if (getEffectTrigger(eff) !== triggerType) continue;
+            if (getEffectTrigger(eff) !== triggerType || !ruleAllowsEffect(this.state, eff)) continue;
             if (eventContext.effectIndex != null && eventContext.effectIndex !== index) continue;
+            if (eventContext.effectIndices && !eventContext.effectIndices.includes(index)) continue;
             if (!this._checkEffectCondition(player, eff.condition)) continue;
             const themed = eff.type === "themedAction";
             const key = `${card.id}:${index}`;
@@ -2705,8 +2925,9 @@ export class GameEngine {
             if (themed) (player.themedUses ||= {})[key] = this.state.turn;
             else if (eff.oncePerTurn || eff.limit?.oncePerTurn) card.oncePerTurnUsed = true;
             const selectedTarget = eventContext.selectedTarget ?? (triggerType === "onAttacked" ? eventContext.attacker : null);
+            attemptedIndices.push(index);
             const result = this._executeEffect(player, card, eff, selectedTarget, eventContext);
-            if (result) messages.push(result);
+            if (result) { messages.push(result); resolvedEffect = true; }
         }
         if (triggerType === "manual" && card.type === "monster" && !eventContext.reactiveTrap) {
             const opponent = this.state.players.find(owner => owner !== player);
@@ -2715,10 +2936,18 @@ export class GameEngine {
             });
             if (trapResult) messages.push(trapResult);
         }
+        if (triggerType === "manual" && resolvedEffect) {
+            const chain = settleRuleSkillChain(this, player, card, attemptedIndices, ruleChainGeneration, effects, eventContext);
+            if (chain) messages.push(chain);
+        }
         return messages.join("，") || null;
     }
 
     _executeEffect(player, card, eff, selectedTarget = null, eventContext = {}) {
+        if (!ruleAllowsEffect(this.state, eff)) return null;
+        const focusedSkill = card.type === "monster" && player.monsterZone.includes(card) && getEffectTrigger(eff) === "manual";
+        if (focusedSkill && ruleFocusBlock(this.state, card, "skill")) return null;
+        const focusSnapshot = focusedSkill ? snapshotRuleFocus(this.state, card) : null;
         const opp = player === this.state.currentPlayer ? this.state.opponentPlayer : this.state.currentPlayer;
 
         // 检查效果处理器是否存在
@@ -2750,6 +2979,8 @@ export class GameEngine {
             effect: eff,
         };
 
+        rotateRuleSpellTarget(ctx);
+        const ruleAilmentsBefore = snapshotRuleAilments(this.state);
         // 宫崎奏效果②：对方回合对方发动效果时，数值增减减半；非数值效果则对方丢1张手牌
         const isOpponentTurn = player === this.state.opponentPlayer;
         if (isOpponentTurn && eff.type !== "effectDisruptor" && eff.type !== "recycleWaterAndProtect" && eff.type !== "buffAllyOnDestroy") {
@@ -2763,7 +2994,10 @@ export class GameEngine {
                 const isStatEffect = statEffectTypes.includes(eff.type);
                 if (!isStatEffect) {
                     // 非数值效果：执行后让对方丢1张手牌
-                    const result = handler(ctx);
+                    const result = this._invokeEffectHandler(handler, ctx);
+                    if (result) recordRuleFocus(this.state, "skill", focusSnapshot);
+                    settleRuleAilmentForge(this, ruleAilmentsBefore);
+                    settleRuleTokenDepartures(this.state);
                     if (player.hand.length > 0) {
                         const discarded = player.hand.pop();
                         player.graveyard.push(discarded);
@@ -2779,16 +3013,31 @@ export class GameEngine {
             }
         }
 
-        return handler(ctx);
+        const result = this._invokeEffectHandler(handler, ctx);
+        if (result) recordRuleFocus(this.state, "skill", focusSnapshot);
+        settleRuleAilmentForge(this, ruleAilmentsBefore);
+        settleRuleTokenDepartures(this.state);
+        return result;
+    }
+
+    _invokeEffectHandler(handler, context) {
+        // Presentation observes the exact resolution context, after rule target rotation.
+        this.eventBus.emit("onEffectResolving", context);
+        const result = handler(context);
+        this.eventBus.emit("onEffectResolved", { context, result });
+        return result;
     }
 
     _triggerLegacyEffect(player, card, triggerType = "manual", eventContext = {}) {
         const eff = card.effect;
-        if (!eff) return null;
+        if (!eff || !ruleAllowsEffect(this.state, eff)) return null;
         if (getEffectTrigger(eff) !== triggerType) return null;
         const opp = player === this.state.currentPlayer ? this.state.opponentPlayer : this.state.currentPlayer;
         const handler = effectHandlers[eff.type];
         if (!handler) return null;
+        const focusedSkill = triggerType === "manual" && card.type === "monster" && player.monsterZone.includes(card);
+        if (focusedSkill && ruleFocusBlock(this.state, card, "skill")) return null;
+        const focusSnapshot = focusedSkill ? snapshotRuleFocus(this.state, card) : null;
         const ctx = {
             ...eventContext,
             gameState: this.state,
@@ -2804,8 +3053,12 @@ export class GameEngine {
             engine: this,
             targetSpec: null,
             duration: null,
+            effect: eff,
         };
-        return handler(ctx);
+        const result = this._invokeEffectHandler(handler, ctx);
+        if (result) recordRuleFocus(this.state, "skill", focusSnapshot);
+        settleRuleTokenDepartures(this.state);
+        return result;
     }
 
     triggerEffect(player, card, selectedTarget = null) {
@@ -2822,6 +3075,7 @@ export class GameEngine {
     }
 
     getValidTargets(player, effect) {
+        if (!ruleAllowsEffect(this.state, effect)) return [];
         const tt = this.getEffectTargetType(effect);
         const opp = player === this.state.currentPlayer ? this.state.opponentPlayer : this.state.currentPlayer;
         // 卡面声明了 target（owner/selector/filters）时，合法目标必须以声明为准：
@@ -2844,11 +3098,21 @@ export class GameEngine {
     }
 
     canPlayEffect(player, card) {
+        const effects = card.effects?.length ? card.effects : card.effect ? [card.effect] : [];
+        if (effects.length && effects.every(effect => !ruleAllowsEffect(this.state, effect))) return { canPlay: false, reason: "闭幕之后：所有实际效果均被禁止" };
+        if (card.type === "spell") {
+            const cost = this.checkSpellCosts(player, card, player.hand.includes(card));
+            if (!cost.ok) return { canPlay: false, reason: cost.reason };
+        }
+        if (card.type === "rule") return ruleAvailability(this.state, player, card);
+        if (card.type === "spell" && hasRule(this.state, "no_spells")) return { canPlay: false, reason: "素色舞台：不能发动魔法，仍可盖放" };
+        const paperBlock = rulePaperBlockReason(this.state, player, card);
+        if (paperBlock) return { canPlay: false, reason: paperBlock };
         if (card.rulesVersion) {
             // 代价检查必须走 _checkCost：LP / 弃牌等不同类型的资源耗尽条件不同，
             // 用 player.lp > cost.value 统一判断会把弃牌代价误判成可用（或反之）。
             const failedCost = (card.effects || [])
-                .filter(effect => effect.cost)
+                .filter(effect => effect.cost && ruleAllowsEffect(this.state, effect))
                 .map(effect => this._checkCost(player, effect.cost, { dryRun: true, exclude: card }))
                 .find(check => !check.ok);
             if (failedCost) return { canPlay: false, reason: failedCost.reason };
@@ -2857,9 +3121,9 @@ export class GameEngine {
             return { canPlay: available, reason: available ? "" : "条件、资源不足或同名效果本回合已使用" };
         }
         if (!card.effect && (!card.effects || card.effects.length === 0)) return { canPlay: true, reason: "" };
-        const tt = this.getEffectTargetType(card.effect || (card.effects && card.effects[0]));
+        const tt = this.getEffectTargetType(this.getActivationEffect(card));
         if (tt === "none" || tt === "enemy_player" || tt === "self_player" || tt === "both_players") return { canPlay: true, reason: "" };
-        const targets = this.getValidTargets(player, card.effect || (card.effects && card.effects[0]));
+        const targets = this.getValidTargets(player, this.getActivationEffect(card));
         return targets.length > 0 ? { canPlay: true, reason: "" } : { canPlay: false, reason: "没有合法目标" };
     }
 
@@ -2867,10 +3131,22 @@ export class GameEngine {
     getEffectiveAttack(monster) {
         if (monster.position === MONSTER_POSITION.DEFENSE) return 0;
         if (monster.cannotAttack) return 0;
-        return monster.currentAttack;
+        return hasRule(this.state, "reverse_scale") ? monster.currentDefense : monster.currentAttack;
     }
 
-    getEffectiveDefense(monster) { return monster.currentDefense; }
+    getEffectiveDefense(monster) { return hasRule(this.state, "reverse_scale") ? monster.currentAttack : monster.currentDefense; }
+
+    getAttackTargets(attacker) {
+        const owner = this.state.currentPlayer;
+        if (!owner.monsterZone.includes(attacker)) return [];
+        const lane = ruleLaneTargets(this.state, owner, attacker);
+        return lane ? lane.filter(target => !ruleLaneAttackBlock(this.state, owner, attacker, target))
+            : (this.state.opponentPlayer.monsterZone.length ? [...this.state.opponentPlayer.monsterZone] : ["player"]);
+    }
+
+    canAttackPlayer(attacker) {
+        return !this.state.currentPlayer.noDirectAttackThisTurn && this.getAttackTargets(attacker).includes("player");
+    }
 
     /**
      * 攻击响应窗口。
@@ -2882,6 +3158,7 @@ export class GameEngine {
      */
     _resolveBattleTrap(attacker, target, attackerOwner, defenderOwner) {
         this._lastActivatedTrap = null;
+        this._lastTrapFromHand = false;
         const attackEvent = { attacker, target, attackerOwner, defenderOwner };
         this.emit("onAttacked", attackEvent);
 
@@ -2890,13 +3167,15 @@ export class GameEngine {
         const negationCap = Math.max(0, Number(BATTLE_RULES.maxAttackNegationsPerTurn) || 0);
         const negationCost = Math.max(0, Number(BATTLE_RULES.attackNegationLpCost) || 0);
         const negationsUsed = Number(defenderOwner.attackNegationsThisTurn) || 0;
-        const eligible = defenderOwner.spellTrapZone.filter(card => {
-            if (card.type !== "trap" || !card.faceDown || !card.canActivate || card.setTurn >= this.state.turn) return false;
-            const trapEffects = card.effects?.length ? card.effects : card.effect ? [card.effect] : [];
+        const expanded = ruleHandTrapsActive(this.state);
+        const eligible = ruleTrapCandidates(this.state, defenderOwner).filter(card => {
+            if (!ruleTrapReady(this.state, defenderOwner, card)) return false;
+            if (expanded && !ruleTrapResponsePlan(this, defenderOwner, card, "onAttacked", { ...attackEvent, battle: {} }, isNegationTrap(card) ? negationCost : 0)) return false;
+            const trapEffects = (card.effects?.length ? card.effects : card.effect ? [card.effect] : []).filter(effect => ruleAllowsEffect(this.state, effect));
             // 高稀有度陷阱和魔法一样要付真实费用（卡面已写明）。付不起就不发动、
             // 也不消耗这张卡——否则"用不起的卡被系统白白浪费"是纯粹的负体验。
             const trapCost = trapEffects.find(effect => effect.cost)?.cost;
-            if (trapCost && !this._checkCost(defenderOwner, trapCost, { dryRun: true }).ok) return false;
+            if (trapCost && !this._checkCost(defenderOwner, trapCost, { dryRun: true, exclude: card }).ok) return false;
             if (isNegationTrap(card)) {
                 // 本回合的无效化次数已用完，或付不起代价时，不消耗这张陷阱
                 // （陷阱不会被浪费，留到下一个回合使用）。0 表示不限制/免费。
@@ -2913,34 +3192,41 @@ export class GameEngine {
         // 恢复 selectedAttacker 并重放本次攻击（与战斗卷回重放同一模式）。
         if (typeof this.trapConfirmHandler === "function" && defenderOwner === this.state.players[0]
             && !(this._trapDecisionCache instanceof Set)) {
-            const confirmWindow = eligible.slice(0, Math.max(1, Number(BATTLE_RULES.maxResponseTraps) || 1));
+            const confirmWindow = expanded ? eligible : eligible.slice(0, Math.max(1, Number(BATTLE_RULES.maxResponseTraps) || 1));
             this.pendingBattleTrapConfirm = { attacker, target, attackerOwner, defenderOwner, traps: confirmWindow };
-            this.trapConfirmHandler({ traps: confirmWindow, triggerType: "onAttacked" });
+            this.trapConfirmHandler({ traps: confirmWindow, triggerType: "onAttacked", ...(expanded ? { responseLimit: Math.max(1, Number(BATTLE_RULES.maxResponseTraps) || 1) } : {}) });
             return { canceled: false, reduction: 0, message: "", chainLength: 0, pendingConfirm: true };
         }
 
         const battle = { canceled: false, reduction: 0 };
         const messages = [];
         let chainLength = 0;
-        for (const trap of eligible.slice(0, Math.max(1, Number(BATTLE_RULES.maxResponseTraps) || 1))) {
+        const responseLimit = Math.max(1, Number(BATTLE_RULES.maxResponseTraps) || 1);
+        for (const trap of expanded ? eligible : eligible.slice(0, responseLimit)) {
+            if (chainLength >= responseLimit) break;
             if (!this._trapDecide(defenderOwner, trap, "onAttacked", attackEvent)) {
                 continue;
             }
-            const effects = trap.effects?.length ? trap.effects : trap.effect ? [trap.effect] : [];
-            const idx = defenderOwner.spellTrapZone.indexOf(trap);
-            if (idx >= 0) defenderOwner.spellTrapZone.splice(idx, 1);
+            if (!ruleTrapReady(this.state, defenderOwner, trap)) continue;
+            const plan = expanded ? ruleTrapResponsePlan(this, defenderOwner, trap, "onAttacked", { ...attackEvent, battle: {} }, isNegationTrap(trap) ? negationCost : 0) : null;
+            if (expanded && !plan) continue;
+            const fromHand = defenderOwner.hand.includes(trap);
+            const effects = plan?.effects || (trap.effects?.length ? trap.effects : trap.effect ? [trap.effect] : []).filter(effect => ruleAllowsEffect(this.state, effect));
+            const origin = fromHand ? defenderOwner.hand : defenderOwner.spellTrapZone, idx = origin.indexOf(trap);
+            if (idx < 0) continue;
+            origin.splice(idx, 1);
             trap.faceDown = false;
             trap.canActivate = false;
             defenderOwner.graveyard.push(trap);
-            if (!this._lastActivatedTrap) this._lastActivatedTrap = trap; // 动画用第一张
+            if (!this._lastActivatedTrap) { this._lastActivatedTrap = trap; this._lastTrapFromHand = fromHand; } // 动画用第一张
             chainLength++;
 
             // 费用必须在效果结算前支付（卡面读作"支付600LP；<效果>"）。
             // 付不起的分支已在 eligible 过滤里排除，走到这里一定付得起。
-            const paidCost = effects.find(effect => effect.cost)?.cost;
-            if (paidCost) {
-                this._checkCost(defenderOwner, paidCost);
-                messages.push(this.describeCost(paidCost));
+            const paidCosts = plan ? effects.filter(effect => effect.cost).map(effect => effect.cost) : [effects.find(effect => effect.cost)?.cost].filter(Boolean);
+            for (const cost of paidCosts) {
+                this._checkCost(defenderOwner, cost);
+                messages.push(this.describeCost(cost));
             }
 
             const effectMessage = this.triggerAllEffects(defenderOwner, trap, "onAttacked", {
@@ -2950,6 +3236,7 @@ export class GameEngine {
                 selectedTarget: attacker,
                 defenderMonster: target,
                 battle,
+                ...(plan ? { effectIndices: plan.indices } : {}),
             });
 
             for (const effect of effects) {
@@ -2999,22 +3286,42 @@ export class GameEngine {
      */
     predictBattle(attacker, target) {
         if (!attacker) return null;
+        const laneBlock = ruleLaneAttackBlock(this.state, this.state.currentPlayer, attacker, target);
+        if (laneBlock) return { outcome: "blocked", damage: 0, damageTo: null, text: laneBlock, conditional: true, targetDestroyed: false, attackerDestroyed: false, destroyed: false };
+        const ruleBlock = ruleAttackBlockReason(this.state, this.state.currentPlayer, attacker, this.getEffectiveAttack(attacker));
+        if (ruleBlock) return { outcome: "blocked", damage: 0, damageTo: null, text: ruleBlock, conditional: true, targetDestroyed: false, attackerDestroyed: false, destroyed: false };
+        if (target === "player" && ruleRescuePossible(this.state, this.state.opponentPlayer)) return {
+            outcome: "unknown", damage: null, damageTo: null, targetDestroyed: null, attackerDestroyed: null,
+            destroyed: null, text: "空台救场可能从隐藏牌库调来角色，响应后重新选择攻击目标", conditional: true,
+        };
         if (target && target !== "player" && !target.faceUp) return {
             outcome: "unknown", damage: null, damageTo: null, targetDestroyed: null, attackerDestroyed: null,
             destroyed: null, text: "盖放目标：翻开前无法预估结果", conditional: true,
         };
         const attackerImmune = () => !!(attacker.cannotBeDestroyedByBattle || attacker.destructionPreventedThisTurn
+            || ruleBattleGuardMaterial(this.state, this.state.currentPlayer)
             || attacker.themedState?.shelterUntil >= this.state.turn);
         const targetImmune = target && target !== "player"
             ? () => !!(target.cannotBeDestroyedByBattle || target.destructionPreventedThisTurn
+                || ruleBattleGuardMaterial(this.state, this.state.opponentPlayer)
                 || target.themedState?.shelterUntil >= this.state.turn)
             : () => true;
         /** 统一返回结构：destroyed = 有无破坏（音效/动画用），另给两个明确的归属标记。 */
-        const shape = (outcome, damage, damageTo, targetDestroyed, attackerDestroyed, text) => ({
-            outcome, damage, damageTo, text: `${text}（未计响应效果）`, conditional: true,
-            targetDestroyed, attackerDestroyed,
-            destroyed: targetDestroyed || attackerDestroyed,
-        });
+        const shape = (outcome, damage, damageTo, targetDestroyed, attackerDestroyed, text) => {
+            const originalTargetDestroyed = targetDestroyed, originalAttackerDestroyed = attackerDestroyed;
+            if (originalTargetDestroyed && ruleColumnEchoDestroys(this.state, this.state.opponentPlayer, target, attacker)) attackerDestroyed = true;
+            if (originalAttackerDestroyed && ruleColumnEchoDestroys(this.state, this.state.currentPlayer, attacker, target)) targetDestroyed = true;
+            if (targetDestroyed !== originalTargetDestroyed || attackerDestroyed !== originalAttackerDestroyed) text += "，同列连锁将连带效果破坏对侧角色";
+            const ruleDefeatedSeats = ruleRoyalDefeatedSeats(this.state, [attackerDestroyed ? attacker : null, targetDestroyed ? target : null]);
+            if (ruleDefeatedSeats.length) text += `，花冠之誓：${ruleDefeatedSeats.map(seat => this.state.players[seat].name).join("、")}的誓席被破坏将败北`;
+            const recipient = damageTo === "defender" ? this.state.opponentPlayer : this.state.currentPlayer;
+            const adjusted = ruleBattleDamage(this.state, recipient, damage, { consume: false });
+            if (!attackerDestroyed && !attacker.isToken && hasRule(this.state, "battle_recall")) text += "，战后归幕：完整结算后仍在场的同一攻击者将回手";
+            if (adjusted > 0 && hasRule(this.state, "battle_siphon")) text += "，战痕汲泉将按实际LP损失触发另一方原生回复";
+            return { outcome, damage: adjusted, damageTo, ...(ruleDefeatedSeats.length ? { ruleDefeatedSeats } : {}),
+                text: adjusted === damage ? `${text}（未计响应效果）` : `${text}（规则后伤害${adjusted}，未计响应效果）`, conditional: true,
+                targetDestroyed, attackerDestroyed, destroyed: targetDestroyed || attackerDestroyed };
+        };
 
         if (target === "player") {
             const damage = this.getEffectiveAttack(attacker);
@@ -3022,17 +3329,17 @@ export class GameEngine {
                 damage > 0 ? `直接攻击 ${damage}` : "直接攻击（0 伤害）");
         }
         if (!target) return null;
-        const atk = Math.max(0, attacker.currentAttack || 0);
+        const atk = Math.max(0, this.getEffectiveAttack(attacker) || 0);
         // 罗针（破坏杀·罗针）挂在守方场上时，守方承受的战斗伤害减半（与 attack 同一取整规则）。
         const defenderHasRojin = () => !!activeDomain(this, this.state.opponentPlayer, "rojin");
 
         if (target.position === MONSTER_POSITION.DEFENSE || !target.faceUp) {
             const def = Math.max(0, this.getEffectiveDefense(target));
-            if (atk > def) {
+            if (compareRuleBattlePower(this.state, atk, def) > 0) {
                 const piercing = attacker.themedState?.piercingUntil >= this.state.turn
                     || attacker.piercingDamage
                     || attacker.effects?.some(effect => effect.type === "piercingDamage");
-                let damage = piercing && !target.preventsBattleDamage ? Math.max(0, atk - def) : 0;
+                let damage = piercing && !target.preventsBattleDamage ? Math.abs(atk - def) : 0;
                 damage = Math.max(0, damage - infinityReduction(target, this.state.turn));
                 if (damage > 0 && defenderHasRojin()) damage = rojinHalved(damage);
                 const destroyed = !targetImmune();
@@ -3042,15 +3349,15 @@ export class GameEngine {
             if (atk === def) {
                 return shape("none", 0, null, false, false, "同值 · 无事发生");
             }
-            let damage = attacker.preventsBattleDamage ? 0 : Math.max(0, def - atk);
+            let damage = attacker.preventsBattleDamage ? 0 : Math.abs(def - atk);
             damage = Math.max(0, damage - infinityReduction(attacker, this.state.turn));
             return shape("lose", damage, damage > 0 ? "attacker" : null, false, false,
                 damage > 0 ? `我方受 ${damage} 点伤害` : "我方不受伤害");
         }
 
-        const oppAtk = Math.max(0, target.currentAttack || 0);
-        if (atk > oppAtk) {
-            let damage = target.preventsBattleDamage ? 0 : Math.max(0, atk - oppAtk);
+        const oppAtk = Math.max(0, (hasRule(this.state, "reverse_scale") ? target.currentDefense : target.currentAttack) || 0);
+        if (compareRuleBattlePower(this.state, atk, oppAtk) > 0) {
+            let damage = target.preventsBattleDamage ? 0 : Math.abs(atk - oppAtk);
             damage = Math.max(0, damage - infinityReduction(target, this.state.turn));
             if (damage > 0 && defenderHasRojin()) damage = rojinHalved(damage);
             const destroyed = !targetImmune();
@@ -3066,7 +3373,7 @@ export class GameEngine {
             return shape("mutual", 0, null, destroyed, selfDestroyed,
                 selfDestroyed ? "同攻 · 双方破坏" : "同攻 · 我方不受破坏");
         }
-        let damage = attacker.preventsBattleDamage ? 0 : Math.max(0, oppAtk - atk);
+        let damage = attacker.preventsBattleDamage ? 0 : Math.abs(oppAtk - atk);
         damage = Math.max(0, damage - infinityReduction(attacker, this.state.turn));
         const selfDestroyed = !attackerImmune();
         return shape("lose", damage, damage > 0 ? "attacker" : null, false, selfDestroyed,
@@ -3092,7 +3399,7 @@ export class GameEngine {
         if (!owner || !snapshot) return;
         const { monster, stacks, damage } = snapshot;
         owner.takeDamage(damage);
-        this.emit("onStatusTick", { card: monster, status: "bleed", damage });
+        this.emit("onStatusTick", { card: monster, status: "bleed", damage, owner });
         if (!owner.monsterZone.includes(monster)) return;
         const next = stacks - 1;
         // 净化等效果可能在快照后清掉 themedState/statuses，衰减前必须兜底重建。
@@ -3107,7 +3414,14 @@ export class GameEngine {
 
     attack(attacker, target) {
         const before = battleSnapshot(this.state, attacker, target);
+        const attackingPlayer = this.state.currentPlayer, wagerAttacker = { instanceId: attacker?.instanceId, fieldGeneration: attacker?.fieldGeneration || 0 };
         const result = this._resolveAttack(attacker, target);
+        finishRuleWager(this.state, attackingPlayer, wagerAttacker, result);
+        const recallResult = settleRuleBattleRecall(this, attackingPlayer, attacker, wagerAttacker.fieldGeneration, result);
+        if (recallResult) {
+            result.message += `；${recallResult}`;
+            purgeOrphanDomainBuffs(this);
+        }
         if (result.success) {
             result.report = battleReport(this.state, before, attacker, target, result);
             this.emit("onBattleResolved", result.report);
@@ -3115,13 +3429,28 @@ export class GameEngine {
         return result;
     }
 
+    dealBattleDamage(player, amount) {
+        if (settleRuleBattleMill(this, player, amount)) return 0;
+        if (deferRuleBattleDamage(this.state, player, amount)) return 0;
+        const damage = ruleBattleDamage(this.state, player, amount);
+        const before = player.lp;
+        player.takeDamage(damage);
+        if (hasRule(this.state, "battle_siphon")) {
+            const beneficiary = this.state.players.find(owner => owner !== player);
+            const lost = Math.max(0, before - player.lp);
+            if (lost > 0 && beneficiary?.lp > 0 && !beneficiary.deckOut) beneficiary.heal(lost);
+        }
+        return damage;
+    }
+
     _resolveAttack(attacker, target) {
         if (this.state.gameOver) return { success: false, message: "游戏已结束" };
-        if (this.state.firstTurn && GAME_CONFIG.FIRST_TURN_NO_BATTLE) return { success: false, message: "先攻第一回合不能攻击" };
+        if ((this.state.turn === 1 || this.state.firstTurn) && GAME_CONFIG.FIRST_TURN_NO_BATTLE) return { success: false, message: "先攻第一回合不能攻击" };
         if (this.state.phase !== PHASE.BATTLE) return { success: false, message: "只能在战斗阶段攻击" };
         const attackerOwner = this.state.currentPlayer;
         if (!attackerOwner.monsterZone.includes(attacker)) return { success: false, message: "只能使用己方场上的怪兽攻击" };
         const replaying = this.state.pendingBattleReplay?.attackerId === attacker.instanceId;
+        if (this.state.pendingBattleReplay && !replaying) return { success: false, message: "请先完成原攻击者的战斗卷回" };
         if (!replaying && (!attacker.canAttack || (Number(attacker.attacksMadeThisTurn) || 0) >= getAttackLimit(attacker))) {
             return { success: false, message: "该怪兽本回合不能攻击" };
         }
@@ -3134,9 +3463,16 @@ export class GameEngine {
             return { success: false, message: "场地魔法效果：当回合不能直接攻击玩家" };
         }
 
+        const ruleBlock = ruleAttackBlockReason(this.state, attackerOwner, attacker, this.getEffectiveAttack(attacker));
+        const wagerBlock = ruleWagerAttackBlock(this.state, attackerOwner, attacker);
+        if (wagerBlock) return { success: false, message: wagerBlock };
+        if (!replaying && ruleBlock) return { success: false, message: ruleBlock };
+        if (!soloAttackAllowed(this.state, attackerOwner, attacker)) return { success: false, message: "独奏时刻：本回合只能由同一名角色攻击" };
         const defenderOwner = this.state.opponentPlayer;
+        const laneBlock = ruleLaneAttackBlock(this.state, attackerOwner, attacker, target);
+        if (laneBlock) return { success: false, message: laneBlock };
         if (target === "player") {
-            if (defenderOwner.monsterZone.length > 0) return { success: false, message: "对方场上有怪兽时不能直接攻击" };
+            if (!this.canAttackPlayer(attacker)) return { success: false, message: "对方场上有怪兽时不能直接攻击" };
         } else if (!target || !defenderOwner.monsterZone.includes(target)) {
             return { success: false, message: "目标怪兽不在对方场上" };
         }
@@ -3160,7 +3496,8 @@ export class GameEngine {
             target.position = MONSTER_POSITION.DEFENSE;
             target._redirectUsedThisTurn = true;
             // 找其他可被攻击的怪兽
-            const otherMonsters = defenderOwner.monsterZone.filter(m => m !== target && m.faceUp);
+            const otherMonsters = defenderOwner.monsterZone.filter(m => m !== target && m.faceUp
+                && !ruleLaneAttackBlock(this.state, attackerOwner, attacker, m));
             if (otherMonsters.length > 0) {
                 // 强制攻击第一个其他怪兽
                 const redirectTarget = otherMonsters[0];
@@ -3173,6 +3510,9 @@ export class GameEngine {
             }
         }
 
+        if (!replaying) openRuleWager(this.state, attackerOwner, attacker);
+        if (!replaying) recordRuleAttack(this.state, attackerOwner, attacker);
+        if (!replaying) recordRuleFocus(this.state, "attack", snapshotRuleFocus(this.state, attacker));
         const replay = this.state.pendingBattleReplay;
         this.state.pendingBattleReplay = null;
         const beforeDefenders = [...defenderOwner.monsterZone];
@@ -3194,12 +3534,26 @@ export class GameEngine {
                 if (!replaying) markAttackUsed(attacker);
             }
             purgeOrphanDomainBuffs(this);
-            return { success: true, message: trapResult.message, trap: true, trapCard: this._lastActivatedTrap, attackCanceled: true };
+            return { success: true, message: trapResult.message, trap: true, trapCard: this._lastActivatedTrap, attackCanceled: true,
+                ...(this._lastTrapFromHand ? { trapFromHand: true } : {}) };
         }
         const reduction = trapResult.reduction || 0;
+        const rescue = !replaying && target === "player" ? settleRuleRescue(this, defenderOwner) : null;
+        if (rescue) {
+            if (!replaying && attackerOwner.monsterZone.includes(attacker)) markAttackUsed(attacker);
+            if (this.checkGameOver() || !attackerOwner.monsterZone.includes(attacker)
+                || !attacker.faceUp || attacker.position !== MONSTER_POSITION.ATTACK || attacker.cannotAttack
+                || attackerOwner.skipBattlePhase || attacker.themedState?.frozenUntil >= this.state.turn
+                || attacker.themedState?.paralyzedUntil >= this.state.turn
+                || activeDomain(this, defenderOwner, "za_warudo")) {
+                return { success: true, attackCanceled: true, message: `${rescue}；本次攻击终止` };
+            }
+            this.state.pendingBattleReplay = { attackerId: attacker.instanceId, reduction };
+            return { success: true, replay: true, message: `${trapResult.message ? `${trapResult.message}；` : ""}${rescue}；重新选择攻击目标` };
+        }
         const trapPrefix = trapResult.message ? `${trapResult.message}；` : "";
         const trapInfo = trapResult.message
-            ? { trap: true, trapCard: this._lastActivatedTrap }
+            ? { trap: true, trapCard: this._lastActivatedTrap, ...(this._lastTrapFromHand ? { trapFromHand: true } : {}) }
             : {};
         // 战斗结算（含破坏）开始前快照双方出血，保证被破坏怪兽的出血仍按参战时层数结算。
         const attackerBleed = this._snapshotBleed(attacker);
@@ -3207,8 +3561,7 @@ export class GameEngine {
 
         if (target === "player") {
             const rawDamage = this.getEffectiveAttack(attacker);
-            const damage = Math.max(0, rawDamage - reduction);
-            defenderOwner.takeDamage(damage);
+            const damage = this.dealBattleDamage(defenderOwner, Math.max(0, rawDamage - reduction));
             if (!replaying) markAttackUsed(attacker);
             this.emit("onBattleDamage", { attacker, damage, target: "player", attackerOwner, defenderOwner });
             this._settleBleed(attackerOwner, attackerBleed);
@@ -3216,7 +3569,7 @@ export class GameEngine {
             return { success: true, message: `${trapPrefix}${attacker.name}直接攻击，造成${damage}点伤害`, damage, damageTo: damage > 0 ? "defender" : null, ...trapInfo };
         }
 
-        const atkPower = Math.max(0, attacker.currentAttack || 0);
+        const atkPower = Math.max(0, this.getEffectiveAttack(attacker) || 0);
         let msg = `${trapPrefix}${attacker.name}攻击${target.name}`;
         let battleDamage = 0;
         let damageTo = null;
@@ -3233,8 +3586,8 @@ export class GameEngine {
                 this.emit("onFlip", flipEvent);
                 pendingFlip = flipEvent;
             }
-            const defPower = this.getEffectiveDefense(target);
-            if (atkPower > defPower) {
+            const defPower = Math.max(0, this.getEffectiveDefense(target) || 0);
+            if (compareRuleBattlePower(this.state, atkPower, defPower) > 0) {
                 const infinityGuard = infinityReduction(target, this.state.turn);
                 // 罗针可能挂在被这次攻击破坏的怪兽上，destroyMonster 会清空 themedState，先取快照。
                 const rojinShield = activeDomain(this, defenderOwner, "rojin");
@@ -3243,15 +3596,15 @@ export class GameEngine {
                 const destroyed = destroyMonster(defenderOwner, target, this, "battle");
                 if (destroyed) destroyedSomething = true;
                 battleDamage = hasPiercing && !preventsBattleDamage
-                    ? Math.max(0, atkPower - defPower - reduction)
+                    ? Math.max(0, Math.abs(atkPower - defPower) - reduction)
                     : 0;
                 battleDamage = Math.max(0, battleDamage - infinityGuard);
                 if (battleDamage > 0 && rojinShield) {
                     const halved = rojinHalved(battleDamage);
-                    attackerOwner.takeDamage(battleDamage - halved);
+                    this.dealBattleDamage(attackerOwner, battleDamage - halved);
                     battleDamage = halved;
                 }
-                if (battleDamage > 0) { defenderOwner.takeDamage(battleDamage); damageTo = "defender"; }
+                if (battleDamage > 0) { battleDamage = this.dealBattleDamage(defenderOwner, battleDamage); damageTo = "defender"; }
                 msg += destroyed
                     ? `，守备怪兽被破坏${battleDamage > 0 ? `，贯穿造成${battleDamage}点伤害` : ""}`
                     : `，${target.name}不受战斗破坏${battleDamage > 0 ? `，贯穿造成${battleDamage}点伤害` : ""}`;
@@ -3259,23 +3612,23 @@ export class GameEngine {
                 msg += "，攻击力等于守备力，均不破坏且不受伤害";
             } else {
                 // 守方陷阱的减伤只保护守方，不能减免攻击方自己承受的战斗伤害。
-                battleDamage = attacker.preventsBattleDamage ? 0 : Math.max(0, defPower - atkPower);
+                battleDamage = attacker.preventsBattleDamage ? 0 : Math.abs(defPower - atkPower);
                 battleDamage = Math.max(0, battleDamage - infinityReduction(attacker, this.state.turn));
-                attackerOwner.takeDamage(battleDamage);
+                battleDamage = this.dealBattleDamage(attackerOwner, battleDamage);
                 if (battleDamage > 0) damageTo = "attacker";
                 msg += `，攻击方受到${battleDamage}点战斗伤害`;
             }
         } else {
-            const defPower = Math.max(0, target.currentAttack || 0);
-            if (atkPower > defPower) {
-                battleDamage = target.preventsBattleDamage ? 0 : Math.max(0, atkPower - defPower - reduction);
+            const defPower = Math.max(0, (hasRule(this.state, "reverse_scale") ? target.currentDefense : target.currentAttack) || 0);
+            if (compareRuleBattlePower(this.state, atkPower, defPower) > 0) {
+                battleDamage = target.preventsBattleDamage ? 0 : Math.max(0, Math.abs(atkPower - defPower) - reduction);
                 battleDamage = Math.max(0, battleDamage - infinityReduction(target, this.state.turn));
                 if (battleDamage > 0 && activeDomain(this, defenderOwner, "rojin")) {
                     const halved = rojinHalved(battleDamage);
-                    attackerOwner.takeDamage(battleDamage - halved);
+                    this.dealBattleDamage(attackerOwner, battleDamage - halved);
                     battleDamage = halved;
                 }
-                defenderOwner.takeDamage(battleDamage);
+                battleDamage = this.dealBattleDamage(defenderOwner, battleDamage);
                 if (battleDamage > 0) damageTo = "defender";
                 const destroyed = destroyMonster(defenderOwner, target, this, "battle");
                 if (destroyed) destroyedSomething = true;
@@ -3297,9 +3650,9 @@ export class GameEngine {
                 const attackerDestroyed = destroyMonster(attackerOwner, attacker, this, "battle");
                 if (attackerDestroyed) destroyedSomething = true;
                 // 同上：减伤不适用于攻击方自身受到的战斗伤害。
-                battleDamage = preventsBattleDamage ? 0 : Math.max(0, defPower - atkPower);
+                battleDamage = preventsBattleDamage ? 0 : Math.abs(defPower - atkPower);
                 battleDamage = Math.max(0, battleDamage - attackerInfinity);
-                attackerOwner.takeDamage(battleDamage);
+                battleDamage = this.dealBattleDamage(attackerOwner, battleDamage);
                 if (battleDamage > 0) damageTo = "attacker";
                 msg += attackerDestroyed
                     ? `，${attacker.name}被破坏，攻击方受到${battleDamage}点战斗伤害`
@@ -3323,6 +3676,9 @@ export class GameEngine {
 
     // ---------- 游戏结束 ----------
     checkSpecialVictory(player) {
+        if (player.ruleDefeatReason) return { success: false };
+        const ruleVictory = ruleSpecialVictory(this.state, player);
+        if (ruleVictory) return ruleVictory;
         // 通用“五件套”特殊胜利接口。卡牌数据只要声明：
         // specialWinSet、specialWinPiece、specialWinRequired（默认5），
         // 手牌集齐同一套装的不同部件即可获胜。当前卡池未强行加入仿制卡。
@@ -3342,6 +3698,7 @@ export class GameEngine {
 
     checkGameOver() {
         if (this.state.gameOver) return true;
+        if (resolveRuleRoyalDefeat(this.state)) return true;
 
         const special0 = this.checkSpecialVictory(this.state.players[0]);
         const special1 = this.checkSpecialVictory(this.state.players[1]);
@@ -3353,7 +3710,8 @@ export class GameEngine {
             } else {
                 this.state.winner = special0.success ? 0 : 1;
                 this.state.isDraw = false;
-                this.state.winReason = `集齐特殊胜利套装（${(special0.success ? special0 : special1).required}个部件）`;
+                const victory = special0.success ? special0 : special1;
+                this.state.winReason = victory.reason || `集齐特殊胜利套装（${victory.required}个部件）`;
             }
             this.state.gameOver = true;
             return true;
@@ -3373,7 +3731,7 @@ export class GameEngine {
             if (!Number.isFinite(p.lp)) issues.push(`${p.name} LP无效: ${p.lp}`);
             if (p.monsterZone.length > GAME_CONFIG.MAX_MONSTER_ZONE) issues.push(`${p.name} 怪兽区超限`);
             if (p.spellTrapZone.length > GAME_CONFIG.MAX_SPELL_TRAP_ZONE) issues.push(`${p.name} 魔法陷阱区超限`);
-            for (const zone of [{ n: "deck", c: p.deck }, { n: "hand", c: p.hand }, { n: "monster", c: p.monsterZone }, { n: "spellTrap", c: p.spellTrapZone }, { n: "graveyard", c: p.graveyard }]) {
+            for (const zone of [{ n: "deck", c: p.deck }, { n: "hand", c: p.hand }, { n: "monster", c: p.monsterZone }, { n: "spellTrap", c: p.spellTrapZone }, { n: "graveyard", c: p.graveyard }, { n: "rule", c: p.ruleZone ? [p.ruleZone.card] : [] }, { n: "market", c: (p.ruleZone?.marketCards || []).map(entry => entry.card) }, { n: "suspended", c: (p.ruleZone?.suspendedSpells || []).map(entry => entry.card) }]) {
                 for (const card of zone.c) {
                     if (seen.has(card.instanceId)) issues.push(`${card.name} 跨区域重复`);
                     seen.add(card.instanceId);

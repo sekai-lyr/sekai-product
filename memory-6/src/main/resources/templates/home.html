@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${csrfToken}">
     <title>Sekai 2048</title>
     <link rel="stylesheet" th:href="@{/css/app.css(v=20261016-pv-player)}" href="/css/app.css?v=20261016-pv-player">
     <script th:if="${adsEnabled}" async
@@ -22,6 +23,7 @@
             <a th:href="@{/privacy}" href="/privacy">隐私政策</a>
         </nav>
         <form th:action="@{/user/logout}" action="/user/logout" method="post">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
             <button class="text-btn" type="submit">退出登录</button>
         </form>
     </aside>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 global.document = { createElement: () => ({ textContent: "" }) };
 
 const { ANIME_CARDS } = await import("../js/nightcord-cards.js");
-const { NIGHTCORD_ONLY } = await import("../js/catalog.js");
+const { ALL_CARDS, NIGHTCORD_ONLY } = await import("../js/catalog.js");
 const { getUniqueNightcordMembers, hasResonance, GameEngine } = await import("../js/engine.js");
 const { GameState, Player, createCardInstance } = await import("../js/model.js");
 const { NIGHTCORD_STARTER_DECK } = await import("../js/decks.js");
@@ -29,8 +29,8 @@ function mkNightcord(o = {}) {
 
 // ==================== 卡池基础 ====================
 describe("二次元卡池基础", () => {
-    it("有23张卡（17张UR + 6张SSR卡）", () => {
-        assert.equal(ANIME_CARDS.length, 23);
+    it("有5张SSR卡", () => {
+        assert.equal(ANIME_CARDS.length, 5);
     });
     it("卡池仅包含魔法卡和陷阱卡", () => {
         ANIME_CARDS.forEach(c => {
@@ -44,8 +44,8 @@ describe("二次元卡池基础", () => {
     it("稀有度总数正确", () => {
         const r = {};
         ANIME_CARDS.forEach(c => { r[c.rarity] = (r[c.rarity] || 0) + 1; });
-        assert.equal(r.SSR, 6);
-        assert.equal(r.UR, 17);
+        assert.equal(r.SSR, 5);
+        assert.equal(r.UR || 0, 0);
     });
     it("每张卡都有series", () => {
         ANIME_CARDS.forEach(c => {
@@ -191,26 +191,26 @@ describe("重复卡和碎片", () => {
     it("重复卡超过3张后转换碎片", () => {
         const col = createDefaultCollection();
         addCard(col, "nc_sp_ur_001", 3);
-        const result = addCard(col, "nc_sp_ur_001", 1, ANIME_CARDS);
+        const result = addCard(col, "nc_sp_ur_001", 1, ALL_CARDS);
         assert.equal(getCardCount(col, "nc_sp_ur_001"), 3);
         assert.ok(result.shardsEarned > 0);
     });
     it("SSR卡转换碎片", () => {
         const col = createDefaultCollection();
         addCard(col, "nc_sp_ss_001", 3);
-        addCard(col, "nc_sp_ss_001", 1, ANIME_CARDS);
+        addCard(col, "nc_sp_ss_001", 1, ALL_CARDS);
         assert.ok(getShardCount(col, "SSR") > 0);
     });
     it("UR卡转换碎片", () => {
         const col = createDefaultCollection();
         addCard(col, "nc_sp_ur_001", 3);
-        addCard(col, "nc_sp_ur_001", 1, ANIME_CARDS);
+        addCard(col, "nc_sp_ur_001", 1, ALL_CARDS);
         assert.ok(getShardCount(col, "UR") > 0);
     });
     it("制作卡牌消耗正确碎片", () => {
         const col = createDefaultCollection();
         addShards(col, "UR", 1000);
-        const result = craftCard(col, "nc_sp_ur_001", ANIME_CARDS);
+        const result = craftCard(col, "nc_sp_ur_001", ALL_CARDS);
         assert.equal(result.success, true);
         assert.equal(result.cost, CRAFT_COSTS.UR);
         assert.equal(getShardCount(col, "UR"), 1000 - CRAFT_COSTS.UR);
@@ -218,7 +218,7 @@ describe("重复卡和碎片", () => {
     it("分解卡牌获得正确碎片", () => {
         const col = createDefaultCollection();
         addCard(col, "nc_sp_ur_001", 1);
-        const result = dismantleCard(col, "nc_sp_ur_001", ANIME_CARDS);
+        const result = dismantleCard(col, "nc_sp_ur_001", ALL_CARDS);
         assert.equal(result.success, true);
         assert.equal(result.shards, SHARD_VALUES.UR);
     });
@@ -245,7 +245,8 @@ describe("插画系统", () => {
 // ==================== 卡组规则 ====================
 describe("卡组规则", () => {
     it("卡组只能放3张同名卡", () => {
-        const ids = Array.from({ length: 31 }, (_, i) => ANIME_CARDS[i % ANIME_CARDS.length].id);
+        const playable = ALL_CARDS.filter(card => card.type !== "rule");
+        const ids = Array.from({ length: 31 }, (_, i) => playable[i % playable.length].id);
         const counts = {};
         ids.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
         const overThree = Object.values(counts).some(v => v > 3);
@@ -256,7 +257,7 @@ describe("卡组规则", () => {
     });
     it("卡组中的卡牌都存在于卡池中", () => {
         NIGHTCORD_STARTER_DECK.main.forEach(id => {
-            const card = NIGHTCORD_ONLY.find(c => c.id === id);
+            const card = ALL_CARDS.find(c => c.id === id);
             assert.ok(card, `卡组中的${id}不在卡池中`);
         });
     });

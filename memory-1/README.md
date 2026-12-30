@@ -21,7 +21,7 @@
 | 番剧 | **200 部**（AniList 评分 TOP200，含 TV / 剧场版 / 网络动画） | AniList 官方数据 |
 | 人物 | **11,278 位**（含官方简介、声优、日文原名、立绘） | AniList 官方角色数据 |
 | 台词 | **7,920 条**（日文原版台词 + 英文台词 + 精选名台词） | 公开台词数据集 |
-| 封面/立绘 | 全部 200 封面 + 11,278 立绘本地托管 | 本地 `uploads/images/` |
+| 封面/立绘 | 200 封面 + 人物立绘本地托管（缺失项可用脚本补齐） | 本地 `uploads/images/` |
 | 台词原声音频 | 0（支持上传，MP3/WAV/OGG/M4A/FLAC/AAC ≤100MB） | 用户上传 |
 
 ## 项目信息
@@ -46,36 +46,55 @@
 
 ## 图片素材（本地托管）
 
-全部 200 部番剧封面与 11,278 张人物立绘均来自 AniList 官方图源，已下载至 `uploads/images/` 本地托管，页面通过 `/uploads/images/*` 访问，不依赖外网，永不失效。
+番剧封面与人物立绘来自 AniList 官方图源，页面通过 `/uploads/images/*` 访问。`uploads/` 体积较大，不进入 Git，新环境用下面的脚本准备：
+
+```bash
+# 方式一：从已有数据目录复制（离线、最快）
+python build-data/provision_uploads.py --source "D:\path\to\old\uploads\images"
+
+# 方式二：从 AniList 下载缺失封面与立绘（需要外网）
+python build-data/provision_uploads.py
+```
+
+脚本只补齐缺失文件，不覆盖已有资源。封面文件名以 `init.sql` 中 `/uploads/images/s_<aid>.<ext>` 为准。
 
 全量数据构建脚本位于 `build-data/`：
 
 ```bash
 python build-data/build_full_data.py   # 阶段A：AniList 全量角色/简介/声优抓取 + 图片下载
 python build-data/gen_final_sql.py     # 阶段B：中文译名校对 + 台词匹配 + 生成 init.sql 并导入 MySQL
+python build-data/fix_init_sql.py      # 规范化 init.sql：UTF-8、建表顺序、索引、BCrypt 管理员口令
 ```
 
 数据源文件：`build-data/data/anilist_top200.json`（番剧 TOP200）、`full_data.json`（角色 + 台词全量）、台词数据集（日文 10388 条 + 英文 8612 条）。
 
-初始化数据库后全部数据已写入 `init.sql`，全新环境执行 `mysql -uroot -p123456520baba < build-data/init.sql` 即可同步获得全部数据。
+`init.sql` 已统一为 UTF-8，并在建表后再清空数据，全新库可直接导入。
 
 ## 运行
 
-1. 初始化数据库（使用 MySQL，root / 123456520baba）：
+1. 准备数据库连接（口令不写入仓库）：
 
 ```bash
-mysql -uroot -p123456520baba < build-data/init.sql
+# Windows PowerShell
+$env:SEKAI_DB_PASSWORD="你的数据库密码"
+# 可选：$env:SEKAI_DB_URL / $env:SEKAI_DB_USERNAME
 ```
 
-2. 启动项目：
+2. 初始化数据库（`init.sql` 为 UTF-8）：
+
+```bash
+mysql --default-character-set=utf8mb4 -u<user> -p < build-data/init.sql
+```
+
+3. 启动项目：
 
 ```bash
 mvn spring-boot:run
 ```
 
-3. 访问 http://localhost:8081/login
+4. 访问 http://localhost:8081/login
 
-默认演示账号：`admin` / `sekai123`
+默认演示账号：`admin` / `sekai123`（首次登录后自动升级为 BCrypt 存储）。
 
 ## 目录结构
 

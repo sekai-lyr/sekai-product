@@ -1,0 +1,2284 @@
+[
+  {
+    "id": "ygo_n_89631139",
+    "name": "青眼白龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_89631139.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/89631139.jpg"
+  },
+  {
+    "id": "ygo_n_46986414",
+    "name": "黑魔导",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_46986414.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/46986414.jpg"
+  },
+  {
+    "id": "ygo_n_74677422",
+    "name": "真红眼黑龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_74677422.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/74677422.jpg"
+  },
+  {
+    "id": "ygo_n_70781052",
+    "name": "恶魔召唤",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_70781052.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/70781052.jpg"
+  },
+  {
+    "id": "ygo_n_91152256",
+    "name": "精灵剑士",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_91152256.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/91152256.jpg"
+  },
+  {
+    "id": "ygo_n_15025844",
+    "name": "神圣妖精",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_15025844.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/15025844.jpg"
+  },
+  {
+    "id": "ygo_n_5053103",
+    "name": "牛魔人",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_5053103.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/5053103.jpg"
+  },
+  {
+    "id": "ygo_n_32452818",
+    "name": "海狸战士",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_32452818.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/32452818.jpg"
+  },
+  {
+    "id": "ygo_n_13039848",
+    "name": "岩石巨兵",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_13039848.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/13039848.jpg"
+  },
+  {
+    "id": "ygo_n_76812113",
+    "name": "鹰身女郎",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_76812113.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/76812113.jpg"
+  },
+  {
+    "id": "ygo_n_97590747",
+    "name": "灯之魔精",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_97590747.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/97590747.jpg"
+  },
+  {
+    "id": "ygo_n_23771716",
+    "name": "七彩鱼",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_23771716.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/23771716.jpg"
+  },
+  {
+    "id": "ygo_n_85639257",
+    "name": "水魔道士",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_85639257.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/85639257.jpg"
+  },
+  {
+    "id": "ygo_n_48305365",
+    "name": "斧王",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_48305365.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/48305365.jpg"
+  },
+  {
+    "id": "ygo_n_69140098",
+    "name": "双生精灵",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_69140098.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/69140098.jpg"
+  },
+  {
+    "id": "ygo_n_49881766",
+    "name": "恶魔士兵",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_49881766.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/49881766.jpg"
+  },
+  {
+    "id": "ygo_n_14898066",
+    "name": "血腥魔兽人",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_14898066.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/14898066.jpg"
+  },
+  {
+    "id": "ygo_n_11091375",
+    "name": "蓝宝石龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_11091375.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/11091375.jpg"
+  },
+  {
+    "id": "ygo_n_16587243",
+    "name": "新虫",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_16587243.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/16587243.jpg"
+  },
+  {
+    "id": "ygo_n_37265642",
+    "name": "剑角龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_37265642.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/37265642.jpg"
+  },
+  {
+    "id": "ygo_n_7359741",
+    "name": "机械猎手",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_7359741.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/7359741.jpg"
+  },
+  {
+    "id": "ygo_n_69247929",
+    "name": "基因狼人",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_69247929.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/69247929.jpg"
+  },
+  {
+    "id": "ygo_n_43096270",
+    "name": "紫翠玉龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_43096270.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/43096270.jpg"
+  },
+  {
+    "id": "ygo_n_58831685",
+    "name": "巨型红海蛇",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_58831685.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/58831685.jpg"
+  },
+  {
+    "id": "ygo_n_49003308",
+    "name": "加加基哥",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_49003308.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/49003308.jpg"
+  },
+  {
+    "id": "ygo_n_42071342",
+    "name": "暗黑海龙兵",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_42071342.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/42071342.jpg"
+  },
+  {
+    "id": "ygo_n_30532390",
+    "name": "天空侦察者",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_30532390.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/30532390.jpg"
+  },
+  {
+    "id": "ygo_n_66672569",
+    "name": "龙之僵尸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_66672569.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/66672569.jpg"
+  },
+  {
+    "id": "ygo_n_20277860",
+    "name": "铠武者僵尸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_20277860.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/20277860.jpg"
+  },
+  {
+    "id": "ygo_n_92667214",
+    "name": "小丑僵尸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_92667214.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/92667214.jpg"
+  },
+  {
+    "id": "ygo_n_41392891",
+    "name": "小恶魔",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_41392891.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/41392891.jpg"
+  },
+  {
+    "id": "ygo_n_90357090",
+    "name": "银牙狼",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_90357090.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/90357090.jpg"
+  },
+  {
+    "id": "ygo_n_87796900",
+    "name": "要塞守护翼龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_87796900.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/87796900.jpg"
+  },
+  {
+    "id": "ygo_n_28279543",
+    "name": "诅咒之龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_28279543.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/28279543.jpg"
+  },
+  {
+    "id": "ygo_n_6368038",
+    "name": "暗黑骑士盖亚",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_6368038.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/6368038.jpg"
+  },
+  {
+    "id": "ygo_n_30113682",
+    "name": "审判者",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_30113682.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/30113682.jpg"
+  },
+  {
+    "id": "ygo_n_53129443",
+    "name": "黑洞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_53129443.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/53129443.jpg"
+  },
+  {
+    "id": "ygo_n_83764718",
+    "name": "死者苏生",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_83764718.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/83764718.jpg"
+  },
+  {
+    "id": "ygo_n_66788016",
+    "name": "地裂",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_66788016.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/66788016.jpg"
+  },
+  {
+    "id": "ygo_n_19159413",
+    "name": "除魔",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_19159413.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/19159413.jpg"
+  },
+  {
+    "id": "ygo_n_51482758",
+    "name": "陷阱拆除",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_51482758.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/51482758.jpg"
+  },
+  {
+    "id": "ygo_n_55144522",
+    "name": "强欲之壶",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_55144522.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/55144522.jpg"
+  },
+  {
+    "id": "ygo_n_79571449",
+    "name": "天使的施舍",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_79571449.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/79571449.jpg"
+  },
+  {
+    "id": "ygo_n_72302403",
+    "name": "光之护封剑",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_72302403.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/72302403.jpg"
+  },
+  {
+    "id": "ygo_n_4031928",
+    "name": "心变",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_4031928.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/4031928.jpg"
+  },
+  {
+    "id": "ygo_n_19523799",
+    "name": "火刑",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_19523799.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/19523799.jpg"
+  },
+  {
+    "id": "ygo_n_84257639",
+    "name": "治愈之神迪安·凯特",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_84257639.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/84257639.jpg"
+  },
+  {
+    "id": "ygo_n_25880422",
+    "name": "守备封禁",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_25880422.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/25880422.jpg"
+  },
+  {
+    "id": "ygo_n_4206964",
+    "name": "落穴",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_4206964.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/4206964.jpg"
+  },
+  {
+    "id": "ygo_n_44095762",
+    "name": "神圣防护罩－反射镜力－",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_44095762.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/44095762.jpg"
+  },
+  {
+    "id": "ygo_n_12607053",
+    "name": "和睦的使者",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_12607053.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/12607053.jpg"
+  },
+  {
+    "id": "ygo_n_17814387",
+    "name": "援军",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_17814387.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/17814387.jpg"
+  },
+  {
+    "id": "ygo_n_44209392",
+    "name": "城壁",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_44209392.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/44209392.jpg"
+  },
+  {
+    "id": "ygo_n_83887306",
+    "name": "夹击",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_83887306.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/83887306.jpg"
+  },
+  {
+    "id": "ygo_n_80604091",
+    "name": "血之代偿",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_80604091.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/80604091.jpg"
+  },
+  {
+    "id": "ygo_n_24068492",
+    "name": "停战协定",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_24068492.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/24068492.jpg"
+  },
+  {
+    "id": "ygo_n_77622396",
+    "name": "反转陷阱",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_77622396.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/77622396.jpg"
+  },
+  {
+    "id": "ygo_n_50045299",
+    "name": "龙族封印之壶",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_50045299.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/50045299.jpg"
+  },
+  {
+    "id": "ygo_n_96355986",
+    "name": "魔法筒枪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_96355986.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/96355986.jpg"
+  },
+  {
+    "id": "ygo_n_77414722",
+    "name": "魔法干扰阵",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\ygo_n_77414722.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/ygo-starter/77414722.jpg"
+  },
+  {
+    "id": "picture_ssr7_001",
+    "name": "白庭双生·终幕",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_001.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_001.jpg"
+  },
+  {
+    "id": "picture_ssr7_002",
+    "name": "粉樱星轨·弥音",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_002.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_002.jpg"
+  },
+  {
+    "id": "picture_ssr7_003",
+    "name": "浊心斯卡蒂·深海夜宴",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_003.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_003.jpg"
+  },
+  {
+    "id": "picture_ssr7_004",
+    "name": "曦火圣女·晨祷",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_004.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_004.jpg"
+  },
+  {
+    "id": "picture_ssr7_005",
+    "name": "初音未来·星海镜音",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_005.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_005.jpg"
+  },
+  {
+    "id": "picture_ssr7_006",
+    "name": "浊心斯卡蒂·霜海凛冬",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_006.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_006.jpg"
+  },
+  {
+    "id": "picture_ssr7_007",
+    "name": "史尔特尔·熔核烈歌",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_007.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_007.jpg"
+  },
+  {
+    "id": "picture_ssr7_008",
+    "name": "焰星旅者·可莉",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_008.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_008.jpg"
+  },
+  {
+    "id": "picture_ssr7_009",
+    "name": "青月人偶师·幽兰",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_009.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_009.jpg"
+  },
+  {
+    "id": "picture_ssr7_010",
+    "name": "御坂美琴·超电磁炮",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_010.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_010.jpg"
+  },
+  {
+    "id": "picture_ssr7_011",
+    "name": "冰冠龙姬·苍鳞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_011.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_011.jpg"
+  },
+  {
+    "id": "picture_ssr7_012",
+    "name": "斯卡蒂·黑潮双刃",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_012.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_012.jpg"
+  },
+  {
+    "id": "picture_ssr7_013",
+    "name": "能天使·红莲铳火",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_013.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_013.jpg"
+  },
+  {
+    "id": "picture_ssr7_014",
+    "name": "阿米娅·星屑天幕",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_014.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_014.jpg"
+  },
+  {
+    "id": "picture_ssr7_015",
+    "name": "煌·炎锯镇岳",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_015.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_015.jpg"
+  },
+  {
+    "id": "picture_ssr7_016",
+    "name": "W·赤痕爆破",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_016.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_016.jpg"
+  },
+  {
+    "id": "picture_ssr7_018",
+    "name": "天狼机巧·苍牙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_018.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_018.jpg"
+  },
+  {
+    "id": "picture_ssr7_019",
+    "name": "圣辉裁决·金律",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_019.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_019.jpg"
+  },
+  {
+    "id": "picture_ssr7_020",
+    "name": "六花联奏·虹誓",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_020.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_020.jpg"
+  },
+  {
+    "id": "picture_ssr7_021",
+    "name": "金羽龙骑·破晓",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_021.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_021.jpg"
+  },
+  {
+    "id": "picture_ssr7_022",
+    "name": "白狐剑巫·千刃",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_022.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_022.jpg"
+  },
+  {
+    "id": "picture_ssr7_023",
+    "name": "蓝发静默者·阶梯",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_023.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_023.png"
+  },
+  {
+    "id": "picture_ssr7_024",
+    "name": "金庭歌者·夜曲",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_024.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_024.jpg"
+  },
+  {
+    "id": "picture_ssr7_028",
+    "name": "红棘圣女·荆冠",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_028.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_028.jpg"
+  },
+  {
+    "id": "picture_ssr7_029",
+    "name": "红棘圣女·终花",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_029.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_029.jpg"
+  },
+  {
+    "id": "picture_ssr7_030",
+    "name": "初音未来·晴空舞台",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_030.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_030.jpg"
+  },
+  {
+    "id": "picture_ssr7_032",
+    "name": "若叶睦·沉默枷锁",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_032.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_032.jpg"
+  },
+  {
+    "id": "picture_ssr7_037",
+    "name": "蝴蝶忍·蝶舞清影",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_037.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_037.jpg"
+  },
+  {
+    "id": "picture_ssr7_038",
+    "name": "若叶睦·Mortis礼装",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_038.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_038.jpg"
+  },
+  {
+    "id": "picture_ssr7_042",
+    "name": "长崎爽世·迷茫独白",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_042.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_042.jpg"
+  },
+  {
+    "id": "picture_ssr7_043",
+    "name": "丰川祥子·雪夜独奏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_043.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_043.jpg"
+  },
+  {
+    "id": "picture_ssr7_046",
+    "name": "山田凉·雨中独奏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_046.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_046.jpg"
+  },
+  {
+    "id": "picture_ssr7_053",
+    "name": "阿米娅·红线残响",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_053.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_053.png"
+  },
+  {
+    "id": "picture_ssr7_054",
+    "name": "初音未来·水镜",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_054.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_054.png"
+  },
+  {
+    "id": "picture_ssr7_055",
+    "name": "初音未来·花海共鸣",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_055.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_055.png"
+  },
+  {
+    "id": "picture_ssr7_056",
+    "name": "初音未来·南瓜夜曲",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_056.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_056.png"
+  },
+  {
+    "id": "picture_ssr7_057",
+    "name": "初音未来·春日花冠",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_057.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_057.png"
+  },
+  {
+    "id": "picture_ssr7_058",
+    "name": "初音未来·星月花嫁",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_058.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_058.png"
+  },
+  {
+    "id": "picture_ssr7_059",
+    "name": "阿米娅·苍银天穹",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ssr7_059.png",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-ssr7/picture_ssr7_059.png"
+  },
+  {
+    "id": "picture_ex_001",
+    "name": "不灭钻石的意志",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_001.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_001.jpg"
+  },
+  {
+    "id": "picture_ex_002",
+    "name": "黄金之风的觉悟",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_002.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_002.jpg"
+  },
+  {
+    "id": "picture_ex_003",
+    "name": "乔斯达血脉",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_003.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_003.jpg"
+  },
+  {
+    "id": "picture_ex_004",
+    "name": "幻影之血",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_004.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_004.jpg"
+  },
+  {
+    "id": "picture_ex_005",
+    "name": "群星的传承",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_005.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_005.jpg"
+  },
+  {
+    "id": "picture_ex_006",
+    "name": "乔乔福音·定助与透龙",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_006.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_006.jpg"
+  },
+  {
+    "id": "picture_ex_007",
+    "name": "石之海的羁绊",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_007.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_007.jpg"
+  },
+  {
+    "id": "picture_ex_008",
+    "name": "飙马野郎",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_008.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_008.jpg"
+  },
+  {
+    "id": "picture_ex_009",
+    "name": "战斗潮流",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_009.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_009.jpg"
+  },
+  {
+    "id": "picture_ex_010",
+    "name": "星尘远征",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_010.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_010.jpg"
+  },
+  {
+    "id": "picture_ex_011",
+    "name": "空条承太郎·白金之星",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_011.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_011.jpg"
+  },
+  {
+    "id": "picture_ex_012",
+    "name": "吉良吉影·杀手皇后",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_012.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_012.jpg"
+  },
+  {
+    "id": "picture_ex_013",
+    "name": "迪亚哥·THE WORLD",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_013.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_013.jpg"
+  },
+  {
+    "id": "picture_ex_014",
+    "name": "盖多·米斯达·性感手枪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_014.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_014.jpg"
+  },
+  {
+    "id": "picture_ex_015",
+    "name": "露西·钢铁蔷薇",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_015.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_015.jpg"
+  },
+  {
+    "id": "picture_ex_016",
+    "name": "赫特·潘兹·奶油启动器",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_016.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_016.jpg"
+  },
+  {
+    "id": "picture_ex_017",
+    "name": "迪亚哥·骇人恶兽",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_017.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_017.jpg"
+  },
+  {
+    "id": "picture_ex_018",
+    "name": "法尼·瓦伦泰·爱之列车",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_018.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_018.jpg"
+  },
+  {
+    "id": "picture_ex_019",
+    "name": "灶门炭治郎·火之神神乐",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_019.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_019.jpg"
+  },
+  {
+    "id": "picture_ex_020",
+    "name": "伊黑小芭内·蛇之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_020.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_020.jpg"
+  },
+  {
+    "id": "picture_ex_021",
+    "name": "我妻善逸·霹雳一闪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_021.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_021.jpg"
+  },
+  {
+    "id": "picture_ex_022",
+    "name": "甘露寺蜜璃·恋之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_022.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_022.jpg"
+  },
+  {
+    "id": "picture_ex_023",
+    "name": "悲鸣屿行冥·岩之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_023.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_023.jpg"
+  },
+  {
+    "id": "picture_ex_024",
+    "name": "蝴蝶忍·蝶之舞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_024.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_024.jpg"
+  },
+  {
+    "id": "picture_ex_025",
+    "name": "富冈义勇·水之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_025.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_025.jpg"
+  },
+  {
+    "id": "picture_ex_026",
+    "name": "不死川实弥·旋风斩",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_026.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_026.jpg"
+  },
+  {
+    "id": "picture_ex_027",
+    "name": "灶门祢豆子·爆血",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_027.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_027.jpg"
+  },
+  {
+    "id": "picture_ex_028",
+    "name": "时透无一郎·霞之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_028.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_028.jpg"
+  },
+  {
+    "id": "picture_ex_029",
+    "name": "嘴平伊之助·兽之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_029.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_029.jpg"
+  },
+  {
+    "id": "picture_ex_030",
+    "name": "炼狱杏寿郎·炎之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_030.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_030.jpg"
+  },
+  {
+    "id": "picture_ex_031",
+    "name": "不死川实弥·风之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_031.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_031.jpg"
+  },
+  {
+    "id": "picture_ex_032",
+    "name": "宇髓天元·音之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_032.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_032.jpg"
+  },
+  {
+    "id": "picture_ex_033",
+    "name": "富冈义勇·水柱",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_033.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_033.jpg"
+  },
+  {
+    "id": "picture_ex_034",
+    "name": "伊黑小芭内·蛇柱",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_034.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_034.jpg"
+  },
+  {
+    "id": "picture_ex_035",
+    "name": "炼狱杏寿郎·炎柱",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_035.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_035.jpg"
+  },
+  {
+    "id": "picture_ex_036",
+    "name": "时透无一郎·月下霞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_036.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_036.jpg"
+  },
+  {
+    "id": "picture_ex_037",
+    "name": "蝴蝶忍·紫藤毒",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_037.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_037.jpg"
+  },
+  {
+    "id": "picture_ex_038",
+    "name": "甘露寺蜜璃·恋柱",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_038.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_038.jpg"
+  },
+  {
+    "id": "picture_ex_039",
+    "name": "宇髓天元·谱面完成",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_039.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_039.jpg"
+  },
+  {
+    "id": "picture_ex_040",
+    "name": "不死川实弥·稀血",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_040.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_040.jpg"
+  },
+  {
+    "id": "picture_ex_041",
+    "name": "悲鸣屿行冥·南无阿弥陀佛",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_041.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_041.jpg"
+  },
+  {
+    "id": "picture_ex_042",
+    "name": "猗窝座·破坏杀",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_042.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_042.jpg"
+  },
+  {
+    "id": "picture_ex_043",
+    "name": "富冈义勇·水面斩",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_043.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_043.jpg"
+  },
+  {
+    "id": "picture_ex_044",
+    "name": "继国缘一·日之呼吸",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_044.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_044.jpg"
+  },
+  {
+    "id": "picture_ex_045",
+    "name": "甘露寺蜜璃·猫足恋风",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_045.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_045.jpg"
+  },
+  {
+    "id": "picture_ex_046",
+    "name": "蝴蝶忍·蜈蚣之舞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_046.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_046.jpg"
+  },
+  {
+    "id": "picture_ex_047",
+    "name": "宇髓天元·双刀爆裂",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_047.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_047.jpg"
+  },
+  {
+    "id": "picture_ex_048",
+    "name": "我妻善逸·火雷神",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_048.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_048.jpg"
+  },
+  {
+    "id": "picture_ex_049",
+    "name": "时透无一郎·胧",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_049.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_049.jpg"
+  },
+  {
+    "id": "picture_ex_050",
+    "name": "炼狱杏寿郎·奥义玖之型",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_050.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_050.jpg"
+  },
+  {
+    "id": "picture_ex_051",
+    "name": "嘴平伊之助·空间感知",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_051.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_051.jpg"
+  },
+  {
+    "id": "picture_ex_052",
+    "name": "悲鸣屿行冥·岩躯",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_052.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_052.jpg"
+  },
+  {
+    "id": "picture_ex_053",
+    "name": "伊黑小芭内·月夜蛇行",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_053.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_053.jpg"
+  },
+  {
+    "id": "picture_ex_054",
+    "name": "炼狱杏寿郎·炎心",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_054.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_054.jpg"
+  },
+  {
+    "id": "picture_ex_055",
+    "name": "童磨·寒夜莲华",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_055.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_055.jpg"
+  },
+  {
+    "id": "picture_ex_059",
+    "name": "嘴平伊之助·兽牙乱舞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_059.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_059.jpg"
+  },
+  {
+    "id": "picture_ex_060",
+    "name": "灶门炭治郎·水火轮转",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_060.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_060.jpg"
+  },
+  {
+    "id": "picture_ex_061",
+    "name": "悲鸣屿行冥·石肤",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_061.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_061.jpg"
+  },
+  {
+    "id": "picture_ex_064",
+    "name": "甘露寺蜜璃·摇曳恋情",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_064.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_064.jpg"
+  },
+  {
+    "id": "picture_ex_066",
+    "name": "时透无一郎·水月霞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_066.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_066.jpg"
+  },
+  {
+    "id": "picture_ex_067",
+    "name": "宇髓天元·爆音斩",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_067.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_067.jpg"
+  },
+  {
+    "id": "picture_ex_068",
+    "name": "黑死牟·月虹",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_068.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_068.jpg"
+  },
+  {
+    "id": "picture_ex_069",
+    "name": "伊黑小芭内·蜿蜒蛇行",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_069.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_069.jpg"
+  },
+  {
+    "id": "picture_ex_071",
+    "name": "矿洞小鼠",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_071.webp",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_071.webp"
+  },
+  {
+    "id": "picture_ex_072",
+    "name": "菜月昴·死亡回归",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_072.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_072.jpg"
+  },
+  {
+    "id": "picture_ex_073",
+    "name": "白眼·回天",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_073.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_073.jpg"
+  },
+  {
+    "id": "picture_ex_074",
+    "name": "宇智波鼬·须佐鸦影",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_074.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_074.jpg"
+  },
+  {
+    "id": "picture_ex_075",
+    "name": "佩恩·神罗天征",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_075.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_075.jpg"
+  },
+  {
+    "id": "picture_ex_076",
+    "name": "二代火影·水遁",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_076.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_076.jpg"
+  },
+  {
+    "id": "picture_ex_077",
+    "name": "宇智波佐助·须佐能乎",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_077.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_077.jpg"
+  },
+  {
+    "id": "picture_ex_078",
+    "name": "旗木卡卡西·雷切",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_078.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_078.jpg"
+  },
+  {
+    "id": "picture_ex_079",
+    "name": "千手纲手·怪力",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_079.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_079.jpg"
+  },
+  {
+    "id": "picture_ex_080",
+    "name": "朝比奈真冬·雨夜狙击",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_080.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_080.jpg"
+  },
+  {
+    "id": "picture_ex_081",
+    "name": "波风水门·九喇嘛连结",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_081.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_081.jpg"
+  },
+  {
+    "id": "picture_ex_082",
+    "name": "辉夜·橙梦舞台",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_082.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_082.jpg"
+  },
+  {
+    "id": "picture_ex_083",
+    "name": "月见八千代·海月幻梦",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_083.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_083.jpg"
+  },
+  {
+    "id": "picture_ex_084",
+    "name": "酒寄彩叶·青瓷流云",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_084.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_084.jpg"
+  },
+  {
+    "id": "picture_ex_085",
+    "name": "朝比奈真冬·静默旋律",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_085.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_085.jpg"
+  },
+  {
+    "id": "picture_ex_086",
+    "name": "宵崎奏·雪原白夜",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_086.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_086.jpg"
+  },
+  {
+    "id": "picture_ex_087",
+    "name": "东云绘名·迷途画境",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_087.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_087.jpg"
+  },
+  {
+    "id": "picture_ex_088",
+    "name": "丰川祥子·蓝蔷薇",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_088.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_088.jpg"
+  },
+  {
+    "id": "picture_ex_089",
+    "name": "晓山瑞希·粉黛之心",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_089.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_089.jpg"
+  },
+  {
+    "id": "picture_ex_090",
+    "name": "津岛善子·堕天使夜羽",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_090.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_090.jpg"
+  },
+  {
+    "id": "picture_ex_091",
+    "name": "若叶睦·水墨午后",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_091.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_091.jpg"
+  },
+  {
+    "id": "picture_ex_092",
+    "name": "露帕·金叶跃动",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_092.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_092.jpg"
+  },
+  {
+    "id": "picture_ex_093",
+    "name": "海老塚智·绯线独奏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_093.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_093.jpg"
+  },
+  {
+    "id": "picture_ex_094",
+    "name": "井芹仁菜·碧空旋律",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_094.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_094.jpg"
+  },
+  {
+    "id": "picture_ex_095",
+    "name": "河原木桃香·海风浅笑",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_095.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_095.jpg"
+  },
+  {
+    "id": "picture_ex_096",
+    "name": "RUPA·坠空追风",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_096.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_096.jpg"
+  },
+  {
+    "id": "picture_ex_097",
+    "name": "若叶睦·素描沉思",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_097.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_097.jpg"
+  },
+  {
+    "id": "picture_ex_098",
+    "name": "安和昴·深海蓝影",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_098.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_098.jpg"
+  },
+  {
+    "id": "picture_ex_099",
+    "name": "奥泽美咲·暖窗时光",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_099.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_099.jpg"
+  },
+  {
+    "id": "picture_ex_100",
+    "name": "晓山瑞希·缤纷节拍",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_100.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_100.jpg"
+  },
+  {
+    "id": "picture_ex_101",
+    "name": "初音未来·深海回响",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_101.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_101.jpg"
+  },
+  {
+    "id": "picture_ex_102",
+    "name": "暗影·原子裁决",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_102.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_102.jpg"
+  },
+  {
+    "id": "picture_ex_103",
+    "name": "暗影·终焉权能",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_103.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_103.jpg"
+  },
+  {
+    "id": "picture_ex_104",
+    "name": "黑化阿尔托莉雅·暗夜血刃",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_104.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_104.jpg"
+  },
+  {
+    "id": "picture_ex_105",
+    "name": "黑化阿尔托莉雅·绯狱复仇",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_105.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_105.jpg"
+  },
+  {
+    "id": "picture_ex_106",
+    "name": "阿尔托莉雅·黄昏断罪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_106.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_106.jpg"
+  },
+  {
+    "id": "picture_ex_107",
+    "name": "初音未来·苍穹音浪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_107.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_107.jpg"
+  },
+  {
+    "id": "picture_ex_108",
+    "name": "青春教室的约定",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_108.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_108.jpg"
+  },
+  {
+    "id": "picture_ex_109",
+    "name": "古见同学的勇气",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_109.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_109.jpg"
+  },
+  {
+    "id": "picture_ex_110",
+    "name": "从零开始的羁绊",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_110.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_110.jpg"
+  },
+  {
+    "id": "picture_ex_111",
+    "name": "雪乃与八幡的并肩",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_111.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_111.jpg"
+  },
+  {
+    "id": "picture_ex_114",
+    "name": "山田杏奈的放学后",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_114.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_114.jpg"
+  },
+  {
+    "id": "picture_ex_115",
+    "name": "加藤惠的温柔时光",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_115.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_115.jpg"
+  },
+  {
+    "id": "picture_ex_116",
+    "name": "友利奈绪的悸动",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_116.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_116.jpg"
+  },
+  {
+    "id": "picture_ex_117",
+    "name": "高木同学的恶作剧",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_117.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_117.jpg"
+  },
+  {
+    "id": "picture_ex_118",
+    "name": "世界线的粉色奇迹",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_118.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_118.jpg"
+  },
+  {
+    "id": "picture_ex_119",
+    "name": "从零开始的异世界祝福",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\picture_ex_119.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/picture-extension/picture_119.jpg"
+  },
+  {
+    "id": "water_008",
+    "name": "里间雨",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\water_008.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/monsters/R/4星/里间雨.jpg"
+  },
+  {
+    "id": "water_010",
+    "name": "山田凉",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\water_010.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/monsters/SSR/4星/山田凉.jpg"
+  },
+  {
+    "id": "water_011",
+    "name": "青蓝妆者",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\water_011.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/monsters/SSR/4星/青蓝妆者.jpg"
+  },
+  {
+    "id": "dark_006",
+    "name": "朝比奈真冬",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\dark_006.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/monsters/UR/4星/朝比奈真冬.jpg"
+  },
+  {
+    "id": "nc_sp_ur_001",
+    "name": "八千年的思念",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_001.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/8千年的思念.jpg"
+  },
+  {
+    "id": "nc_sp_ur_002",
+    "name": "薄采序奏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_002.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/薄采序奏.jpg"
+  },
+  {
+    "id": "nc_sp_ur_003",
+    "name": "不登校的未来",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_003.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/不登校的未来.jpg"
+  },
+  {
+    "id": "nc_sp_ur_004",
+    "name": "放学后的茶会",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_004.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/放学后的茶会.jpg"
+  },
+  {
+    "id": "nc_sp_ur_005",
+    "name": "碎穹",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_005.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/碎穹.jpg"
+  },
+  {
+    "id": "nc_sp_ur_006",
+    "name": "有刺无刺",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_006.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/有刺无刺.jpg"
+  },
+  {
+    "id": "nc_sp_ur_007",
+    "name": "社恐的焦虑",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_007.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/社恐的焦虑.jpg"
+  },
+  {
+    "id": "nc_sp_ur_008",
+    "name": "月下传讯",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_008.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/月下传讯.jpg"
+  },
+  {
+    "id": "nc_sp_ur_009",
+    "name": "最好的伙伴",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_009.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/最好的伙伴.jpg"
+  },
+  {
+    "id": "nc_sp_ur_010",
+    "name": "游戏王座",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_010.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/游戏王座.jpg"
+  },
+  {
+    "id": "nc_sp_ur_012",
+    "name": "寄往遥远彼岸的信",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_012.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/寄往遥远彼岸的信.jpg"
+  },
+  {
+    "id": "nc_sp_ur_011",
+    "name": "浅海浮汐",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ur_011.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ur/浅海浮汐.jpg"
+  },
+  {
+    "id": "nc_sp_ss_002",
+    "name": "夏风石阶的挚友茶会",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_sp_ss_002.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/spells/ssr/夏风石阶的挚友茶会.jpg"
+  },
+  {
+    "id": "nc_tr_001",
+    "name": "暮雨长街的独行",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_tr_001.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/traps/ur/暮雨长街的独行.jpg"
+  },
+  {
+    "id": "nc_tr_002",
+    "name": "寒岭汤泉的憩息",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_tr_002.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/traps/ur/寒岭汤泉的憩息.jpg"
+  },
+  {
+    "id": "nc_tr_003",
+    "name": "澄湖栈桥的余晖",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_tr_003.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/traps/ur/澄湖栈桥的余晖.jpg"
+  },
+  {
+    "id": "nc_tr_004",
+    "name": "夏空校舍的流云",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_tr_004.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/traps/ur/夏空校舍的流云.jpg"
+  },
+  {
+    "id": "nc_tr_005",
+    "name": "星降神篱的祈愿",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\nc_tr_005.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/traps/ur/星降神篱的祈愿.jpg"
+  },
+  {
+    "id": "gallery_spell_008",
+    "name": "Night Dance",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_008.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/008.jpg"
+  },
+  {
+    "id": "gallery_spell_009",
+    "name": "裁布牵情",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_009.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/009.jpg"
+  },
+  {
+    "id": "gallery_spell_010",
+    "name": "怪异诡缘",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_010.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/010.jpg"
+  },
+  {
+    "id": "gallery_spell_011",
+    "name": "家隅旧契",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_011.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/011.jpg"
+  },
+  {
+    "id": "gallery_spell_012",
+    "name": "借晚风缔结的青涩誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_012.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/012.jpg"
+  },
+  {
+    "id": "gallery_spell_013",
+    "name": "旧街巷连通现实与加速世界的路途",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_013.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/013.jpg"
+  },
+  {
+    "id": "gallery_spell_014",
+    "name": "跨越世界线的羁绊",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_014.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/014.jpg"
+  },
+  {
+    "id": "gallery_spell_015",
+    "name": "跨越虚幻病症的相守誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_015.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/015.jpg"
+  },
+  {
+    "id": "gallery_spell_016",
+    "name": "蓝海起航的海贼盟约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_016.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/016.jpg"
+  },
+  {
+    "id": "gallery_spell_017",
+    "name": "利刃与性命立下的逃亡誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_017.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/017.jpg"
+  },
+  {
+    "id": "gallery_spell_018",
+    "name": "恋爱头脑战开幕",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_018.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/018.jpg"
+  },
+  {
+    "id": "gallery_spell_019",
+    "name": "落晖下的信约归途",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_019.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/019.jpg"
+  },
+  {
+    "id": "gallery_spell_020",
+    "name": "暮街火契",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_020.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/020.jpg"
+  },
+  {
+    "id": "gallery_spell_021",
+    "name": "扭曲青春中寻得真心的相守誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_021.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/021.jpg"
+  },
+  {
+    "id": "gallery_spell_022",
+    "name": "暖阳坡道上的再度相识",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_022.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/022.jpg"
+  },
+  {
+    "id": "gallery_spell_023",
+    "name": "女友不止这么可爱",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_023.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/023.jpg"
+  },
+  {
+    "id": "gallery_spell_024",
+    "name": "青春期综合征的相守誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_024.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/024.jpg"
+  },
+  {
+    "id": "gallery_spell_025",
+    "name": "青涩情愫",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_025.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/025.jpg"
+  },
+  {
+    "id": "gallery_spell_026",
+    "name": "数码邀约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_026.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/026.jpg"
+  },
+  {
+    "id": "gallery_spell_027",
+    "name": "双剑盟约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_027.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/027.jpg"
+  },
+  {
+    "id": "gallery_spell_028",
+    "name": "碎光偕行",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_028.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/028.jpg"
+  },
+  {
+    "id": "gallery_spell_029",
+    "name": "托付一生的婚姻誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_029.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/029.jpg"
+  },
+  {
+    "id": "gallery_spell_030",
+    "name": "嬉闹之中的倾心誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_030.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/030.jpg"
+  },
+  {
+    "id": "gallery_spell_031",
+    "name": "戏语藏情",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_031.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/031.jpg"
+  },
+  {
+    "id": "gallery_spell_032",
+    "name": "狭路心契",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_032.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/032.jpg"
+  },
+  {
+    "id": "gallery_spell_033",
+    "name": "邪眼心诺",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_033.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/033.jpg"
+  },
+  {
+    "id": "gallery_spell_034",
+    "name": "墟野集结",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_034.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/034.jpg"
+  },
+  {
+    "id": "gallery_spell_035",
+    "name": "雪径执手",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_035.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/035.jpg"
+  },
+  {
+    "id": "gallery_spell_036",
+    "name": "血绊之契",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_036.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/036.jpg"
+  },
+  {
+    "id": "gallery_spell_037",
+    "name": "熏香花朵凌然绽放",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_037.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/037.jpg"
+  },
+  {
+    "id": "gallery_spell_038",
+    "name": "檐下和鸣",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_038.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/038.jpg"
+  },
+  {
+    "id": "gallery_spell_039",
+    "name": "檐下糯缘",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_039.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/039.jpg"
+  },
+  {
+    "id": "gallery_spell_040",
+    "name": "以乐曲镌刻的青春邀约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_040.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/040.jpg"
+  },
+  {
+    "id": "gallery_spell_041",
+    "name": "以彭格列之焰起誓的家族盟约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_041.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/041.jpg"
+  },
+  {
+    "id": "gallery_spell_042",
+    "name": "以青春执笔的相逢誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_042.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/042.jpg"
+  },
+  {
+    "id": "gallery_spell_043",
+    "name": "樱下相邀",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_043.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/043.jpg"
+  },
+  {
+    "id": "gallery_spell_044",
+    "name": "游缘升契",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_044.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/044.jpg"
+  },
+  {
+    "id": "gallery_spell_045",
+    "name": "有限时光里缔结的永恒回忆",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_045.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/045.jpg"
+  },
+  {
+    "id": "gallery_spell_046",
+    "name": "于黄昏废墟缔结的弑恶之誓",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_046.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/046.jpg"
+  },
+  {
+    "id": "gallery_spell_047",
+    "name": "于终末黄昏寻求新生的誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_047.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/047.jpg"
+  },
+  {
+    "id": "gallery_spell_048",
+    "name": "御主与从者的盟约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_048.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/048.jpg"
+  },
+  {
+    "id": "gallery_spell_049",
+    "name": "众伴同旅",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_049.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/049.jpg"
+  },
+  {
+    "id": "gallery_spell_050",
+    "name": "追寻归属的羁绊誓约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_050.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/050.jpg"
+  },
+  {
+    "id": "gallery_spell_058",
+    "name": "草野闲奏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_058.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/069.jpg"
+  },
+  {
+    "id": "gallery_spell_061",
+    "name": "街角的温柔日常",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_061.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/063.jpg"
+  },
+  {
+    "id": "gallery_spell_062",
+    "name": "涟声合奏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_062.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/064.jpg"
+  },
+  {
+    "id": "gallery_spell_066",
+    "name": "心印同框·八千年的契约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_066.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/068.jpg"
+  },
+  {
+    "id": "gallery_spell_067",
+    "name": "星轨重逢·胜利之誓",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_067.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/060.jpg"
+  },
+  {
+    "id": "gallery_spell_068",
+    "name": "星界瞬刻",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_068.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/070.jpg"
+  },
+  {
+    "id": "gallery_spell_069",
+    "name": "异世残绪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_069.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/071.jpg"
+  },
+  {
+    "id": "gallery_spell_070",
+    "name": "樱时之契·和服共舞",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\gallery_spell_070.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/imported/072.jpg"
+  },
+  {
+    "id": "source_monster_001",
+    "name": "真冬",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_001.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_001.jpg"
+  },
+  {
+    "id": "source_monster_002",
+    "name": "白羽静梦",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_002.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_002.jpg"
+  },
+  {
+    "id": "source_monster_003",
+    "name": "祥子",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_003.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_003.jpg"
+  },
+  {
+    "id": "source_monster_004",
+    "name": "蕾塞·雨夜引魂",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_004.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_004.jpg"
+  },
+  {
+    "id": "source_monster_005",
+    "name": "绯线誓约·青叶",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_005.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_005.jpg"
+  },
+  {
+    "id": "source_monster_006",
+    "name": "绯线誓约·棕羽",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_006.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_006.jpg"
+  },
+  {
+    "id": "source_monster_007",
+    "name": "绯线誓约·金瞳",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_007.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_007.jpg"
+  },
+  {
+    "id": "source_monster_008",
+    "name": "两面宿傩·狱纹",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_008.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_008.jpg"
+  },
+  {
+    "id": "source_monster_009",
+    "name": "五条悟·苍瞳",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_009.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_009.jpg"
+  },
+  {
+    "id": "source_monster_010",
+    "name": "五条悟·无下限",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_010.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_010.jpg"
+  },
+  {
+    "id": "source_monster_012",
+    "name": "两面宿傩·伏魔御厨子",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_012.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_012.jpg"
+  },
+  {
+    "id": "source_monster_017",
+    "name": "咒灵武者·赤影",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_017.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_017.jpg"
+  },
+  {
+    "id": "source_monster_018",
+    "name": "白绫神姬·天仪",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_018.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_018.jpg"
+  },
+  {
+    "id": "source_monster_019",
+    "name": "黄昏孤影·终焉",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_019.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_019.jpg"
+  },
+  {
+    "id": "source_monster_020",
+    "name": "虚拟歌姬·初音未来",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_monster_020.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_monster_020.jpg"
+  },
+  {
+    "id": "source_spell_021",
+    "name": "冰原双天鹅的星咏",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_spell_021.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_spell_021.jpg"
+  },
+  {
+    "id": "source_spell_022",
+    "name": "杖与剑的契约",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_spell_022.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_spell_022.jpg"
+  },
+  {
+    "id": "source_trap_023",
+    "name": "翡翠峰嶺の雲霧結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_023.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_023.jpg"
+  },
+  {
+    "id": "source_trap_024",
+    "name": "富士桜花の結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_024.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_024.jpg"
+  },
+  {
+    "id": "source_trap_025",
+    "name": "花燈橋の夜桜結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_025.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_025.jpg"
+  },
+  {
+    "id": "source_trap_026",
+    "name": "花園涼亭の星夜結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_026.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_026.jpg"
+  },
+  {
+    "id": "source_trap_027",
+    "name": "神社参道の花灯結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_027.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_027.jpg"
+  },
+  {
+    "id": "source_trap_028",
+    "name": "水鏡湖畔の桜花結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_028.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_028.jpg"
+  },
+  {
+    "id": "source_trap_029",
+    "name": "索道黄昏の都市結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_029.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_029.jpg"
+  },
+  {
+    "id": "source_trap_030",
+    "name": "夕映雪嶺の紅葉結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_030.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_030.jpg"
+  },
+  {
+    "id": "source_trap_031",
+    "name": "雪林曙光の結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_031.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_031.jpg"
+  },
+  {
+    "id": "source_trap_032",
+    "name": "雪嶺白嶽の凍結結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_032.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_032.jpg"
+  },
+  {
+    "id": "source_trap_033",
+    "name": "夜桜涼亭の花吹雪結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_033.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_033.jpg"
+  },
+  {
+    "id": "source_trap_034",
+    "name": "夜桜神籠の灯火結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_034.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_034.jpg"
+  },
+  {
+    "id": "source_trap_035",
+    "name": "桜花結界の春霞神殿",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_035.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_035.jpg"
+  },
+  {
+    "id": "source_trap_036",
+    "name": "月光水鏡の幽玄結界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_036.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_036.jpg"
+  },
+  {
+    "id": "source_trap_037",
+    "name": "百体地蔵的净罪之光",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_037.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_037.jpg"
+  },
+  {
+    "id": "source_trap_038",
+    "name": "本町通尽头的灵峰",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_038.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_038.jpg"
+  },
+  {
+    "id": "source_trap_039",
+    "name": "翠林水车的清流结界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_039.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_039.jpg"
+  },
+  {
+    "id": "source_trap_040",
+    "name": "稻荷神域的千本鸟居",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_040.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_040.jpg"
+  },
+  {
+    "id": "source_trap_041",
+    "name": "富士灵峰的湖畔守望",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_041.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_041.jpg"
+  },
+  {
+    "id": "source_trap_042",
+    "name": "古都暗影的五重封印",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_042.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_042.jpg"
+  },
+  {
+    "id": "source_trap_043",
+    "name": "古都塔影的黄昏小路",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_043.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_043.jpg"
+  },
+  {
+    "id": "source_trap_044",
+    "name": "古寺五重的黄昏钟声",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_044.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_044.jpg"
+  },
+  {
+    "id": "source_trap_045",
+    "name": "海中鸟居的神域结界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_045.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_045.jpg"
+  },
+  {
+    "id": "source_trap_046",
+    "name": "水田镜天的云映结界",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_046.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_046.jpg"
+  },
+  {
+    "id": "source_trap_047",
+    "name": "雪灵峰下的驿站",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_047.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_047.jpg"
+  },
+  {
+    "id": "source_trap_048",
+    "name": "岩间清瀑的结界之水",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_048.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_048.jpg"
+  },
+  {
+    "id": "source_trap_049",
+    "name": "夜樱灯笼的幽冥引路",
+    "reference": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\reports\\card-regeneration\\reference-originals\\source_trap_049.jpg",
+    "archive": "F:\\Sekai_Project\\Sekai_two\\memory-11\\SekaiGame\\target\\sekai-game-1.0.0.jar",
+    "member": "BOOT-INF/classes/static/assets/cards/complete/source_trap_049.jpg"
+  }
+]

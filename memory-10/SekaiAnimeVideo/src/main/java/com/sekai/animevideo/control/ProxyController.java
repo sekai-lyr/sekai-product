@@ -1,7 +1,11 @@
 package com.sekai.animevideo.control;
 
+import com.sekai.animevideo.config.ProxyTargetValidator;
+import com.sekai.animevideo.config.SafeDns;
+import com.sekai.animevideo.model.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Cookie;
 import okhttp3.ConnectionPool;
 import okhttp3.Headers;
@@ -13,9 +17,12 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 import okio.BufferedSink;
 import okio.Okio;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -27,6 +34,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -34,6 +42,10 @@ import java.util.regex.Pattern;
 
 @Controller
 public class ProxyController {
+
+    private static final Logger log = LoggerFactory.getLogger(ProxyController.class);
+    private static final int MAX_REQUEST_BODY = 2 * 1024 * 1024;
+    private static final Set<String> APP_COOKIE_NAMES = Set.of("JSESSIONID_ANIME", "PXHOST");
 
     private static final String PROXY_PATH = "/proxy/";
     private static final String DIRECT_PATH = "/direct/";
@@ -262,7 +274,8 @@ public class ProxyController {
     // Stores Set-Cookie values from upstream so subsequent requests carry them
     // automatically, bypassing FluxGate browser-validation challenges.
     // ========================================================================
-    private final ConcurrentHashMap<String, ConcurrentHashMap<String, String>> upstreamCookies = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, ConcurrentHashMap<String, ConcurrentHashMap<String, String>>> upstreamCookies
+            = new ConcurrentHashMap<>();
 
     // ========================================================================
     // OkHttp client configuration
@@ -282,6 +295,11 @@ public class ProxyController {
             .writeTimeout(6, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
+            .dns(new SafeDns())
+            .addNetworkInterceptor(chain -> {
+                ProxyTargetValidator.validate(chain.request().url().toString());
+                return chain.proceed(chain.request());
+            })
             .connectionPool(new ConnectionPool(16, 5, TimeUnit.MINUTES))
             .build();
 
@@ -291,6 +309,11 @@ public class ProxyController {
             .writeTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
+            .dns(new SafeDns())
+            .addNetworkInterceptor(chain -> {
+                ProxyTargetValidator.validate(chain.request().url().toString());
+                return chain.proceed(chain.request());
+            })
             .connectionPool(new ConnectionPool(8, 5, TimeUnit.MINUTES))
             .build();
 
@@ -351,9 +374,25 @@ public class ProxyController {
         }
 
         try {
+            ProxyTargetValidator.validate(target);
+        } catch (IllegalArgumentException e) {
+            response.setStatus(403);
+            response.setContentType("text/plain;charset=UTF-8");
+            try {
+                response.getWriter().write("Blocked proxy target");
+            } catch (IOException ignored) {
+                // Response may already be committed.
+            }
+            return;
+        }
+
+        String userKey = resolveUserKey(request.getSession(false));
+        String cacheKey = userKey + "|" + target;
+
+        try {
             // Build cookie header: persisted upstream cookies + browser cookies
             String clientCookie = request.getHeader("Cookie");
-            String mergedCookie = buildCookieHeader(target, clientCookie);
+            String mergedCookie = buildCookieHeader(userKey, target, clientCookie);
 
             // ---- Full Chrome request headers ----
             Headers.Builder hb = new Headers.Builder();
@@ -394,11 +433,11 @@ public class ProxyController {
 
             // ---- Serve from cache for non-Range GETs ----
             if ("GET".equals(method) && !hasRange) {
-                CacheEntry cached = cache.get(target);
+                CacheEntry cached = cache.get(cacheKey);
                 if (cached != null && !cached.isExpired()) {
                     response.setContentType(cached.contentType);
                     response.setContentLength(cached.data.length);
-                    response.setHeader("Cache-Control", "public, max-age=300");
+                    response.setHeader("Cache-Control", "private, max-age=300");
                     response.getOutputStream().write(cached.data);
                     return;
                 }
@@ -411,7 +450,14 @@ public class ProxyController {
 
             RequestBody reqBody = null;
             if ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method) || "DELETE".equals(method)) {
-                byte[] bodyBytes = request.getInputStream().readAllBytes();
+                long declaredLength = request.getContentLengthLong();
+                if (declaredLength > MAX_REQUEST_BODY) {
+                    response.setStatus(413);
+                    response.setContentType("text/plain;charset=UTF-8");
+                    response.getWriter().write("Request body too large");
+                    return;
+                }
+                byte[] bodyBytes = readBodyLimited(request.getInputStream(), MAX_REQUEST_BODY);
                 MediaType mediaType = request.getContentType() != null
                         ? MediaType.parse(request.getContentType()) : null;
                 reqBody = RequestBody.create(mediaType, bodyBytes);
@@ -427,7 +473,7 @@ public class ProxyController {
             try (Response proxyRes = client.newCall(reqBuilder.build()).execute()) {
 
                 // Persist upstream cookies for subsequent requests
-                storeCookiesFromResponse(target, proxyRes.headers());
+                storeCookiesFromResponse(userKey, target, proxyRes.headers());
 
                 String contentType = proxyRes.header("Content-Type", "");
                 int statusCode = proxyRes.code();
@@ -450,13 +496,15 @@ public class ProxyController {
                     }
                 }
 
-                // Forward Set-Cookie headers from upstream
-                proxyRes.headers("Set-Cookie").forEach(c -> response.addHeader("Set-Cookie", c));
-
-                // CORS headers
-                response.setHeader("Access-Control-Allow-Origin", "*");
-                response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-                response.setHeader("Access-Control-Allow-Headers", "Range, Content-Type, Authorization");
+                // Forward upstream Set-Cookie headers, but never let an upstream
+                // site overwrite this application's own session cookie.
+                proxyRes.headers("Set-Cookie").forEach(c -> {
+                    int eq = c.indexOf('=');
+                    String cookieName = eq > 0 ? c.substring(0, eq).trim() : "";
+                    if (!isAppCookie(cookieName)) {
+                        response.addHeader("Set-Cookie", c);
+                    }
+                });
 
                 // Strip frame-blocking CSP and security headers
                 String csp = proxyRes.header("Content-Security-Policy");
@@ -476,8 +524,9 @@ public class ProxyController {
                 String acceptRanges = proxyRes.header("Accept-Ranges");
                 if (acceptRanges != null) response.setHeader("Accept-Ranges", acceptRanges);
                 else if (isMedia) response.setHeader("Accept-Ranges", "bytes");
+                // Content-Length is only forwarded when the response body is not
+                // rewritten. HTML/CSS branches set their own length below.
                 String contentLength = proxyRes.header("Content-Length");
-                if (contentLength != null) response.setHeader("Content-Length", contentLength);
 
                 // ---- HLS playlists: rewrite as text BEFORE binary check ----
                 boolean isHlsByType = contentType.toLowerCase().contains("mpegurl");
@@ -499,6 +548,7 @@ public class ProxyController {
                     (contentType.contains("octet-stream") && MEDIA_EXTENSIONS.matcher(effectiveTarget).find())) {
                     response.setContentType(contentType);
                     if (acceptRanges == null) response.setHeader("Accept-Ranges", "bytes");
+                    if (contentLength != null) response.setHeader("Content-Length", contentLength);
                     ResponseBody body = proxyRes.body();
                     if (body != null) {
                         OutputStream os = response.getOutputStream();
@@ -554,10 +604,11 @@ public class ProxyController {
                     if (siteHost == null) siteHost = "www.fankuhub.com";
 
                     if (directMode) {
-                        CacheEntry cached = directCache.get(target);
+                        CacheEntry cached = directCache.get(cacheKey);
                         if (cached != null && !cached.isExpired()) {
                             response.setContentType("text/html;charset=UTF-8");
                             response.setCharacterEncoding("UTF-8");
+                            response.setContentLength(cached.data.length);
                             response.getOutputStream().write(cached.data);
                             return;
                         }
@@ -567,8 +618,12 @@ public class ProxyController {
                             html = html.substring(0, bodyEnd) + minimalJs + html.substring(bodyEnd);
                         }
                         html = rewriteDirectHtml(html, effectiveTarget, siteHost);
-                        if ("GET".equals(method) && directCache.size() < CACHE_MAX_SIZE) {
-                            directCache.put(target, new CacheEntry(html.getBytes(StandardCharsets.UTF_8), "text/html;charset=UTF-8", DIRECT_CACHE_TTL));
+                        if ("GET".equals(method)) {
+                            putCache(directCache, cacheKey, new CacheEntry(
+                                    html.getBytes(StandardCharsets.UTF_8),
+                                    "text/html;charset=UTF-8",
+                                    DIRECT_CACHE_TTL
+                            ));
                         }
                     } else {
                         String bodyJs = INJECT_BODY_JS.replace("__SITE_HOST__", siteHost);
@@ -608,22 +663,26 @@ public class ProxyController {
 
                     response.setContentType("text/html;charset=UTF-8");
                     response.setCharacterEncoding("UTF-8");
-                    response.getWriter().write(html);
+                    byte[] htmlBytes = html.getBytes(StandardCharsets.UTF_8);
+                    response.setContentLength(htmlBytes.length);
+                    response.getOutputStream().write(htmlBytes);
 
                 } else if (contentType.contains("text/css")) {
                     ResponseBody body = proxyRes.body();
                     if (body == null) { return; }
                     String css = body.string();
                     css = rewriteCssUrls(css, effectiveTarget, extractBase(effectiveTarget));
-                    response.setContentType(contentType);
-                    response.getWriter().write(css);
+                    byte[] cssBytes = css.getBytes(StandardCharsets.UTF_8);
+                    response.setContentType("text/css;charset=UTF-8");
+                    response.setContentLength(cssBytes.length);
+                    response.getOutputStream().write(cssBytes);
 
                 } else if (contentType.contains("text/") || contentType.contains("javascript") || contentType.contains("json")) {
                     ResponseBody body = proxyRes.body();
                     if (body == null) { return; }
                     byte[] data = body.bytes();
-                    if ("GET".equals(method) && cache.size() < CACHE_MAX_SIZE) {
-                        cache.put(target, new CacheEntry(data, contentType));
+                    if ("GET".equals(method)) {
+                        putCache(cache, cacheKey, new CacheEntry(data, contentType));
                     }
                     response.setContentType(contentType);
                     response.setContentLength(data.length);
@@ -646,8 +705,8 @@ public class ProxyController {
                         }
                     }
                     response.setContentType(contentType);
-                    if ("GET".equals(method) && data.length < 2_000_000 && cache.size() < CACHE_MAX_SIZE) {
-                        cache.put(target, new CacheEntry(data, contentType, CACHE_TTL_STATIC));
+                    if ("GET".equals(method) && data.length < 2_000_000) {
+                        putCache(cache, cacheKey, new CacheEntry(data, contentType, CACHE_TTL_STATIC));
                     }
                     response.setContentLength(data.length);
                     response.getOutputStream().write(data);
@@ -656,7 +715,7 @@ public class ProxyController {
 
         } catch (java.net.SocketTimeoutException e) {
             // ---- 6-second timeout: return placeholder instead of blocking Tomcat thread ----
-            System.err.println("[Proxy TIMEOUT] " + target);
+            log.warn("Proxy timeout: {}", target);
             if (!response.isCommitted()) {
                 boolean imageRequest = MEDIA_EXTENSIONS.matcher(target).find()
                         || (request.getHeader("Accept") != null && request.getHeader("Accept").contains("image"));
@@ -680,8 +739,7 @@ public class ProxyController {
                 return;
             }
 
-            System.err.println("[Proxy ERROR] " + target + " - " + e.getClass().getSimpleName() + ": " + e.getMessage());
-            e.printStackTrace(System.err);
+            log.error("Proxy error: {} - {}", target, e.toString(), e);
             if (!response.isCommitted()) {
                 try {
                     response.setStatus(502);
@@ -697,19 +755,23 @@ public class ProxyController {
     // ========================================================================
 
     /**
-     * Parse Set-Cookie headers from upstream and store them in the
-     * ConcurrentHashMap so future requests to the same host (or subdomains)
-     * automatically carry these cookies.
+     * Parse Set-Cookie headers from upstream and store them per user, so two
+     * logged-in users never share an upstream login session.
      */
-    private void storeCookiesFromResponse(String targetUrl, Headers responseHeaders) {
+    private void storeCookiesFromResponse(String userKey, String targetUrl, Headers responseHeaders) {
         String host = extractHost(targetUrl);
         if (host == null) return;
 
         List<String> setCookies = responseHeaders.values("Set-Cookie");
         if (setCookies.isEmpty()) return;
 
+        ConcurrentHashMap<String, ConcurrentHashMap<String, String>> userCookies =
+                upstreamCookies.computeIfAbsent(userKey, k -> new ConcurrentHashMap<>());
+        if (userCookies.size() >= 200 && !userCookies.containsKey(host)) {
+            userCookies.clear();
+        }
         ConcurrentHashMap<String, String> hostCookies =
-                upstreamCookies.computeIfAbsent(host, k -> new ConcurrentHashMap<>());
+                userCookies.computeIfAbsent(host, k -> new ConcurrentHashMap<>());
 
         for (String sc : setCookies) {
             String[] parts = sc.split(";", 2);
@@ -719,6 +781,7 @@ public class ProxyController {
 
             String name = nameValue.substring(0, eq).trim();
             String value = nameValue.substring(eq + 1).trim();
+            if (isAppCookie(name)) continue;
 
             // Check Max-Age=0 or Expires in the past -> remove cookie
             boolean expired = false;
@@ -730,6 +793,9 @@ public class ProxyController {
             if (expired) {
                 hostCookies.remove(name);
             } else {
+                if (hostCookies.size() >= 100 && !hostCookies.containsKey(name)) {
+                    hostCookies.clear();
+                }
                 hostCookies.put(name, value);
             }
         }
@@ -737,16 +803,18 @@ public class ProxyController {
 
     /**
      * Build the Cookie header value by merging persisted upstream cookies
-     * with the browser's cookies. Browser cookies take precedence.
+     * with the browser's cookies. Application cookies are never forwarded to
+     * a third-party site.
      */
-    private String buildCookieHeader(String targetUrl, String clientCookie) {
+    private String buildCookieHeader(String userKey, String targetUrl, String clientCookie) {
         String host = extractHost(targetUrl);
 
         LinkedHashMap<String, String> merged = new LinkedHashMap<>();
 
         // 1. Persisted upstream cookies (exact match + parent domain match)
-        if (host != null) {
-            for (Map.Entry<String, ConcurrentHashMap<String, String>> entry : upstreamCookies.entrySet()) {
+        ConcurrentHashMap<String, ConcurrentHashMap<String, String>> userCookies = upstreamCookies.get(userKey);
+        if (host != null && userCookies != null) {
+            for (Map.Entry<String, ConcurrentHashMap<String, String>> entry : userCookies.entrySet()) {
                 String storedHost = entry.getKey();
                 if (host.equals(storedHost) || host.endsWith("." + storedHost)) {
                     merged.putAll(entry.getValue());
@@ -754,13 +822,15 @@ public class ProxyController {
             }
         }
 
-        // 2. Browser cookies override stored values
+        // 2. Browser cookies override stored values, except this app's cookies.
         if (clientCookie != null && !clientCookie.isEmpty()) {
             for (String pair : clientCookie.split(";")) {
                 String trimmed = pair.trim();
                 int eq = trimmed.indexOf('=');
                 if (eq > 0) {
-                    merged.put(trimmed.substring(0, eq).trim(), trimmed.substring(eq + 1).trim());
+                    String name = trimmed.substring(0, eq).trim();
+                    if (isAppCookie(name)) continue;
+                    merged.put(name, trimmed.substring(eq + 1).trim());
                 }
             }
         }
@@ -772,6 +842,54 @@ public class ProxyController {
             sb.append(k).append("=").append(v);
         });
         return sb.toString();
+    }
+
+    private static boolean isAppCookie(String name) {
+        for (String appCookie : APP_COOKIE_NAMES) {
+            if (appCookie.equalsIgnoreCase(name)) return true;
+        }
+        return false;
+    }
+
+    private String resolveUserKey(HttpSession session) {
+        if (session != null) {
+            Object loginUser = session.getAttribute("loginUser");
+            if (loginUser instanceof User user && user.getId() != null) {
+                return String.valueOf(user.getId());
+            }
+        }
+        return "anonymous";
+    }
+
+    private void putCache(ConcurrentHashMap<String, CacheEntry> map, String key, CacheEntry entry) {
+        map.entrySet().removeIf(e -> e.getValue().isExpired());
+        if (map.size() >= CACHE_MAX_SIZE && !map.containsKey(key)) {
+            int removeCount = Math.max(1, map.size() / 4);
+            map.entrySet().stream()
+                    .sorted(java.util.Comparator.comparingLong(e -> e.getValue().timestamp))
+                    .limit(removeCount)
+                    .map(Map.Entry::getKey)
+                    .toList()
+                    .forEach(map::remove);
+        }
+        map.put(key, entry);
+    }
+
+    private byte[] readBodyLimited(InputStream inputStream, int maxBytes) throws IOException {
+        try (InputStream input = inputStream) {
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > maxBytes) {
+                    throw new IOException("Request body too large");
+                }
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        }
     }
 
     /**

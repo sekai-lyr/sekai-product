@@ -48,6 +48,12 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updatePassword">
+        UPDATE ykd_ebusiness_user
+        SET password = #{password}, gmt_modified = now()
+        WHERE id = #{id}
+    </update>
+
     <delete id="delete">
         DELETE FROM ykd_ebusiness_user WHERE id = #{id}
     </delete>

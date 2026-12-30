@@ -3,6 +3,7 @@ package com.sekai.learn.service.impl;
 import com.sekai.learn.dataobject.SekaiLearnPaperDO;
 import com.sekai.learn.mapper.SekaiLearnPaperMapper;
 import com.sekai.learn.mapper.SekaiLearnSceneMapper;
+import com.sekai.learn.mapper.SekaiLearnStudyRecordMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -23,6 +24,8 @@ class PaperServiceImplTest {
     private SekaiLearnPaperMapper paperMapper;
     @Mock
     private SekaiLearnSceneMapper sceneMapper;
+    @Mock
+    private SekaiLearnStudyRecordMapper studyRecordMapper;
 
     @InjectMocks
     private PaperServiceImpl paperService;

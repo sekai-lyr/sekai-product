@@ -4,6 +4,7 @@ import com.sekai.dataobject.dataobject.SekaiDataObjectCharacterDO;
 import com.sekai.dataobject.mapper.SekaiDataObjectCharacterMapper;
 import com.sekai.dataobject.model.CharacterInfo;
 import com.sekai.dataobject.service.CharacterService;
+import com.sekai.dataobject.service.QuoteService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,9 @@ public class CharacterServiceImpl implements CharacterService {
 
     @Resource
     private SekaiDataObjectCharacterMapper characterMapper;
+
+    @Resource
+    private QuoteService quoteService;
 
     @Override
     public List<CharacterInfo> listAll() {
@@ -85,6 +89,16 @@ public class CharacterServiceImpl implements CharacterService {
         if (id == null) {
             return false;
         }
+        quoteService.clearCharacterId(id);
         return characterMapper.deleteByPrimaryKey(id) > 0;
+    }
+
+    @Override
+    @Transactional
+    public boolean deleteBySeriesId(Long seriesId) {
+        if (seriesId == null) {
+            return false;
+        }
+        return characterMapper.deleteBySeriesId(seriesId) > 0;
     }
 }

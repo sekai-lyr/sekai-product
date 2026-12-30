@@ -47,6 +47,10 @@
 </div>
 
 <script>
+function readCsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
 async function cacheImage() {
     const input = document.getElementById("imageUrlInput");
     const result = document.getElementById("imageLabResult");
@@ -60,7 +64,10 @@ async function cacheImage() {
     body.set("url", url);
     const response = await fetch("/image/cache", {
         method: "POST",
-        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-XSRF-TOKEN": readCsrfToken()
+        },
         body
     });
     const data = await response.json();

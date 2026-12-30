@@ -4,21 +4,21 @@ import com.sekai.dataobject.model.CharacterInfo;
 import com.sekai.dataobject.model.DashboardStats;
 import com.sekai.dataobject.model.Quote;
 import com.sekai.dataobject.model.Series;
-import com.sekai.dataobject.model.User;
 import com.sekai.dataobject.service.CharacterService;
 import com.sekai.dataobject.service.QuoteService;
 import com.sekai.dataobject.service.SeriesService;
 import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -35,7 +35,15 @@ public class PageControl {
     private QuoteService quoteService;
 
     @GetMapping({"/", "/login"})
-    public String login() {
+    public String login(@RequestParam(value = "error", required = false) String error,
+                        @RequestParam(value = "logout", required = false) String logout,
+                        Model model) {
+        if (error != null) {
+            model.addAttribute("error", "用户名或密码不正确");
+        }
+        if (logout != null) {
+            model.addAttribute("message", "已安全退出");
+        }
         return "login";
     }
 
@@ -55,44 +63,39 @@ public class PageControl {
     }
 
     @GetMapping("/home")
-    public String home(HttpSession session, Model model) {
-        User user = getLoginUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
-        List<Series> seriesList = seriesService.listAll();
-        List<CharacterInfo> characterList = characterService.listAll();
-        List<Quote> quoteList = quoteService.listAll();
+    public String home(Model model) {
         DashboardStats stats = new DashboardStats();
-        stats.setSeriesCount(seriesList.size());
-        stats.setCharacterCount(characterList.size());
-        stats.setQuoteCount(quoteList.size());
-        stats.setAudioCount(quoteList.stream()
-                .filter(quote -> quote.getAudioUrl() != null && !quote.getAudioUrl().isBlank())
-                .count());
-        model.addAttribute("loginUser", user);
+        stats.setSeriesCount(seriesService.count(null));
+        stats.setCharacterCount(characterService.count(null, null));
+        stats.setQuoteCount(quoteService.count(null, null, null));
+        stats.setAudioCount(quoteService.countWithAudio());
+
+        List<Series> recentSeriesList = seriesService.listPage(null, 1, 6);
+        List<CharacterInfo> topCharacterList = characterService.listPage(null, null, 1, 8);
+        List<Quote> recentQuoteList = quoteService.listPage(null, null, null, 1, 6);
+
+        Set<Long> seriesIds = new HashSet<>();
+        topCharacterList.stream().map(CharacterInfo::getSeriesId).filter(java.util.Objects::nonNull)
+                .forEach(seriesIds::add);
+        recentQuoteList.stream().map(Quote::getSeriesId).filter(java.util.Objects::nonNull)
+                .forEach(seriesIds::add);
+
         model.addAttribute("stats", stats);
-        model.addAttribute("recentSeriesList", seriesList.stream().limit(6).toList());
-        model.addAttribute("topCharacterList", characterList.stream().limit(8).toList());
-        model.addAttribute("recentQuoteList", quoteList.stream().limit(6).toList());
-        model.addAttribute("seriesById", buildSeriesById(seriesList));
+        model.addAttribute("recentSeriesList", recentSeriesList);
+        model.addAttribute("topCharacterList", topCharacterList);
+        model.addAttribute("recentQuoteList", recentQuoteList);
+        model.addAttribute("seriesById", buildSeriesById(seriesService.listByIds(seriesIds)));
         return "home";
     }
 
     @GetMapping("/series")
-    public String series(HttpSession session,
-                         Model model,
+    public String series(Model model,
                          @RequestParam(value = "keyword", required = false) String keyword,
                          @RequestParam(value = "page", defaultValue = "1") int page) {
-        User user = getLoginUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
         int pageSize = 8;
         int total = seriesService.count(keyword);
         int totalPages = Math.max((int) Math.ceil(total / (double) pageSize), 1);
         int currentPage = Math.min(Math.max(page, 1), totalPages);
-        model.addAttribute("loginUser", user);
         model.addAttribute("seriesList", seriesService.listPage(keyword, currentPage, pageSize));
         model.addAttribute("keyword", keyword == null ? "" : keyword);
         model.addAttribute("currentPage", currentPage);
@@ -102,18 +105,13 @@ public class PageControl {
     }
 
     @GetMapping("/series/{id}")
-    public String seriesDetail(@PathVariable Long id, HttpSession session, Model model) {
-        User user = getLoginUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
+    public String seriesDetail(@PathVariable Long id, Model model) {
         Series series = seriesService.getById(id);
         if (series == null) {
             return "redirect:/series";
         }
         List<CharacterInfo> characters = characterService.listBySeriesId(id);
         List<Quote> quotes = quoteService.listBySeriesId(id);
-        model.addAttribute("loginUser", user);
         model.addAttribute("series", series);
         model.addAttribute("characterList", characters);
         model.addAttribute("quoteList", quotes);
@@ -122,25 +120,19 @@ public class PageControl {
     }
 
     @GetMapping("/characters")
-    public String characters(HttpSession session,
-                             Model model,
+    public String characters(Model model,
                              @RequestParam(value = "keyword", required = false) String keyword,
                              @RequestParam(value = "seriesId", required = false) Long seriesId,
                              @RequestParam(value = "page", defaultValue = "1") int page) {
-        User user = getLoginUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
         int pageSize = 8;
         int total = characterService.count(keyword, seriesId);
         int totalPages = Math.max((int) Math.ceil(total / (double) pageSize), 1);
         int currentPage = Math.min(Math.max(page, 1), totalPages);
         List<CharacterInfo> characterList = characterService.listPage(keyword, seriesId, currentPage, pageSize);
-        Map<Long, Series> seriesById = buildSeriesById(seriesService.listAll());
-        model.addAttribute("loginUser", user);
-        model.addAttribute("seriesOptions", seriesService.listAll());
+        List<Series> seriesOptions = seriesService.listOptions();
+        model.addAttribute("seriesOptions", seriesOptions);
         model.addAttribute("characterList", characterList);
-        model.addAttribute("seriesById", seriesById);
+        model.addAttribute("seriesById", buildSeriesById(seriesOptions));
         model.addAttribute("keyword", keyword == null ? "" : keyword);
         model.addAttribute("filterSeriesId", seriesId);
         model.addAttribute("currentPage", currentPage);
@@ -150,25 +142,19 @@ public class PageControl {
     }
 
     @GetMapping("/quotes")
-    public String quotes(HttpSession session,
-                         Model model,
+    public String quotes(Model model,
                          @RequestParam(value = "keyword", required = false) String keyword,
                          @RequestParam(value = "seriesId", required = false) Long seriesId,
                          @RequestParam(value = "page", defaultValue = "1") int page) {
-        User user = getLoginUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
         int pageSize = 8;
         int total = quoteService.count(keyword, seriesId, null);
         int totalPages = Math.max((int) Math.ceil(total / (double) pageSize), 1);
         int currentPage = Math.min(Math.max(page, 1), totalPages);
         List<Quote> quoteList = quoteService.listPage(keyword, seriesId, null, currentPage, pageSize);
-        Map<Long, Series> seriesById = buildSeriesById(seriesService.listAll());
-        model.addAttribute("loginUser", user);
-        model.addAttribute("seriesOptions", seriesService.listAll());
+        List<Series> seriesOptions = seriesService.listOptions();
+        model.addAttribute("seriesOptions", seriesOptions);
         model.addAttribute("quoteList", quoteList);
-        model.addAttribute("seriesById", seriesById);
+        model.addAttribute("seriesById", buildSeriesById(seriesOptions));
         model.addAttribute("keyword", keyword == null ? "" : keyword);
         model.addAttribute("filterSeriesId", seriesId);
         model.addAttribute("currentPage", currentPage);
@@ -177,10 +163,16 @@ public class PageControl {
         return "quotes";
     }
 
-    @GetMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/login";
+    @GetMapping("/characters/options")
+    @ResponseBody
+    public List<Map<String, Object>> characterOptions(
+            @RequestParam(value = "seriesId", required = false) Long seriesId) {
+        if (seriesId == null) {
+            return List.of();
+        }
+        return characterService.listBySeriesId(seriesId).stream()
+                .map(character -> Map.<String, Object>of("id", character.getId(), "name", character.getName()))
+                .toList();
     }
 
     private Map<Long, Series> buildSeriesById(List<Series> seriesList) {
@@ -196,13 +188,5 @@ public class PageControl {
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .toList();
-    }
-
-    private User getLoginUser(HttpSession session) {
-        Object loginUser = session.getAttribute("loginUser");
-        if (loginUser instanceof User user) {
-            return user;
-        }
-        return null;
     }
 }

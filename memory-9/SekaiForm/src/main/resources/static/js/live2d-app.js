@@ -1,6 +1,6 @@
 // Live2D Kanban - Interactive System
 var app, currentModel, bubbleTimer, mikuSpeechTimer, idleTimer, lastInteraction = Date.now();
-var models2D = [], currentModelName = "", charId = 1;
+var models2D = [], currentModelName = "", currentModelId = null, charId = 1;
 var isDragging = false, dragStart = { x:0, y:0 }, modelStart = { x:0, y:0 }, tapCooldown = false;
 var modelScaleDefaults = { "haru_ja": 0.15, "hiyori_en": 0.15, "hatsune_miku": 0.42 };
 var modelScaleFactor = 1, isResizing = false;
@@ -689,7 +689,6 @@ async function init() {
         await PIXI.live2d.cubism4Ready;
         log("Cubism4 已就绪");
     } catch(e) { log("Cubism4 启动失败: " + e.message); return; }
-    await loadCharStats();
     await loadModelList();
 
     window.addEventListener("resize", function() {
@@ -1143,38 +1142,50 @@ async function createHatsuneMikuModel() {
 
 async function loadModelList() {
     try {
-        var r = await fetch("/api/model/2d/list");
+        var r = await fetch("/api/live2d/models");
         var j = await r.json();
         var sel = document.getElementById("model-select");
         sel.innerHTML = "";
         if (j.success && j.data && j.data.length) {
-            models2D = j.data;
+            models2D = normalizeModelList(j.data);
             appendModelOptions(sel);
-            sel.value = models2D[0];
-            await switchModel(models2D[0]);
+            sel.value = models2D[0].name;
+            await switchModel(models2D[0].name);
         } else { sel.innerHTML = "<option value=\"\">暂无可用角色</option>"; log("暂无可用角色"); }
     } catch(e) { log("角色列表加载失败: "+e.message); }
 }
 
+function normalizeModelList(items) {
+    return items.map(function(m) {
+        return {
+            id: m.id,
+            name: m.modelName,
+            displayName: m.displayName || m.modelName,
+            characterId: m.characterId
+        };
+    });
+}
+
 function appendModelOptions(select) {
-    models2D.forEach(function(name) {
+    models2D.forEach(function(model) {
         var option = document.createElement("option");
-        option.value = name;
-        option.textContent = getModelDisplayName(name);
+        option.value = model.name;
+        option.textContent = model.displayName || getModelDisplayName(model.name);
         select.appendChild(option);
     });
 }
 
 async function reloadModels(selectName) {
     try {
-        var r = await fetch("/api/model/2d/list");
+        var r = await fetch("/api/live2d/models");
         var j = await r.json();
         var sel = document.getElementById("model-select");
         sel.innerHTML = "";
         if (j.success && j.data && j.data.length) {
-            models2D = j.data;
+            models2D = normalizeModelList(j.data);
             appendModelOptions(sel);
-            var target = selectName && models2D.indexOf(selectName) >= 0 ? selectName : models2D[0];
+            var target = selectName && models2D.some(function(m) { return m.name === selectName; })
+                ? selectName : models2D[0].name;
             sel.value = target;
             await switchModel(target);
         } else { sel.innerHTML = "<option value=\"\">暂无可用角色</option>"; log("暂无可用角色"); }
@@ -1208,8 +1219,13 @@ async function switchModel(name) {
         currentModel = null;
     }
     updateModelResizeUi();
+    var meta = models2D.filter(function(m) { return m.name === name; })[0];
+    currentModelId = meta && meta.id != null ? meta.id : null;
+    charId = meta && meta.characterId != null ? meta.characterId : 1;
+    if (currentModelName && currentModelName !== name) chatHistory = [];
     currentModelName = name;
     updateStageModelLabel();
+    await loadCharStats();
 
     var url = "/live2d-models/" + name + "/" + name + ".model3.json";
 
@@ -1383,7 +1399,8 @@ function getModelDisplayName(name) {
         "hiyori_en": "Hiyori",
         "hatsune_miku": "初音未来"
     };
-    return nameMap[name] || name;
+    var meta = models2D.filter(function(m) { return m.name === name; })[0];
+    return (meta && meta.displayName) || nameMap[name] || name;
 }
 
 function updateStageModelLabel() {
@@ -1488,7 +1505,7 @@ async function doAiChat(m) {
     var reply = null;
 
     try {
-        var resp = await fetch("/api/live2d/chat/1", {
+        var resp = await fetch("/api/live2d/chat/" + (currentModelId || 1), {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({message: m, history: chatHistory.slice(-20)})
         });
@@ -1694,7 +1711,7 @@ async function sendChat() {
 
     var reply = null;
     try {
-        var resp = await fetch("/api/live2d/chat/1", {
+        var resp = await fetch("/api/live2d/chat/" + (currentModelId || 1), {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({message: m, history: chatHistory.slice(-20)})
         });

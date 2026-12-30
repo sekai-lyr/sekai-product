@@ -14,6 +14,9 @@ public class SekaiFormUserServiceImpl implements SekaiFormUserService {
 
     @Override
     public Result<SekaiFormUserDO> register(String userName, String password, String email) {
+        if (userName == null || userName.isBlank() || password == null || password.length() < 6) {
+            return Result.fail("用户名不能为空，密码至少 6 位");
+        }
         SekaiFormUserDO existing = userMapper.findByUserName(userName);
         if (existing != null) return Result.fail("用户名已存在");
         SekaiFormUserDO user = new SekaiFormUserDO();
@@ -29,6 +32,11 @@ public class SekaiFormUserServiceImpl implements SekaiFormUserService {
         SekaiFormUserDO user = userMapper.findByUserName(userName);
         if (user == null) return Result.fail("用户不存在");
         if (!PasswordHashUtil.verify(password, user.getPassword())) return Result.fail("密码错误");
+        if (PasswordHashUtil.needsUpgrade(user.getPassword())) {
+            String upgraded = PasswordHashUtil.hash(password);
+            userMapper.updatePassword(user.getId(), upgraded);
+            user.setPassword(upgraded);
+        }
         return Result.ok("登录成功", user);
     }
 

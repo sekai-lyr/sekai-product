@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/css/app.css?v=20261010m">
     <link rel="stylesheet" href="/css/local-player.css?v=20261101-stage2">
     <link rel="stylesheet" href="/css/playlist-audit.css?v=20261026">
-    <script src="/js/site-theme.js?v=20261028"></script>
+    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <link rel="stylesheet" href="/css/library-experience.css?v=20261101-stage2">
 </head>
@@ -16,16 +16,16 @@
 <div class="app-shell">
 <div th:replace="~{fragments :: sidebar(${playbackPage == true ? 'songs' : 'local-player'})}"></div>
 <main class="content local-player-content">
-<div class="section-title"><h1 th:text="${playbackPage == true ? '歌曲演出' : '导入本地音乐'}">导入本地音乐</h1><a th:href="${requestedPlaylistId != null ? '/playlists/' + requestedPlaylistId : '/songs'}" th:text="${requestedPlaylistId != null ? '返回歌单' : '返回歌曲库'}">返回歌曲库</a></div>
+<div class="section-title"><h1 th:text="${playbackPage == true ? '歌曲演出' : '导入本地音乐'}">导入本地音乐</h1><a th:href="${requestedPlaylistId != null ? '/playlists/' + requestedPlaylistId : '/playlists'}" th:text="${requestedPlaylistId != null ? '返回歌单' : '返回歌单'}">返回歌单</a></div>
 <section class="local-import-intro" th:if="${playbackPage != true}">
-    <div><span class="local-eyebrow">你的音乐 · 你的设备</span><h2>把本地收藏，带到舞台上。</h2><p>选择音乐，匹配歌词与封面，再保存到歌曲库或歌单。文件始终留在你的设备。</p></div>
+    <div><span class="local-eyebrow">你的音乐 · 你的设备</span><h2>把本地收藏，带到舞台上。</h2><p>选择音乐，匹配歌词与封面，再保存到歌单。文件始终留在你的设备。</p></div>
     <div class="local-record-art" aria-hidden="true"><span></span></div>
 </section>
 <header class="local-toolbar" th:classappend="${playbackPage != true ? ' local-import-actions' : ''}">
     <a id="local-account" href="/login">登录并同步歌曲字段</a>
     <a class="local-button" th:if="${requestedSongId != null}" th:href="@{/songs/{id}/edit(id=${requestedSongId})}">编辑本机封面</a>
     <a class="local-button" th:if="${requestedSongId != null}" th:href="@{/songs/{id}/assets(id=${requestedSongId})}">查找四类素材</a>
-    <button id="local-remember" type="button"><span class="local-action-kicker">导入新歌曲</span><strong>选择音视频文件夹</strong><small>批量读取，检查后加入歌曲库或歌单</small></button>
+    <button id="local-remember" type="button"><span class="local-action-kicker">导入新歌曲</span><strong>选择音视频文件夹</strong><small>批量读取，检查后加入歌单</small></button>
     <button id="local-link-existing" type="button"><span class="local-action-kicker">恢复本机播放</span><strong>关联已有歌曲／视频</strong><small>先选网站歌单，再核对本机文件</small></button>
     <input id="local-link-folder" type="file" webkitdirectory multiple hidden>
     <input id="local-folder" type="file" webkitdirectory multiple hidden>
@@ -61,10 +61,10 @@
                 <li><strong>外部文件要同名：</strong><code>花の塔.flac</code> 对应 <code>花の塔.mp4</code>、<code>花の塔.lrc</code> 和 <code>花の塔.jpg</code>。文件分组按名称匹配，站内歌曲优先按内嵌歌名和歌手精确匹配。</li>
                 <li><strong>支持的格式：</strong>音频 MP3、FLAC、M4A、WAV、OGG、AAC、OPUS；视频 MP4、WebM、MOV（取决于浏览器编码支持，推荐 H.264/AAC MP4）；歌词 LRC；封面 JPG、JPEG、PNG、WEBP。</li>
                 <li><strong>视频播放：</strong>视频只播放原画面和原声音轨，不提取 WAV，也不用于歌词演出。</li>
-                <li><strong>导入与关联不同：</strong>新视频选择后检查结果，确认加入歌曲库或歌单。已有歌曲或视频先选择网站歌单，再选本机文件夹，逐项核对匹配后确认关联。视频改过名时，可以手动指定对应歌曲。</li>
+                <li><strong>导入与关联不同：</strong>新视频选择后检查结果，确认加入歌单。已有歌曲或视频先选择网站歌单，再选本机文件夹，逐项核对匹配后确认关联。视频改过名时，可以手动指定对应歌曲。</li>
                 <li><strong>歌词要有时间戳：</strong>LRC 推荐 UTF-8 编码，例如 <code>[00:14.250]歌词内容</code>。没有同步歌词也能听歌，但不能完整展示同步歌词演出。</li>
                 <li><strong>选择方式：</strong>选择音乐文件夹会扫描其子文件夹；选择单首音乐时，可同时选择对应的歌词和封面。缺失信息也可在打开歌曲后补充。</li>
-                <li><strong>确认保存位置：</strong>检查匹配结果，再选择歌曲库、已有歌单或新歌单，最后确认导入。选择歌单时，歌曲也会保存到歌曲库。</li>
+                <li><strong>确认保存位置：</strong>检查匹配结果，再选择已有歌单或新歌单，最后确认导入。歌曲会同时保存到你的全部歌曲中。</li>
             </ul>
         </div>
     </div>
@@ -73,9 +73,9 @@
 </details>
 <section id="local-import-panel" class="local-import-panel" hidden>
     <h2>检查匹配结果</h2>
-    <p>文件留在当前设备。确认后加入原歌曲库；选择歌单时也会加入该歌单。缺少歌词不影响听歌，但歌词演出需要同步歌词。</p>
+    <p>文件留在当前设备。确认后保存到你的全部歌曲；选择歌单时也会加入该歌单。缺少歌词不影响听歌，但歌词演出需要同步歌词。</p>
     <div class="local-import-table"><table><thead><tr><th>歌曲</th><th>文件类型</th><th>封面</th><th>同步歌词</th></tr></thead><tbody id="local-import-results"></tbody></table></div>
-    <label>保存到 <select id="local-import-target"><option value="library">歌曲库</option><option value="new">新建歌单</option></select></label>
+    <label>保存到 <select id="local-import-target"><option value="library">全部歌曲</option><option value="new">新建歌单</option></select></label>
     <input id="local-import-name" placeholder="新歌单名称" maxlength="120" hidden>
     <button id="local-import-confirm" type="button">确认导入</button>
 </section>
@@ -86,13 +86,11 @@
     <button id="local-cloud" type="button">匹配云端歌词</button>
 </details>
 <div class="local-toolbar">
-    <label>演出<select id="local-mode"><option value="disc">唱片舞台</option><option value="lyrics">字阵舞台</option><option value="folia-classic">Folia 经典</option><option value="folia">Folia · 商籁</option></select></label>
+    <label>演出<select id="local-mode"><option value="disc">唱片舞台</option><option value="lyrics">花信风</option><option value="folia-classic">站台跳字</option><option value="folia">月湾弦歌</option></select></label>
     <label>歌曲<select id="local-track"><option>请选择本地音乐</option></select></label>
     <label>歌单<select id="local-playlist"><option value="all">全部歌曲</option><option value="favorites">收藏</option></select></label>
     <button id="local-favorite" type="button">收藏当前歌曲</button>
     <button id="local-remove" type="button">从账户删除歌曲</button>
-    <a href="/js/vendor/FOLIA-LICENSE.txt" target="_blank" rel="noopener">Folia许可</a>
-    <a href="/js/vendor/folia-sekai-source.zip" download>演出源码</a>
 </div>
 </div>
 <section id="local-link-panel" class="local-import-panel" aria-label="关联已有歌单">
@@ -113,10 +111,10 @@
 </section>
 <p class="local-statistics-notice">登录播放时，会向网站上报歌曲编号、演出类型和实际播放时长，用于站长改进产品；不上传音乐、封面或本地路径。</p>
 <section id="local-workspace">
-    <div id="local-empty"><h1>音乐准备好，舞台就准备好。</h1><p>从上方选择文件开始。已有歌曲请用“关联已有歌曲／视频”，不用重复导入。</p><p>完成后，回到歌曲库或歌单，打开歌曲即可选择演出。</p>
+    <div id="local-empty"><h1>音乐准备好，舞台就准备好。</h1><p>从上方选择文件开始。已有歌曲请用“关联已有歌曲／视频”，不用重复导入。</p><p>完成后，回到歌单打开歌曲即可选择演出。</p>
         <div class="local-empty-actions" th:if="${playbackPage == true}">
             <button type="button" data-stage-settings>关联本机文件</button>
-            <a th:href="${requestedPlaylistId != null ? '/playlists/' + requestedPlaylistId : '/songs'}">返回歌单</a>
+            <a th:href="${requestedPlaylistId != null ? '/playlists/' + requestedPlaylistId : '/playlists'}">返回歌单</a>
         </div>
     </div>
     <iframe id="local-stage" title="本地音乐演出舞台" allow="autoplay" hidden></iframe>
@@ -124,13 +122,13 @@
 </main>
 </div>
 <div class="stage-chrome" th:if="${playbackPage == true}">
-    <a class="stage-chrome-btn" th:href="${requestedPlaylistId != null ? '/playlists/' + requestedPlaylistId : '/songs'}">‹ 返回</a>
+    <a class="stage-chrome-btn" th:href="${requestedPlaylistId != null ? '/playlists/' + requestedPlaylistId : '/playlists'}">‹ 返回</a>
     <button class="stage-chrome-btn" type="button" id="stage-settings-toggle">设置</button>
 </div>
 <script src="/js/listening-stats.js?v=20261012"></script>
-<script src="/js/stage-catalog.js?v=20261014-derived"></script>
+<script src="/js/stage-catalog.js?v=space105"></script>
 <script src="/js/device-sharing-player.js?v=20261026-playlist"></script>
 <script src="/js/playlist-audit.js?v=20261031-link-speed6"></script>
-<script src="/js/local-player.js?v=20261101-stage2"></script>
+<script src="/js/local-player.js?v=sync8"></script>
 </body>
 </html>

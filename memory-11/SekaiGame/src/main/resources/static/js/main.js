@@ -4,9 +4,9 @@ import { configureDuelMotion, cancelDuelMotion } from "./duel-motion.js";
  */
 import { Player, GameState, createCardInstance } from "./model.js";
 import { GameEngine } from "./engine.js?v=1.8.1-strategy";
-import { GameUI } from "./ui.js?v=1.9.3-independent-atlases";
+import { GameUI } from "./ui.js?v=1.9.5-lp-motion";
 import { GameController } from "./controller.js?v=1.8.3-independent-atlases";
-import { CardGameApp } from "./app.js?v=3.8.4-independent-atlases";
+import { CardGameApp } from "./app.js?v=3.9.0-art-shop";
 import { ALL_CARDS, getCardById, hydrateCardArt } from "./catalog.js?v=1.9.0-art-ratings";
 import { getAIDeck, getStarterDeck } from "./decks.js?v=1.7.1";
 import { SeededRandom } from "./rng.js";
@@ -176,11 +176,17 @@ if (document.readyState === "loading") {
 
 // ---- Server Sync ----
 async function syncFromServer(userId) {
-    const [userResult, decksResult, collectionResult] = await Promise.all([
+    const [userResult, decksResult, collectionResult, artShopResult] = await Promise.all([
         api.getUser(userId),
         api.getUserDecks(userId),
         api.getUserCollection(userId),
+        api.getArtShop(userId),
     ]);
+
+    if (artShopResult.success) {
+        collection.artCollection = { ...collection.artCollection, ...artShopResult.artCollection };
+        collection.selectedArtByCard = artShopResult.selectedArtByCard;
+    }
 
     if (userResult.success) {
         collection.profile.name = userResult.username || collection.profile.name;
@@ -456,13 +462,16 @@ function createNewGame(mode = "ai", playerDeck = app.getSelectedDeck(), pvpClien
         ? gameInfo.deck.map(cardId => getCardById(cardId)).filter(Boolean).map(card => hydrateCardArt(card, collection.selectedArtByCard))
         : buildDeckCards(effectivePlayerDeck);
     // 教学与 PvP 都按原顺序构建：教学需要固定的起手，PvP 由服务端洗牌
-    const preserveDeckOrder = mode === "pvp" || isTutorial;
+    const preserveDeckOrder = mode === "pvp" || isTutorial || mode === "practice" && [effectivePlayerDeck?.id, effectiveOpponentDeck?.id].includes("rule_trial");
     const state = new GameState();
     state.players = [
         new Player(isTutorial ? "你" : (collection.profile?.name || "决斗者"), playerCards, rng, preserveDeckOrder),
         new Player(gameInfo?.opponentName || matchConfig.stage?.opponent || (isTutorial ? "教学对手" : ["training", "practice"].includes(mode) ? "练习 AI" : "Nightcord AI"), opponentCards, rng, preserveDeckOrder),
     ];
 
+    if (mode === "pvp") state.players.forEach((player, i) => {
+        player.deck.forEach((card, index) => { card.instanceId = "pvp-" + (gameInfo.yourIndex ^ i) + "-" + index; });
+    });
     const engine = new GameEngine(state, rng);
     currentUI = currentUI || new GameUI();
     currentController = new GameController(state, engine, currentUI);
@@ -524,6 +533,7 @@ function createNewGame(mode = "ai", playerDeck = app.getSelectedDeck(), pvpClien
             currentUI.addLog("等待对手行动...", "turn");
         }
         // 监听对手操作
+        pvpClient.onDecision = msg => currentController.confirmPvpAction(msg);
         pvpClient.onAction = (action, playerIndex) => {
             if (playerIndex === 1 - gameInfo.yourIndex) {
                 currentController.applyRemoteAction(action);
@@ -542,12 +552,18 @@ function createNewGame(mode = "ai", playerDeck = app.getSelectedDeck(), pvpClien
         // 对手掉线不等于自己获胜：断线单独按平局结算（0 奖励）。若判负对手并发放
         // PvP 胜利奖励（+1000），两个客户端可以互相掉线无限刷币。
         pvpClient.onOpponentDisconnect = () => {
+            if (currentController.pvpFinished) return;
             currentUI?.addLog("对手已断开连接，本局按平局结算（不发放奖励）", "gameover");
-            currentController.onGameOver({ winner: null, isDraw: true });
+            Object.assign(state, { winner: null, isDraw: true, gameOver: true });
+            currentController.pvpFinished = true;
+            currentController.gameOver();
         };
         pvpClient.onGameOver = (winner, reason) => {
-            const myWin = winner === gameInfo.yourIndex;
-            currentController.onGameOver({ winner: myWin ? 0 : 1, isDraw: false });
+            if (currentController.pvpFinished) return;
+            currentController.pvpFinished = true;
+            Object.assign(state, { winner: winner == null ? null : Number(winner !== gameInfo.yourIndex),
+                isDraw: winner == null, gameOver: true, winReason: reason });
+            currentController.gameOver();
         };
         for (let i = 0; i < GAME_CONFIG.START_HAND_SIZE; i++) {
             engine.drawCard(state.players[0]);
@@ -593,7 +609,14 @@ function settleMatch({ winner, isDraw }) {
 
     // Sync duel to backend
     const auth = loadAuth();
-    if (auth?.userId) syncDuelToServer(auth.userId, result, reward, currentMatch.mode, currentMatch.stage).catch(() => {});
+    if (auth?.userId && currentMatch.mode === "pvp") {
+        api.getUser(auth.userId).then(user => {
+            if (user?.duelCoins == null || loadAuth()?.userId !== auth.userId) return;
+            collection.currency.duelCoins = user.duelCoins;
+            saveData(collection);
+            app?.renderTopbar();
+        }).catch(() => {});
+    } else if (auth?.userId) syncDuelToServer(auth.userId, result, reward, currentMatch.mode, currentMatch.stage).catch(() => {});
 }
 
 function returnHome() {

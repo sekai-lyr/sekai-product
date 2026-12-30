@@ -1,0 +1,51 @@
+<Slide style={{ width: 1280, height: 720, background: '#F5F5F5', padding: 60, fontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 88, flexDirection: 'column', gap: 10 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>04 / 作品总览</Text>
+    <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.2 }}>三个 Agent，一套内核，三套工具面</Text>
+  </Box>
+  <Box style={{ height: 1, background: '#D4D7E0', marginBottom: 28 }} />
+  <Box style={{ flexDirection: 'row', gap: 25, height: 262 }}>
+  <Box style={{ width: 370, height: 262, background: '#334EAC', padding: 24, flexDirection: 'column', gap: 12, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#A3B4DC', fontWeight: 'bold' }}>AGENT A · 主链路</Text>
+    <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.3 }}>动漫伙伴</Text>
+    <Text style={{ fontSize: 16, color: '#D8E0F5', lineHeight: 1.5 }}>人格：识图认番、番剧推荐、漫展与圣地巡礼</Text>
+    <Text style={{ fontSize: 16, color: '#D8E0F5', lineHeight: 1.5 }}>工具面：31 个（32 个中除护理提醒）</Text>
+    <Text style={{ fontSize: 14, color: '#A3B4DC', lineHeight: 1.5 }}>记忆域 anime:　入口 /chat</Text>
+  </Box>
+  <Box style={{ width: 370, height: 262, background: '#ECECEC', padding: 24, flexDirection: 'column', gap: 12, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>AGENT B</Text>
+    <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>绿意管家</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>人格：绿植养护、病虫害初排、宠物安全</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>工具面：仅 5 个（时间 / 天气 / 搜索 / 知识库 / 护理提醒）</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>记忆域 plant:　入口 /chat?assistant=plant</Text>
+  </Box>
+  <Box style={{ width: 370, height: 262, background: '#ECECEC', padding: 24, flexDirection: 'column', gap: 12, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>AGENT C · 同一进程</Text>
+    <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>远行向导</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>人格：行程规划、景点住宿、美食与交通衔接</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.5 }}>工具面：7 个（时间 / 天气 / 搜索 / 旅行资料库 / 地理编码 / 生图 / 语音）</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>记忆域 travel:　入口 /chat?assistant=travel</Text>
+  </Box>
+  </Box>
+  <Box style={{ height: 150, background: '#041133', padding: 26, flexDirection: 'row', gap: 34, borderRadius: 8, marginTop: 24 }}>
+    <Box style={{ width: 470, flexDirection: 'column', gap: 10 }}>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.3 }}>共用内核对齐，边界各自独立</Text>
+      <Text style={{ fontSize: 16, color: '#A3AFDA', lineHeight: 1.6 }}>同一个 ReAct 循环、同一套流式与记忆机制、同一份注册表；只有人格、工具白名单与命名空间按 Agent 切换。</Text>
+    </Box>
+    <Box style={{ width: 190, flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF' }}>1</Text>
+      <Text style={{ fontSize: 15, color: '#A3AFDA' }}>个编排内核</Text>
+    </Box>
+    <Box style={{ width: 190, flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF' }}>3</Text>
+      <Text style={{ fontSize: 15, color: '#A3AFDA' }}>个记忆命名空间</Text>
+    </Box>
+    <Box style={{ width: 190, flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF' }}>32</Text>
+      <Text style={{ fontSize: 15, color: '#A3AFDA' }}>个注册工具 · 白名单 31/5/7</Text>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', top: 670, left: 60, width: 1160, height: 20 }}>
+    <Text style={{ fontSize: 14, color: '#737FA1' }}>SekaiAI 多 Agent 助手平台 · 第十一届华为 ICT 大赛创新赛 · 赛题 1</Text>
+  </Box>
+</Slide>

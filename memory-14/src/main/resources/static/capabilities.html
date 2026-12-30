@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061321">
+<title>Travel · 能力中心</title>
+<!--
+  能力中心：把工具注册表按助手白名单可视化。
+
+  数据来源（全部是已有接口，本页面不新增后端能力）：
+    GET /api/ai/tools/schema?assistant=travel   工具名、描述、参数 JSON Schema
+    GET /api/ai/tools/registered?assistant=...              仅名字，作为 schema 缺项时的兜底
+    GET /api/ai/knowledge                                   三域知识库条目数
+  页面只负责展示"同一份注册表、三套可见集合"这件事，不缓存、不写业务状态。
+-->
+<link rel="stylesheet" href="/css/f3d3-capabilities.css">
+</head>
+<body>
+
+<header class="cap-top">
+  <a class="cap-brand" href="/assistants">
+    <span class="cap-mark">S</span>
+    <span>Travel</span>
+  </a>
+  <nav class="cap-nav">
+    <a href="/assistants">旅行助手</a>
+    <a href="/chat">开始对话</a>
+    <a href="/capabilities" aria-current="page">能力中心</a>
+    <a href="/travel">衣食住行</a>
+    <a href="/status">系统状态</a>
+    <a href="/logout">退出</a>
+  </nav>
+</header>
+
+<main class="cap-main">
+
+  <section class="cap-hero">
+    <div class="cap-eyebrow">Tool Surface · 按 Agent 裁剪</div>
+    <h1>旅行所需的<span class="accent">工具与资料</span></h1>
+    <p>查询天气和地点、检索旅行资料、识别照片、读取行程文件，并按需生成图片或语音导览。以下展示当前启用的旅行工具。</p>
+    <div class="cap-stats" id="capStats">
+      <div class="cap-stat"><b id="statTotal">—</b><span>注册表工具总数</span></div>
+      <div class="cap-stat"><b id="statShared">—</b><span>旅行可用工具</span></div>
+      <div class="cap-stat"><b id="statUnion">—</b><span>启用工具合计</span></div>
+      <div class="cap-stat"><b id="statKnowledge">—</b><span>知识库条目（实时装载）</span></div>
+    </div>
+  </section>
+
+  <section class="cap-switch" id="capSwitch" role="tablist" aria-label="切换助手">
+    
+    
+    <button role="tab" data-assistant="travel" aria-selected="true">
+      <span class="sw-name">远行向导</span>
+      <span class="sw-count" id="countTravel">—</span>
+    </button>
+    
+  </section>
+
+  <section class="cap-toolbar">
+    <input type="search" id="capSearch" placeholder="按工具名或描述筛选…" autocomplete="off">
+    <label class="cap-check" hidden>
+      <input type="checkbox" id="capOnlyDiff">
+      仅旅行工具
+    </label>
+    <span class="cap-hint" id="capHint"></span>
+  </section>
+
+  <section id="capBody" class="cap-body" aria-live="polite">
+    <div class="cap-loading">正在读取工具注册表…</div>
+  </section>
+
+  <div class="cap-legend" id="capLegend" hidden>
+    <span><i class="dot dot-on"></i>该助手可见</span>
+    <span><i class="dot dot-off"></i>被白名单裁掉</span>
+    <span class="cap-legend-note">
+      红色 X 表示模型完全拿不到这个函数的定义，不只是「被提示词劝阻」
+    </span>
+  </div>
+
+</main>
+
+<footer class="cap-foot">
+  <span>数据实时来自 <code>/api/ai/tools/schema</code>，与服务端注册表同源</span>
+  <span id="capTime"></span>
+</footer>
+
+<script src="/js/capabilities.js"></script>
+</body>
+</html>

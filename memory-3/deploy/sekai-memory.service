@@ -1,0 +1,22 @@
+[Unit]
+Description=Sekai Memory Book
+After=network.target mysql.service
+
+[Service]
+User=sekai-memory
+Group=sekai-memory
+WorkingDirectory=/opt/sekai-memory
+Environment=SEKAI_UPLOAD_ROOT=/opt/sekai-memory/uploads
+ExecStart=/usr/bin/java -Xms64m -Xmx192m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -Xss512k -Djava.awt.headless=true -jar /opt/sekai-memory/app.jar --spring.config.additional-location=file:/opt/sekai-memory/application-prod.properties
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sekai-memory/uploads /opt/sekai-memory/data
+
+[Install]
+WantedBy=multi-user.target

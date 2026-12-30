@@ -226,6 +226,8 @@ body{
     gap:14px;transition:var(--transition);position:relative
 }
 .task-item:hover{background:var(--accent-soft);border-color:rgba(224,138,74,.35);transform:translateX(5px);box-shadow:var(--shadow-card)}
+.task-item.task-done{background:rgba(126,155,118,.12);border-color:rgba(126,155,118,.35)}
+.task-item.task-done .task-text{color:var(--sage-deep);font-weight:600}
 .task-icon{font-size:22px}
 .task-text{flex:1;font-size:14px}
 .task-reward{

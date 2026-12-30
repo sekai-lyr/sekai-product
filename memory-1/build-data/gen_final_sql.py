@@ -17,7 +17,7 @@ DATA_DIR = os.path.join(BASE, 'data')
 IMG_DIR = os.path.join(ROOT, 'uploads', 'images')
 OUT = os.path.join(BASE, 'init.sql')
 
-DB = dict(host='127.0.0.1', user='root', password='123456520baba', database='sekai_friend',
+DB = dict(host='127.0.0.1', user='sekai', password='20070831miku', database='sekai_friend',
           charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor)
 
 sys.path.insert(0, BASE)
@@ -29,6 +29,7 @@ def esc(v):
     if v is None:
         return 'NULL'
     s = str(v)
+    s = re.sub(r'[\r\n]+', ' ', s)
     s = s.replace('\\', '\\\\').replace("'", "''")
     s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', s)
     return "'" + s + "'"
@@ -201,8 +202,8 @@ def main():
     A('')
 
     def batched(header, rows, size=400):
-        A(header)
         for i in range(0, len(rows), size):
+            A(header)
             A(',\n'.join(rows[i:i + size]) + ';')
 
     def cover_for(aid):
@@ -254,7 +255,7 @@ def main():
     # ---------- 导入（直接从内存数据执行，不依赖 SQL 文件） ----------
     if '--no-import' not in sys.argv:
         import pymysql as _pymysql
-        conn = _pymysql.connect(host='127.0.0.1', user='root', password='123456520baba',
+        conn = _pymysql.connect(host='127.0.0.1', user='sekai', password='20070831miku',
                                 database='sekai_friend', charset='utf8mb4',
                                 cursorclass=_pymysql.cursors.DictCursor)
         cur = conn.cursor()

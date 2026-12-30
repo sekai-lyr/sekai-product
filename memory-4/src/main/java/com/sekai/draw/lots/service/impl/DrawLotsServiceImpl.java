@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Predicate;
 
 @Service
 public class DrawLotsServiceImpl implements DrawLotsService {
@@ -174,6 +173,7 @@ public class DrawLotsServiceImpl implements DrawLotsService {
     }
 
     @Override
+    @Transactional
     public List<Achievement> getAchievements(User user) {
         if (user == null || user.getId() == null) {
             return List.of();
@@ -403,20 +403,6 @@ public class DrawLotsServiceImpl implements DrawLotsService {
             score += 2;
         }
         return Math.min(100, score);
-    }
-
-    private int average(List<Integer> scores) {
-        if (scores == null || scores.isEmpty()) {
-            return 0;
-        }
-        return Math.round((float) scores.stream().mapToInt(Integer::intValue).sum() / scores.size());
-    }
-
-    private int countMatching(List<DrawRecord> records, Predicate<DrawRecord> predicate) {
-        if (records == null || records.isEmpty()) {
-            return 0;
-        }
-        return (int) records.stream().filter(predicate).count();
     }
 
     private RitualResult buildRitualResult(List<RitualCard> cards, String topic) {

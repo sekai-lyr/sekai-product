@@ -9,4 +9,5 @@ import java.util.List;
 public interface SekaiLearnResourceMapper {
     List<SekaiLearnResourceDO> findByCourseId(@Param("courseId") Long courseId);
     SekaiLearnResourceDO findById(@Param("id") Long id);
+    int countByCourseId(@Param("courseId") Long courseId);
 }

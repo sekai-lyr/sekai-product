@@ -143,7 +143,8 @@
 })();
 
 if ("serviceWorker" in navigator) {
+  const worker = new URL("../sw.js", document.currentScript.src);
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register(worker).catch(() => {});
   });
 }

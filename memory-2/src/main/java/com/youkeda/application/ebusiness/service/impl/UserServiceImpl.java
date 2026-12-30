@@ -6,6 +6,7 @@ import com.youkeda.application.ebusiness.model.Result;
 import com.youkeda.application.ebusiness.model.User;
 import com.youkeda.application.ebusiness.service.UserService;
 import jakarta.annotation.Resource;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,6 +14,9 @@ public class UserServiceImpl implements UserService {
 
     @Resource
     private UserDAO userDAO;
+
+    @Resource
+    private PasswordEncoder passwordEncoder;
 
     /**
      * 注册方法：把用户信息存入数据库
@@ -53,8 +57,9 @@ public class UserServiceImpl implements UserService {
             return fail("400", "用户名已存在，请换一个用户名");
         }
 
-        // 3. 调用 DAO 插入数据库
-        UserDO userDO=new UserDO(user);
+        // 3. 加密密码后调用 DAO 插入数据库
+        UserDO userDO = new UserDO(user);
+        userDO.setPassword(passwordEncoder.encode(user.getPassword()));
         int insertRow = userDAO.add(userDO);
         if (insertRow > 0) {
             userDO.setPassword(null);
@@ -93,9 +98,21 @@ public class UserServiceImpl implements UserService {
             return fail("400", "用户名不存在");
         }
 
-        // 3. 校验密码是否正确
-        if (!dbUser.getPassword().equals(pwd)) {
+        // 3. 校验密码是否正确（兼容历史明文密码，并在登录成功时自动升级为 BCrypt）
+        String stored = dbUser.getPassword();
+        if (isBcrypt(stored)) {
+            if (!passwordEncoder.matches(pwd, stored)) {
+                return fail("400", "密码不正确");
+            }
+        } else if (!pwd.equals(stored)) {
             return fail("400", "密码不正确");
+        } else {
+            // 历史明文密码登录成功后就地升级为 BCrypt；若列尚未扩宽则忽略，避免影响本次登录
+            try {
+                userDAO.updatePassword(dbUser.getId(), passwordEncoder.encode(pwd));
+            } catch (Exception ignored) {
+                // 升级失败不阻断登录，待执行 upgrade-v5-security.sql 后下次登录再升级
+            }
         }
 
         // 4. 校验通过，登录成功
@@ -118,5 +135,12 @@ public class UserServiceImpl implements UserService {
 
     private String trim(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private boolean isBcrypt(String value) {
+        if (value == null) {
+            return false;
+        }
+        return value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$");
     }
 }

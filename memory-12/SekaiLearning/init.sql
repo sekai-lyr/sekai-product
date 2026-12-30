@@ -76,6 +76,34 @@ CREATE TABLE IF NOT EXISTS sekai_learning_anime_clips (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 动漫片段种子（字幕以 JSON 存储，播放为占位，仅用于影子跟读练习）
+INSERT IGNORE INTO sekai_learning_anime_clips
+(id, title, anime_name, episode, video_url, subtitle_json, difficulty, tags_json, view_count, enabled) VALUES
+(1, '初次见面', '日常', 1, '',
+ '[{"start_ms":0,"end_ms":2600,"jp":"はじめまして。","cn":"初次见面。","keywords":"はじめまして,初次见面"},{"start_ms":2600,"end_ms":6000,"jp":"よろしくお願いします。","cn":"请多关照。","keywords":"よろしく,请多关照"}]',
+ 'N5', '["日常","问候"]', 0, TRUE),
+(2, '谢谢款待', '日常', 2, '',
+ '[{"start_ms":0,"end_ms":2400,"jp":"ごちそうさまでした。","cn":"谢谢款待。","keywords":"ごちそう,款待"},{"start_ms":2400,"end_ms":5200,"jp":"とてもおいしかったです。","cn":"非常好吃。","keywords":"おいしい,好吃"}]',
+ 'N5', '["日常","礼貌"]', 0, TRUE),
+(3, '便利店购物', '白熊咖啡厅', 3, '',
+ '[{"start_ms":0,"end_ms":2500,"jp":"すみません、これはいくらですか。","cn":"不好意思，这个多少钱？","keywords":"いくら,多少钱"},{"start_ms":2500,"end_ms":5400,"jp":"百円です。袋は要りますか。","cn":"一百日元。需要袋子吗？","keywords":"袋,袋子"}]',
+ 'N4', '["购物","日常"]', 0, TRUE),
+(4, '拉面店点单', '食戟之灵', 5, '',
+ '[{"start_ms":0,"end_ms":2800,"jp":"醤油ラーメンを一つお願いします。","cn":"请给我一碗酱油拉面。","keywords":"ラーメン,拉面"},{"start_ms":2800,"end_ms":5600,"jp":"少々お待ちください。","cn":"请稍等。","keywords":"お待ち,稍等"}]',
+ 'N4', '["饮食","点单"]', 0, TRUE),
+(5, '表达心情', '夏目友人帐', 2, '',
+ '[{"start_ms":0,"end_ms":3200,"jp":"なんだか、とても懐かしい気持ちになった。","cn":"总觉得，心里涌起一阵怀念。","keywords":"懐かしい,怀念"},{"start_ms":3200,"end_ms":6400,"jp":"こういう時間が、ずっと続けばいいのに。","cn":"要是这样的时光能一直持续下去就好了。","keywords":"続く,持续"}]',
+ 'N3', '["情感","抒情"]', 0, TRUE),
+(6, '谈论天气', '天气之子', 1, '',
+ '[{"start_ms":0,"end_ms":3000,"jp":"明日は雨が降るらしいよ。","cn":"听说明天会下雨哦。","keywords":"雨,下雨"},{"start_ms":3000,"end_ms":6200,"jp":"傘を持って行ったほうがいいね。","cn":"最好带把伞去。","keywords":"傘,伞"}]',
+ 'N3', '["天气","日常"]', 0, TRUE),
+(7, '表达观点', '冰菓', 4, '',
+ '[{"start_ms":0,"end_ms":3400,"jp":"私はそうは思いません。理由は三つあります。","cn":"我不这么认为。理由有三个。","keywords":"理由,理由"},{"start_ms":3400,"end_ms":7000,"jp":"まず、データが古すぎるのではないでしょうか。","cn":"首先，数据是不是太旧了呢？","keywords":"データ,数据"}]',
+ 'N2', '["议论","观点"]', 0, TRUE),
+(8, '含蓄委婉', '言叶之庭', 1, '',
+ '[{"start_ms":0,"end_ms":3600,"jp":"少しだけ、話してもいいですか。","cn":"可以稍微聊一会儿吗？","keywords":"少し,稍微"},{"start_ms":3600,"end_ms":7600,"jp":"無理にとは言いませんが、聞いてくれると嬉しいです。","cn":"不勉强你，但如果你愿意听我会很高兴。","keywords":"無理,勉强"}]',
+ 'N1', '["委婉","抒情"]', 0, TRUE);
+
 -- 用户学习记录
 CREATE TABLE IF NOT EXISTS sekai_learning_study_records (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "A polished standalone Japanese anime key visual of Mikoto Misaka from A Certain Scientific Railgun, short chestnut-brown hair with a small white hair clip, expressive brown anime eyes, Tokiwadai uniform: white short-sleeved blouse, beige sweater vest, modest grey pleated skirt with practical dark shorts underneath, white socks and brown loafers. Clearly stylized drawn anime face, NOT a photographic woman and NOT a flat television screenshot. She fires a tiny coin sideways across an empty rain-soaked Academy City bridge at blue dusk. Three-quarter side view, strong stable stance, her extended hand points to the right away from camera, one tiny bright coin directly in front of her fingertip, other hand close to her waist. A narrow gold-white railgun streak crosses the skyline, small blue electrical filaments follow wet handrails. Beautiful nuanced multi-tone painterly cel shading on skin, subtle warm-to-cool cheek and arm gradients, electric blue rim lighting, individual windblown hair strands with amber highlights, fine sweater knit and shirt seams, slightly translucent sleeve edge. Crystal rain droplets, richly painted wet tiles and glass buildings, blue reflected light on shoes and clothing, intense indigo and violet city depth with tiny warm windows. Expressive detailed modern anime illustration with controlled fine ink, strong focal hierarchy and luminous cinematic lighting. Full bleed native vertical 2:3, no text, no logo, no frame, exactly one character, coherent arm and fingers."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612021002,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_010_v3"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.65
+    }
+  }
+}

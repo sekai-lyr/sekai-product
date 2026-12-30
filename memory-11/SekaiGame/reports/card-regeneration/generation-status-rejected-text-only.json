@@ -1,0 +1,19 @@
+{
+  "ygo_n_89631139": {
+    "status": "complete",
+    "prompt_id": "0e00add6-0f3f-4681-b915-a75a058c9d44",
+    "images": [
+      {
+        "filename": "ygo_n_89631139_00001_.png",
+        "subfolder": "sekai_portrait",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1536
+        }
+      }
+    ],
+    "seed": 1930496890
+  }
+}

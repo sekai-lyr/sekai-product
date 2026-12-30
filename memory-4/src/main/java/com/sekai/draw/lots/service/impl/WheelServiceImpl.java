@@ -53,8 +53,8 @@ public class WheelServiceImpl implements WheelService {
         if (user == null || user.getId() == null) {
             return List.of();
         }
-        resolveDeck(user, deckId);
-        List<SekaiDrawLotsWheelOptionDO> options = optionMapper.selectByUserId(user.getId(), deckId);
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
+        List<SekaiDrawLotsWheelOptionDO> options = optionMapper.selectByUserId(user.getId(), resolvedDeckId);
         return options.stream().map(SekaiDrawLotsWheelOptionDO::convertToOption).toList();
     }
 
@@ -63,8 +63,8 @@ public class WheelServiceImpl implements WheelService {
         if (user == null || user.getId() == null) {
             return List.of();
         }
-        resolveDeck(user, deckId);
-        return spinMapper.selectRecentByUserId(user.getId(), deckId, Math.max(1, Math.min(limit, 20))).stream()
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
+        return spinMapper.selectRecentByUserId(user.getId(), resolvedDeckId, Math.max(1, Math.min(limit, 20))).stream()
                 .map(SekaiDrawLotsWheelSpinDO::convertToRecord)
                 .toList();
     }
@@ -83,8 +83,8 @@ public class WheelServiceImpl implements WheelService {
         if (user == null || user.getId() == null) {
             return Result.fail("请先登录");
         }
-        resolveDeck(user, deckId);
-        List<SekaiDrawLotsWheelOptionDO> existingOptions = optionMapper.selectByUserId(user.getId(), deckId);
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
+        List<SekaiDrawLotsWheelOptionDO> existingOptions = optionMapper.selectByUserId(user.getId(), resolvedDeckId);
         Set<String> existingTitles = new LinkedHashSet<>();
         for (SekaiDrawLotsWheelOptionDO option : existingOptions) {
             String key = normalizeTitle(option.getTitle());
@@ -100,7 +100,7 @@ public class WheelServiceImpl implements WheelService {
             if (key == null || existingTitles.contains(key)) {
                 continue;
             }
-            insertSuggestion(user.getId(), deckId, suggestion, sortOrder++);
+            insertSuggestion(user.getId(), resolvedDeckId, suggestion, sortOrder++);
             existingTitles.add(key);
             added++;
         }
@@ -116,7 +116,7 @@ public class WheelServiceImpl implements WheelService {
         if (user == null || user.getId() == null) {
             return Result.fail("请先登录");
         }
-        resolveDeck(user, deckId);
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
         String normalizedTitle = trimToNull(title);
         if (normalizedTitle == null) {
             return Result.fail("分区名称不能为空");
@@ -129,14 +129,15 @@ public class WheelServiceImpl implements WheelService {
             return Result.fail("说明不能超过 180 个字符");
         }
 
+        int optionCount = optionMapper.selectByUserId(user.getId(), resolvedDeckId).size();
         SekaiDrawLotsWheelOptionDO optionDO = new SekaiDrawLotsWheelOptionDO();
         optionDO.setUserId(user.getId());
-        optionDO.setDeckId(deckId);
+        optionDO.setDeckId(resolvedDeckId);
         optionDO.setTitle(normalizedTitle);
         optionDO.setDetail(normalizedDetail);
         optionDO.setWeight(Math.max(1, Math.min(weight == null ? 1 : weight, 10)));
-        optionDO.setColor(resolveColor(color, optionMapper.selectByUserId(user.getId(), deckId).size()));
-        optionDO.setSortOrder(optionMapper.selectByUserId(user.getId(), deckId).size() + 1);
+        optionDO.setColor(resolveColor(color, optionCount));
+        optionDO.setSortOrder(optionCount + 1);
         optionDO.setEnabled(true);
         optionMapper.insert(optionDO);
 
@@ -151,11 +152,14 @@ public class WheelServiceImpl implements WheelService {
         if (user == null || user.getId() == null) {
             return Result.fail("请先登录");
         }
-        resolveDeck(user, deckId);
-        if (optionId == null || optionMapper.selectByIdForUser(optionId, user.getId()) == null) {
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
+        var option = optionId == null ? null : optionMapper.selectByIdForUser(optionId, user.getId());
+        if (option == null) {
             return Result.fail("分区不存在");
         }
-        if (!deckId.equals(optionMapper.selectByIdForUser(optionId, user.getId()).getDeckId())) return Result.fail("分区不属于这个转盘");
+        if (!resolvedDeckId.equals(option.getDeckId())) {
+            return Result.fail("分区不属于这个转盘");
+        }
         optionMapper.deleteForUser(optionId, user.getId());
         Result<Boolean> result = Result.ok(true);
         result.setMessage("转盘分区已删除。");
@@ -168,8 +172,8 @@ public class WheelServiceImpl implements WheelService {
         if (user == null || user.getId() == null) {
             return Result.fail("请先登录");
         }
-        resolveDeck(user, deckId);
-        List<WheelOption> enabledOptions = optionMapper.selectEnabledByUserId(user.getId(), deckId).stream()
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
+        List<WheelOption> enabledOptions = optionMapper.selectEnabledByUserId(user.getId(), resolvedDeckId).stream()
                 .map(SekaiDrawLotsWheelOptionDO::convertToOption)
                 .toList();
         if (enabledOptions.isEmpty()) {
@@ -181,7 +185,7 @@ public class WheelServiceImpl implements WheelService {
 
         SekaiDrawLotsWheelSpinDO spinDO = new SekaiDrawLotsWheelSpinDO();
         spinDO.setUserId(user.getId());
-        spinDO.setDeckId(deckId);
+        spinDO.setDeckId(resolvedDeckId);
         spinDO.setOptionId(chosen.getId());
         spinDO.setResultTitle(chosen.getTitle());
         spinDO.setResultDetail(chosen.getDetail());
@@ -205,6 +209,9 @@ public class WheelServiceImpl implements WheelService {
     @Override
     @Transactional
     public com.sekai.draw.lots.model.WheelDeck resolveDeck(User user, Long deckId) {
+        if (user == null || user.getId() == null) {
+            throw new IllegalArgumentException("请先登录");
+        }
         if (deckId != null) {
             var deck = deckMapper.get(user.getId(), deckId);
             if (deck == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "转盘不存在");
@@ -223,6 +230,7 @@ public class WheelServiceImpl implements WheelService {
     @Override
     @Transactional
     public Result<com.sekai.draw.lots.model.WheelDeck> createDeck(User user, String name) {
+        if (user == null || user.getId() == null) return Result.fail("请先登录");
         if (name == null || name.isBlank() || name.trim().length() > 40) return Result.fail("转盘名称需为 1–40 个字符");
         var deck = new com.sekai.draw.lots.model.WheelDeck();
         deck.setUserId(user.getId()); deck.setName(name.trim());
@@ -233,18 +241,18 @@ public class WheelServiceImpl implements WheelService {
     @Override
     @Transactional
     public Result<Boolean> renameDeck(User user, Long deckId, String name) {
-        resolveDeck(user, deckId);
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
         if (name == null || name.isBlank() || name.trim().length() > 40) return Result.fail("转盘名称需为 1–40 个字符");
-        try { deckMapper.rename(user.getId(), deckId, name.trim()); } catch (org.springframework.dao.DuplicateKeyException e) { return Result.fail("已有同名转盘"); }
+        try { deckMapper.rename(user.getId(), resolvedDeckId, name.trim()); } catch (org.springframework.dao.DuplicateKeyException e) { return Result.fail("已有同名转盘"); }
         return Result.ok(true);
     }
 
     @Override
     @Transactional
     public Result<Boolean> updateOption(User user, Long deckId, Long optionId, String title, String detail, Integer weight, String color, int sortOrder, boolean enabled) {
-        resolveDeck(user, deckId);
+        Long resolvedDeckId = resolveDeck(user, deckId).getId();
         var option = optionMapper.selectByIdForUser(optionId, user.getId());
-        if (option == null || !deckId.equals(option.getDeckId())) return Result.fail("分区不存在");
+        if (option == null || !resolvedDeckId.equals(option.getDeckId())) return Result.fail("分区不存在");
         if (title == null || title.isBlank() || title.trim().length() > 80) return Result.fail("名称需为 1–80 个字符");
         if (detail != null && detail.length() > 180) return Result.fail("说明不能超过 180 个字符");
         if (weight == null || weight < 1 || weight > 10 || sortOrder < 0 || sortOrder > 10000) return Result.fail("权重需为 1–10，顺序需为 0–10000");

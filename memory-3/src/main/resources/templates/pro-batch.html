@@ -70,7 +70,7 @@
         </section>
 
         <section class="batch-actions glass-panel">
-            <form id="statusForm" method="post" action="/pro/batch/status">
+            <form id="statusForm" method="post" th:action="@{/pro/batch/status}">
                 <input type="hidden" name="filter" th:value="${filter}">
                 <label>
                     批量改状态
@@ -83,7 +83,7 @@
                 </label>
                 <button class="primary-btn" type="submit">应用到左侧勾选</button>
             </form>
-            <form id="tagForm" method="post" action="/pro/batch/tags">
+            <form id="tagForm" method="post" th:action="@{/pro/batch/tags}">
                 <input type="hidden" name="filter" th:value="${filter}">
                 <label>
                     批量加标签

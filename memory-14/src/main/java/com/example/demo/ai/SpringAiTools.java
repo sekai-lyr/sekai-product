@@ -21,12 +21,16 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
 public class SpringAiTools {
 
-    private static volatile boolean jikanAvailable = true;
+    /** Jikan 不可用时的熔断截止时间；60 秒后自动重试，避免一次网络抖动把工具永久打成不可用。 */
+    private static volatile long jikanBlockedUntil = 0L;
+    private static final long JIKAN_COOLDOWN_MS = 60_000L;
+    private static final String JIKAN_FALLBACK = "[Jikan unavailable, use webSearch]";
 
     private final WeatherService weatherService;
     private final WebSearchTool webSearchTool;
@@ -37,6 +41,10 @@ public class SpringAiTools {
     private final SpringAiChatService chatService;
     private final ProductService productService;
     private final AnimeEventService animeEventService;
+    private final ImageGenerationTool imageGenerationTool;
+    private final TtsTool ttsTool;
+    private final FileAnalysisTool fileAnalysisTool;
+    private final AssistantKnowledgeService knowledgeService;
 
     public SpringAiTools(WeatherService weatherService,
                          WebSearchTool webSearchTool,
@@ -46,7 +54,11 @@ public class SpringAiTools {
                          @Lazy SpringAiChatService chatService,
                          ReminderService reminderService,
                          ProductService productService,
-                         AnimeEventService animeEventService) {
+                         AnimeEventService animeEventService,
+                         ImageGenerationTool imageGenerationTool,
+                         TtsTool ttsTool,
+                         FileAnalysisTool fileAnalysisTool,
+                         AssistantKnowledgeService knowledgeService) {
         this.weatherService = weatherService;
         this.webSearchTool = webSearchTool;
         this.imageAnalysisTool = imageAnalysisTool;
@@ -56,18 +68,74 @@ public class SpringAiTools {
         this.reminderService = reminderService;
         this.productService = productService;
         this.animeEventService = animeEventService;
+        this.imageGenerationTool = imageGenerationTool;
+        this.ttsTool = ttsTool;
+        this.fileAnalysisTool = fileAnalysisTool;
+        this.knowledgeService = knowledgeService;
+    }
+
+    @Tool(name = "generateImage", description = "Generate an original image from a description. Returns a downloadable image link or an error; never claim success on error.")
+    public String generateImage(@ToolParam(description = "Detailed image description") String prompt) {
+        JSONObject params = new JSONObject();
+        params.put("prompt", prompt);
+        return mediaLink(imageGenerationTool.execute(params), "查看生成图片");
+    }
+
+    @Tool(name = "synthesizeSpeech", description = "Convert text to MP3 speech. Returns an audio download link or an error.")
+    public String synthesizeSpeech(@ToolParam(description = "Text to read aloud") String text) {
+        JSONObject params = new JSONObject();
+        params.put("text", text);
+        return mediaLink(ttsTool.execute(params), "播放或下载语音");
+    }
+
+    private String mediaLink(ToolResult<String> result, String label) {
+        if (!result.isSuccess()) return "操作失败：" + result.getMessage();
+        String filename = java.nio.file.Path.of(result.getData()).getFileName().toString();
+        return "[" + label + "](/uploads/" + filename + ")";
+    }
+
+    @Tool(name = "analyzeFile", description = "Read a document the user uploaded (txt/md/json/csv/log/pdf/docx) and answer questions about its content. Call this whenever the message contains 已上传文件 with a /uploads/ path; never guess file contents from the file name.")
+    public String analyzeFile(
+            @ToolParam(description = "File path or URL, e.g. /uploads/chat_ab12.pdf") String fileUrl,
+            @ToolParam(description = "Original file name including extension") String fileName,
+            @ToolParam(description = "What the user wants to know about the file; leave empty for a summary") String userQuery) {
+        JSONObject params = new JSONObject();
+        params.put("fileUrl", fileUrl);
+        params.put("fileName", fileName);
+        if (userQuery != null && !userQuery.isBlank()) {
+            params.put("userQuery", userQuery);
+        }
+        ToolResult<Map<String, Object>> result = fileAnalysisTool.execute(params);
+        if (!result.isSuccess()) {
+            return "读取失败：" + result.getMessage();
+        }
+        Object summary = result.getData() == null ? null : result.getData().get("summary");
+        return summary == null ? "文件已读取，但没有可展示的内容。" : String.valueOf(summary);
+    }
+
+    @Tool(name = "searchLocalKnowledge", description = "Search the current assistant's independent reference library (anime, plant/pet care, or travel). Returns sourced offline summaries and verification dates, never chat history. Live schedules, prices and medical guidance still need verification.")
+    public String searchLocalKnowledge(@ToolParam(description = "Search query") String query) {
+        return knowledgeService.context(AssistantProfile.knowledgeDomain(UserContextHolder.getConversationId()), query);
     }
 
     @PostConstruct
     public void init() { log.info("AnimeAI SpringAiTools initialized"); }
 
     private String jikanCall(String toolName, java.util.function.Supplier<String> call) {
-        if (!jikanAvailable) return "[Jikan unavailable, use webSearch]";
+        if (System.currentTimeMillis() < jikanBlockedUntil) return JIKAN_FALLBACK;
         try {
             String result = call.get();
-            if (result == null) { jikanAvailable = false; return "[Jikan unavailable, use webSearch]"; }
+            if (result == null) {
+                jikanBlockedUntil = System.currentTimeMillis() + JIKAN_COOLDOWN_MS;
+                return JIKAN_FALLBACK;
+            }
+            jikanBlockedUntil = 0L;
             return result;
-        } catch (Exception e) { jikanAvailable = false; return "[Jikan unavailable, use webSearch]"; }
+        } catch (Exception e) {
+            log.warn("工具 {} 调用 Jikan 失败，{} 秒内不再重试：{}", toolName, JIKAN_COOLDOWN_MS / 1000, e.toString());
+            jikanBlockedUntil = System.currentTimeMillis() + JIKAN_COOLDOWN_MS;
+            return JIKAN_FALLBACK;
+        }
     }
 
     @Tool(name = "getCurrentTime", description = "Get current system time and date")
@@ -80,12 +148,38 @@ public class SpringAiTools {
         return weatherService.getWeatherByCity(city);
     }
 
-    @Tool(name = "webSearch", description = "Search the web for current information and reliable sources. Use for facts that need verification.")
-    public String webSearch(@ToolParam(description = "Search keywords") String query) {
+    @Tool(name = "webSearch",
+            description = "联网检索网页，用于核对需要验证的时效信息与事实：官方公告与政策、开放时间与预约规则、"
+                    + "价格与票务、事件动态、疾病与用药的权威说明。结果不受地区限制，某个地区查不到不代表它不存在——"
+                    + "查到其他地区的信息就照实说明地区，不要因为「本地没有」就断言不存在。"
+                    + "检索词里带上机构名、官方字样或专业术语能显著提高来源质量（例如「卫健委 接种 规定」而非「接种 规定」）。"
+                    + "需要把来源限定到官方站点，或把自媒体/内容农场排除掉时，用 sites / excludeSites 参数。"
+                    + "每条结果都带来源类型标注（政府机关 / 高校 / 科研文献 / 百科 / 新闻媒体 / 自媒体 / 社区讨论 / "
+                    + "商业平台 / 机构官网 / 普通网站），据此判断该信到什么程度，不必自己猜域名是什么站；"
+                    + "结果末尾还有「来源构成」，可据此判断这批结果是不是全来自自媒体。"
+                    + "返回的条目未按你的问题做过语义过滤，由你判断哪几条真正回答了问题；"
+                    + "「无结果」与「通道失败」都不等于「没有这个信息」，不要据此断言不存在。")
+    public String webSearch(
+            @ToolParam(description = "检索关键词。写「主体 + 时间 + 要查的属性」的短语，比整句更容易命中。"
+                    + "示例：景区类「西湖 预约 门票 官方」；健康类「猫 百合 中毒 症状」；作品类「日本 动画电影 2026 上映」。"
+                    + "要权威结论时把机构/官方/指南写进词里。") String query,
+            @ToolParam(description = "可选：day / week / month / year，只看近期消息；不填不限时间", required = false) String freshness,
+            @ToolParam(description = "可选：只在指定站点内检索，多个域名用 | 分隔，如「gov.cn|edu.cn」。"
+                    + "需要官方/权威来源时用；当前不支持的通道会被自动跳过", required = false) String sites,
+            @ToolParam(description = "可选：排除指定站点，多个域名用 | 分隔，如「baijiahao.baidu.com|mp.weixin.qq.com」。"
+                    + "权威源不确定但自媒体灌水严重时，用它比白名单更有效", required = false) String excludeSites,
+            @ToolParam(description = "可选：返回条数 3-20，默认 10", required = false) Integer maxResults) {
         JSONObject params = new JSONObject();
         params.put("query", query);
+        if (freshness != null && !freshness.isBlank()) params.put("freshness", freshness);
+        if (sites != null && !sites.isBlank()) params.put("sites", sites);
+        if (excludeSites != null && !excludeSites.isBlank()) params.put("excludeSites", excludeSites);
+        if (maxResults != null) params.put("maxResults", maxResults);
+
         ToolResult<String> result = webSearchTool.execute(params);
-        return result.isSuccess() ? result.getData() : "Search failed: " + result.getMessage();
+        // 失败时直接回传工具给出的归因说明，不再加英文前缀，
+        // 否则模型会把「搜索服务故障」读成「搜索没结果」。
+        return result.isSuccess() ? result.getData() : result.getMessage();
     }
 
     @Tool(name = "searchAnime", description = "Search anime by title. AniList first (real scores), Jikan fallback.")
@@ -118,26 +212,42 @@ public class SpringAiTools {
     public String getUpcomingMovies(
             @ToolParam(description = "Max results 1-10, default 5") int limit) {
         if (limit < 1 || limit > 10) limit = 5;
-        return animeService.getUpcomingMoviesAniList(limit);
+        String result = animeService.getUpcomingMoviesAniList(limit);
+        // 上游查不到时以前直接返回 Java null，模型会把字面量 "null" 当答案念给用户听
+        return result != null && !result.isBlank() ? result
+                : "AniList 暂未返回未上映剧场版记录（属数据源缺档，不代表没有片单），建议用 webSearch 核对官方定档消息。";
     }
 
-    @Tool(name = "getRecentAnimeMovies", description = "PRIMARY tool for recent anime movie questions. Returns anime movies released in mainland China within the past two months, with AniList and ticket information.")
+    @Tool(name = "getRecentAnimeMovies",
+            description = "最近两个月上映的动画电影清单，含中国大陆暂未引进的作品。"
+                    + "票务只是附加标注，查不到票务不会剔除影片，也不影响影片是否列出。")
     public String getRecentAnimeMovies(
             @ToolParam(description = "Max results 1-20, default 12") int limit) {
         int safeLimit = limit < 1 || limit > 20 ? 12 : limit;
-        return animeService.getRecentAnimeMoviesAniList(safeLimit);
+        String result = animeService.getRecentAnimeMoviesAniList(safeLimit);
+        return result != null && !result.isBlank() ? result
+                : "AniList 近两个月无返回记录（属数据源缺档，不代表没有影片上映），"
+                        + "建议改用 webSearch 检索「" + LocalDateTime.now().getYear() + "年 日本 动画电影 上映」。";
     }
 
-    @Tool(name = "searchAnimeNews", description = "Search for anime NEWS with anime-specific web search. Best for release dates and announcements.")
-    public String searchAnimeNews(
-            @ToolParam(description = "News topic, e.g. 2026 anime movie release dates") String topic) {
-        String r = webSearch("site:animenewsnetwork.com OR site:crunchyroll.com " + topic + " anime");
-        if (r != null && !r.contains("Search failed")) return r;
-        return webSearch(topic + " anime news 2026");
+    @Tool(name = "listAnimeMoviesByYear",
+            description = "按年份列出剧场版动画作品，地区无关、不查票务。"
+                    + "回答「今年 / 明年 / 某年有什么动画电影」时优先用它拿到作品清单，"
+                    + "再按需补充上映地区与票务，不要因为国内没引进就不列。")
+    public String listAnimeMoviesByYear(
+            @ToolParam(description = "Year, e.g. 2026") int year,
+            @ToolParam(description = "Max results 1-30, default 15") int limit) {
+        int safeLimit = limit < 1 || limit > 30 ? 15 : limit;
+        String result = animeService.getAnimeMoviesByYear(year, safeLimit);
+        return result != null && !result.isBlank() ? result
+                : "AniList 未返回 " + year + " 年的剧场版记录（属数据源缺档，不代表该年没有动画电影），"
+                        + "建议改用 webSearch 检索「" + year + "年 日本 动画电影 上映」再核实。";
     }
 
-    @Tool(name = "getAnimeDetail", description = "Get full anime detail by MAL ID: score, episodes, studio, genres.")
+    @Tool(name = "getAnimeDetail", description = "Get full anime detail by MAL ID: score, episodes, studio, genres. AniList first, Jikan fallback.")
     public String getAnimeDetail(@ToolParam(description = "MAL anime ID") int animeId) {
+        String detail = animeService.getAnimeDetailAniList(animeId);
+        if (detail != null && !detail.isBlank()) return detail;
         return jikanCall("getAnimeDetail", () -> animeService.getAnimeById(animeId));
     }
 
@@ -163,8 +273,12 @@ public class SpringAiTools {
     @Tool(name = "getUpcomingAnime", description = "Upcoming anime about to air. AniList first.")
     public String getUpcomingAnime() {
         String result = animeService.getUpcomingAnimeAniList(10);
-        if (result != null) return result;
-        return jikanCall("getUpcomingAnime", () -> animeService.getUpcomingAnime());
+        if (result != null && !result.isBlank()) return result;
+        String jikan = jikanCall("getUpcomingAnime", () -> animeService.getUpcomingAnime());
+        // AniList 与 Jikan 同时拿不到时，别把内部降级标记当答案交给用户
+        return JIKAN_FALLBACK.equals(jikan)
+                ? "暂时没有查到即将播出的番剧日程，建议用 webSearch 查官方放送表。"
+                : jikan;
     }
 
     @Tool(name = "getTopAnime", description = "Top anime by rating or popularity. AniList first.")
@@ -193,11 +307,13 @@ public class SpringAiTools {
         catch (Exception e) { return "Character not found."; }
     }
 
-    @Tool(name = "getAnimeNews", description = "Latest anime releases from MAL.")
+    @Tool(name = "getAnimeNews", description = "Trending and newly released anime right now. AniList first, Jikan fallback. For actual news headlines use searchAnimeNews or webSearch.")
     public String getAnimeNews(
             @ToolParam(description = "Page, default 1") int page,
             @ToolParam(description = "Max 1-25, default 10") int limit) {
         int p4 = page < 1 ? 1 : page; int l4 = (limit < 1 || limit > 25) ? 10 : limit;
+        String trending = animeService.getAnimeNewsAniList(l4);
+        if (trending != null && !trending.isBlank()) return trending;
         return jikanCall("getAnimeNews", () -> animeService.getAnimeNews(p4, l4));
     }
 
@@ -298,7 +414,7 @@ public class SpringAiTools {
         return result != null ? result : "暂时没有找到相关推荐。";
     }
 
-    @Tool(name = "recommendAnimeRestaurants", description = "Recommend restaurants near a location with an anime-inspired theme and Amap navigation links. Ask location when missing.")
+    @Tool(name = "recommendAnimeRestaurants", description = "Search nearby restaurants using food keywords and Amap navigation links. These POI matches do NOT verify an anime theme, collaboration or current opening status. Ask location when missing.")
     public String recommendAnimeRestaurants(
             @ToolParam(description = "City, district, venue or business area") String location,
             @ToolParam(description = "Anime title or desired food/theme") String animeTheme) {
@@ -311,6 +427,7 @@ public class SpringAiTools {
             if (restaurants.isEmpty()) return "附近没有找到符合“" + keyword + "”的餐厅，可以换一个口味。";
             StringBuilder result = new StringBuilder("根据《").append(animeTheme).append("》风格，为你搜索：")
                     .append(keyword).append("\n位置：").append(origin.getFormattedAddress()).append("\n\n");
+            result.append("以下仅为地图关键词匹配，未核实动漫主题、联名活动或当前营业状态。\n\n");
             for (int index = 0; index < Math.min(5, restaurants.size()); index++) {
                 AmapService.PoiItem restaurant = restaurants.get(index);
                 result.append(index + 1).append(". ").append(restaurant.getName()).append("\n   地址：")
@@ -355,7 +472,7 @@ public class SpringAiTools {
         StringBuilder result = new StringBuilder("商城周边推荐\n\n");
         for (Product product : products) {
             result.append("- ").append(product.getName()).append("｜￥").append(product.getPrice())
-                    .append("｜库存 ").append(product.getStock()).append("\n  详情：http://localhost:8094/shop.html?productId=")
+                    .append("｜库存 ").append(product.getStock()).append("\n  详情：/shop?productId=")
                     .append(product.getId()).append("\n");
         }
         return result.toString();

@@ -2,15 +2,46 @@ package com.sekai.sekai_form.service.impl;
 
 import com.sekai.sekai_form.dataobject.CharacterStatsDO;
 import com.sekai.sekai_form.dataobject.SekaiFormCharacterDO;
+import com.sekai.sekai_form.mapper.SekaiFormCharacterMapper;
 import com.sekai.sekai_form.service.CharacterStatsService;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CharacterStatsServiceImpl implements CharacterStatsService {
+    private final SekaiFormCharacterMapper characterMapper;
+
+    public CharacterStatsServiceImpl(SekaiFormCharacterMapper characterMapper) {
+        this.characterMapper = characterMapper;
+    }
+
     @Override
     public CharacterStatsDO getStats(Long characterId) {
-        CharacterStatsDO s = new CharacterStatsDO(); s.setCharacterId(characterId); s.setLevel(1); s.setExp(0);
-        s.setHp(100); s.setAtk(20); s.setDef(10); s.setFreePoints(0); return s;
+        SekaiFormCharacterDO character = characterMapper.findById(characterId);
+        if (character == null) return defaults(characterId);
+        CharacterStatsDO stats = new CharacterStatsDO();
+        stats.setCharacterId(characterId);
+        stats.setLevel(character.getLevel() == null ? 1 : character.getLevel());
+        stats.setExp(character.getExp() == null ? 0 : character.getExp());
+        stats.setHp(character.getHp() == null ? 100 : character.getHp());
+        stats.setAtk(character.getAtk() == null ? 20 : character.getAtk());
+        stats.setDef(character.getDef() == null ? 10 : character.getDef());
+        stats.setFreePoints(character.getFreePoints() == null ? 0 : character.getFreePoints());
+        stats.setAffection(character.getAffection() == null ? 0 : character.getAffection());
+        stats.setUpdateTime(character.getUpdateTime());
+        return stats;
+    }
+
+    private static CharacterStatsDO defaults(Long characterId) {
+        CharacterStatsDO stats = new CharacterStatsDO();
+        stats.setCharacterId(characterId);
+        stats.setLevel(1);
+        stats.setExp(0);
+        stats.setHp(100);
+        stats.setAtk(20);
+        stats.setDef(10);
+        stats.setFreePoints(0);
+        stats.setAffection(0);
+        return stats;
     }
 
     @Override

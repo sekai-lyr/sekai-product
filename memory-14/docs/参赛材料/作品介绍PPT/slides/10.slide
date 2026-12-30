@@ -1,0 +1,56 @@
+<Slide style={{ width: 1280, height: 720, background: '#F5F5F5', padding: 60, fontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 88, flexDirection: 'column', gap: 10 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>10 / 华为云使用价值</Text>
+    <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.2 }}>码道贯穿五个环节，不是一句『我们用了』</Text>
+  </Box>
+  <Box style={{ height: 1, background: '#D4D7E0', marginBottom: 28 }} />
+  <Box style={{ flexDirection: 'row', gap: 30, height: 264 }}>
+  <Box style={{ width: 208, height: 264, background: '#ECECEC', padding: 20, flexDirection: 'column', gap: 10, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#334EAC', fontWeight: 'bold' }}>01 →</Text>
+    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>需求理解</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.55 }}>读 README / AGENTS.md，梳理模块与 profile</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>证据：码道会话里追问配置结构的截图</Text>
+  </Box>
+  <Box style={{ width: 208, height: 264, background: '#ECECEC', padding: 20, flexDirection: 'column', gap: 10, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#334EAC', fontWeight: 'bold' }}>02 →</Text>
+    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>代码生成</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.55 }}>新增 cloud profile，敏感值全走环境变量</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>证据：生成 application-cloud 的 diff</Text>
+  </Box>
+  <Box style={{ width: 208, height: 264, background: '#ECECEC', padding: 20, flexDirection: 'column', gap: 10, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#334EAC', fontWeight: 'bold' }}>03 →</Text>
+    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>项目构建</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.55 }}>mvnw 离线打包，BUILD SUCCESS</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>证据：终端构建日志与耗时</Text>
+  </Box>
+  <Box style={{ width: 208, height: 264, background: '#ECECEC', padding: 20, flexDirection: 'column', gap: 10, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#334EAC', fontWeight: 'bold' }}>04 →</Text>
+    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>问题修复</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.55 }}>定位 Redis 自动配置被排除、JDK 被写死</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>证据：修复前后健康检查对比</Text>
+  </Box>
+  <Box style={{ width: 208, height: 264, background: '#ECECEC', padding: 20, flexDirection: 'column', gap: 10, borderRadius: 8 }}>
+    <Text style={{ fontSize: 14, color: '#334EAC', fontWeight: 'bold' }}>05 →</Text>
+    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.3 }}>部署上线</Text>
+    <Text style={{ fontSize: 16, color: '#20346B', lineHeight: 1.55 }}>Docker / ECS，健康检查返回 UP + PONG</Text>
+    <Text style={{ fontSize: 14, color: '#737FA1', lineHeight: 1.5 }}>证据：云上实例与控制台截图</Text>
+  </Box>
+  </Box>
+  <Box style={{ height: 150, background: '#334EAC', padding: 26, flexDirection: 'row', gap: 36, borderRadius: 8, marginTop: 24 }}>
+    <Box style={{ width: 470, flexDirection: 'column', gap: 12 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.3 }}>要交的不是截图数量，是可核验的过程</Text>
+      <Text style={{ fontSize: 16, color: '#D8E0F5', lineHeight: 1.6 }}>每个环节保留 1 段过程录屏 + 1 张关键截图，时间戳与提交记录一一对应。</Text>
+    </Box>
+    <Box style={{ width: 320, flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.5 }}>· 过程录屏 5 段（每环节 1 段）</Text>
+      <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.5 }}>· 关键截图 10 张（前后对比）</Text>
+    </Box>
+    <Box style={{ width: 260, flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.5 }}>· 与 git 提交时间对应</Text>
+      <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.5 }}>· 详见参赛材料 04</Text>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', top: 670, left: 60, width: 1160, height: 20 }}>
+    <Text style={{ fontSize: 14, color: '#737FA1' }}>SekaiAI 多 Agent 助手平台 · 第十一届华为 ICT 大赛创新赛 · 赛题 1</Text>
+  </Box>
+</Slide>

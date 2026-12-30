@@ -1,9 +1,14 @@
 package com.sekai.learn.service.impl;
 
+import com.sekai.learn.dataobject.SekaiLearnCoinLogDO;
 import com.sekai.learn.dataobject.SekaiLearnUserDO;
+import com.sekai.learn.mapper.SekaiLearnCoinLogMapper;
 import com.sekai.learn.mapper.SekaiLearnUserMapper;
+import com.sekai.learn.model.CoinLog;
 import com.sekai.learn.model.User;
+import com.sekai.learn.service.AchievementService;
 import com.sekai.learn.service.UserService;
+import com.sekai.learn.util.LevelUtil;
 import com.sekai.learn.util.PasswordHashUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,12 +18,19 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
 
     @Autowired
     private SekaiLearnUserMapper userMapper;
+
+    @Autowired
+    private SekaiLearnCoinLogMapper coinLogMapper;
+
+    @Autowired
+    private AchievementService achievementService;
 
     @Override
     @Transactional
@@ -94,15 +106,16 @@ public class UserServiceImpl implements UserService {
         if (userDO == null) {
             throw new RuntimeException("用户不存在");
         }
+        int exp = userDO.getExpPoints() == null ? 0 : userDO.getExpPoints();
+        int level = LevelUtil.levelForExp(exp);
         Map<String, Object> stats = new HashMap<>();
-        stats.put("expPoints", userDO.getExpPoints());
-        stats.put("level", userDO.getLevel());
+        stats.put("expPoints", exp);
+        stats.put("level", level);
         stats.put("coins", userDO.getCoins());
         stats.put("streakDays", userDO.getStreakDays());
         stats.put("lastCheckinDate", userDO.getLastCheckinDate());
-        // 下一级所需经验
-        int nextLevelExp = userDO.getLevel() * 100;
-        stats.put("nextLevelExp", nextLevelExp);
+        stats.put("expIntoLevel", LevelUtil.expIntoLevel(exp));
+        stats.put("expForNextLevel", LevelUtil.expToNextLevel(level));
         return stats;
     }
 
@@ -127,20 +140,26 @@ public class UserServiceImpl implements UserService {
 
         int newStreak = 1;
         if (lastCheckin != null && lastCheckin.plusDays(1).equals(today)) {
-            newStreak = userDO.getStreakDays() + 1;
+            newStreak = (userDO.getStreakDays() == null ? 0 : userDO.getStreakDays()) + 1;
         }
 
         int coinReward = 10 + (newStreak >= 7 ? 20 : newStreak >= 3 ? 10 : 0);
-        int newCoins = userDO.getCoins() + coinReward;
+        int newCoins = (userDO.getCoins() == null ? 0 : userDO.getCoins()) + coinReward;
 
         userMapper.updateCheckin(userId, newStreak, today.toString());
         userMapper.updateCoins(userId, newCoins);
+        recordCoinLog(userId, coinReward, "每日签到");
+
+        achievementService.checkAndUnlock(userId);
+
+        SekaiLearnUserDO refreshed = userMapper.findById(userId);
+        int totalCoins = refreshed != null && refreshed.getCoins() != null ? refreshed.getCoins() : newCoins;
 
         result.put("success", true);
         result.put("message", "签到成功！");
         result.put("streakDays", newStreak);
         result.put("coinReward", coinReward);
-        result.put("totalCoins", newCoins);
+        result.put("totalCoins", totalCoins);
         return result;
     }
 
@@ -151,22 +170,40 @@ public class UserServiceImpl implements UserService {
         if (userDO == null) {
             throw new RuntimeException("用户不存在");
         }
-        int newExp = userDO.getExpPoints() + exp;
-        int newLevel = 1;
-        int tempExp = newExp;
-        while (tempExp >= newLevel * 100) {
-            tempExp -= newLevel * 100;
-            newLevel++;
-        }
+        int newExp = (userDO.getExpPoints() == null ? 0 : userDO.getExpPoints()) + exp;
+        int newLevel = LevelUtil.levelForExp(newExp);
         userMapper.updateExpAndLevel(userId, newExp, newLevel);
         userDO.setExpPoints(newExp);
         userDO.setLevel(newLevel);
         return toModel(userDO);
     }
 
+    @Override
+    public List<CoinLog> getCoinLogs(Long userId) {
+        return coinLogMapper.findByUserId(userId).stream().map(coinLogDO -> {
+            CoinLog log = new CoinLog();
+            BeanUtils.copyProperties(coinLogDO, log);
+            if (coinLogDO.getCreatedAt() != null) log.setCreatedAt(coinLogDO.getCreatedAt().toString());
+            return log;
+        }).collect(Collectors.toList());
+    }
+
+    private void recordCoinLog(Long userId, int amount, String reason) {
+        SekaiLearnCoinLogDO log = new SekaiLearnCoinLogDO();
+        log.setUserId(userId);
+        log.setAmount(amount);
+        log.setReason(reason);
+        coinLogMapper.insert(log);
+    }
+
     private User toModel(SekaiLearnUserDO userDO) {
         User user = new User();
         BeanUtils.copyProperties(userDO, user, "password");
+        int exp = userDO.getExpPoints() == null ? 0 : userDO.getExpPoints();
+        int level = LevelUtil.levelForExp(exp);
+        user.setLevel(level);
+        user.setExpIntoLevel(LevelUtil.expIntoLevel(exp));
+        user.setExpForNextLevel(LevelUtil.expToNextLevel(level));
         if (userDO.getLastCheckinDate() != null) user.setLastCheckinDate(userDO.getLastCheckinDate().toString());
         if (userDO.getLastLoginAt() != null) user.setLastLoginAt(userDO.getLastLoginAt().toString());
         if (userDO.getCreatedAt() != null) user.setCreatedAt(userDO.getCreatedAt().toString());

@@ -38,8 +38,36 @@ public class MetadataEnrichmentService {
     private final RestClient client;
     private final Path animeCacheDirectory;
     private final JsonMapper json = JsonMapper.builder().build();
+    /** 备用源：Bangumi 不可达时，B站能覆盖中文搜索。 */
+    private final BiliBiliAnimeSource biliBiliSource;
+    /** 本地 B站番剧索引：全站约 4300 部，零网络依赖。 */
+    private final BilibiliCatalog catalog;
+    /** AniList：收录最全，补齐 B站没上架的作品（如进击的巨人、无职转生）。 */
+    private final AniListAnimeSource aniListSource;
 
-    public MetadataEnrichmentService() {
+    /** Bangumi 连续失败的次数与熔断截止时间。线上它长期不可达，熔断能省掉每次 5 秒空等。 */
+    private final java.util.concurrent.atomic.AtomicInteger bangumiFailures =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private volatile long bangumiBlockedUntil = 0L;
+    /** 连续失败多少次后熔断（首次失败即熔断：这台服务器上它从来没成功过）。 */
+    private static final int FAILURE_THRESHOLD = 1;
+    /** 熔断时长：期间完全跳过 Bangumi，避免每部番剧都白等超时。 */
+    private static final long BLOCK_MILLIS = java.time.Duration.ofMinutes(30).toMillis();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public MetadataEnrichmentService(BiliBiliAnimeSource biliBiliSource, BilibiliCatalog catalog,
+                                     AniListAnimeSource aniListSource) {
+        this(defaultClient(), Path.of("data", "metadata", "anime"), biliBiliSource, catalog, aniListSource);
+    }
+
+    /** 无 Spring 环境（命令行、测试直接 new）时的兜底构造。 */
+    static MetadataEnrichmentService standalone() {
+        return new MetadataEnrichmentService(defaultClient(),
+                Path.of("data", "metadata", "anime"),
+                new BiliBiliAnimeSource(), new BilibiliCatalog(), new AniListAnimeSource());
+    }
+
+    private static RestClient defaultClient() {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         String proxyUrl = System.getenv("HTTPS_PROXY");
         if (proxyUrl != null && !proxyUrl.isBlank()) {
@@ -49,23 +77,46 @@ public class MetadataEnrichmentService {
                         new InetSocketAddress(proxy.getHost(), proxy.getPort() > 0 ? proxy.getPort() : 80)));
             }
         }
-        requestFactory.setConnectTimeout(5000);
-        requestFactory.setReadTimeout(15000);
-        this.client = RestClient.builder()
+        // 超时设短：这台服务器访问 api.bgm.tv 基本都会超时，
+        // 每次等待 5 秒以上会让「添加番剧」明显卡顿，3 秒足够判断可达性。
+        requestFactory.setConnectTimeout(3000);
+        requestFactory.setReadTimeout(8000);
+        return RestClient.builder()
                 .baseUrl(API_BASE_URL)
                 .requestFactory(requestFactory)
                 .defaultHeader("User-Agent", "SekaiMemoryBook/1.0 (personal anime archive)")
                 .build();
-        this.animeCacheDirectory = Path.of("data", "metadata", "anime");
     }
 
+    /**
+     * 仅供单元测试：只测 Bangumi 链路时传入 null，避免真实访问 B站。
+     * 生产构造器会自动装配 B站备用源。
+     */
     MetadataEnrichmentService(RestClient client) {
-        this(client, null);
+        this(client, null, null, null, null);
     }
 
     MetadataEnrichmentService(RestClient client, Path cacheDirectory) {
+        this(client, cacheDirectory, null, null, null);
+    }
+
+    MetadataEnrichmentService(RestClient client, Path cacheDirectory, BiliBiliAnimeSource biliBiliSource) {
+        this(client, cacheDirectory, biliBiliSource, null, null);
+    }
+
+    MetadataEnrichmentService(RestClient client, Path cacheDirectory,
+                              BiliBiliAnimeSource biliBiliSource, BilibiliCatalog catalog) {
+        this(client, cacheDirectory, biliBiliSource, catalog, null);
+    }
+
+    MetadataEnrichmentService(RestClient client, Path cacheDirectory,
+                              BiliBiliAnimeSource biliBiliSource, BilibiliCatalog catalog,
+                              AniListAnimeSource aniListSource) {
         this.client = client;
         this.animeCacheDirectory = cacheDirectory;
+        this.biliBiliSource = biliBiliSource;
+        this.catalog = catalog;
+        this.aniListSource = aniListSource;
     }
 
     public record Candidate(long subjectId, String originalTitle, Anime anime, String matchReason) {}
@@ -104,39 +155,188 @@ public class MetadataEnrichmentService {
         if (isBlank(title)) return new AnimeSearch(List.of(), null);
         String term = AnimeTitleMatcher.searchTerm(title.trim());
         if (term.isBlank()) return new AnimeSearch(List.of(), null);
-        JsonNode result = cachedAnimeResponse("search-v2:" + term, () -> search("/v0/search/subjects?limit=20", Map.of(
-                "keyword", term, "sort", "match", "filter", Map.of("type", List.of(2)))));
-        List<AnimeTitleMatcher.Match> matches = AnimeTitleMatcher.rank(result, title);
-        if (!AnimeTitleMatcher.confident(matches)) {
-            var combined = json.createObjectNode();
-            var data = combined.putArray("data");
-            var seen = new java.util.HashSet<Long>();
-            for (JsonNode subject : result.path("data")) {
-                data.add(subject);
-                seen.add(subject.path("id").asLong());
-            }
-            for (String fallback : AnimeTitleMatcher.fallbackTerms(title)) {
-                try {
-                    JsonNode extra = cachedAnimeResponse("search-v2:" + fallback, () -> search("/v0/search/subjects?limit=20", Map.of(
-                            "keyword", fallback, "sort", "match", "filter", Map.of("type", List.of(2)))));
-                    for (JsonNode subject : extra.path("data")) {
-                        if (seen.add(subject.path("id").asLong())) data.add(subject);
-                    }
-                } catch (ResourceAccessException | HttpServerErrorException ex) {
-                    log.warn("Supplementary anime search unavailable: {}", fallback);
+
+        var combined = json.createObjectNode();
+        var data = combined.putArray("data");
+        var seen = new java.util.HashSet<Long>();
+
+        // 主源：Bangumi。国内机房长期不可达，连续失败就熔断，避免每次都白等超时。
+        JsonNode result = null;
+        RuntimeException bangumiFailure = null;
+        boolean bangumiUsable = System.currentTimeMillis() >= bangumiBlockedUntil;
+        if (bangumiUsable) {
+            try {
+                result = cachedAnimeResponse("search-v2:" + term, () -> search("/v0/search/subjects?limit=20", Map.of(
+                        "keyword", term, "sort", "match", "filter", Map.of("type", List.of(2)))));
+                for (JsonNode subject : result.path("data")) {
+                    long id = subject.path("id").asLong(0);
+                    // 没有 id 的条目无法去重，直接保留，让打分器按名称判断
+                    if (id <= 0 || seen.add(id)) data.add(subject);
                 }
-                matches = AnimeTitleMatcher.rank(combined, title);
-                if (AnimeTitleMatcher.confident(matches)) break;
+                bangumiFailures.set(0);
+            } catch (RuntimeException ex) {
+                bangumiFailure = ex;
+                int failures = bangumiFailures.incrementAndGet();
+                if (failures >= FAILURE_THRESHOLD) {
+                    bangumiBlockedUntil = System.currentTimeMillis() + BLOCK_MILLIS;
+                    log.warn("Bangumi 连续 {} 次不可达，熔断 {} 分钟，期间只走本地方案: {}",
+                            failures, BLOCK_MILLIS / 60000, ex.getMessage());
+                } else {
+                    log.warn("Bangumi 第 {} 次不可达（阈值 {}）: {}", failures, FAILURE_THRESHOLD, ex.getMessage());
+                }
             }
         }
+
+        List<AnimeTitleMatcher.Match> matches = AnimeTitleMatcher.rank(combined, title);
+
+        // 主源没命中：先查本地 B站索引（最稳）
+        if (!AnimeTitleMatcher.confident(matches, title)) {
+            appendCatalog(combined, title, seen);
+            matches = AnimeTitleMatcher.rank(combined, title);
+        }
+        // 再补 B站在线搜索（覆盖索引里没有的新番）
+        if (!AnimeTitleMatcher.confident(matches, title)) {
+            appendBilibili(combined, title, seen);
+            matches = AnimeTitleMatcher.rank(combined, title);
+        }
+        // 最后补 AniList：收录全，能补上 B站没引进的作品
+        if (!AnimeTitleMatcher.confident(matches, title)) {
+            appendAniListSmart(combined, title, seen);
+            matches = AnimeTitleMatcher.rank(combined, title);
+        }
+
+        // 仍未命中的，用去掉副标题的主标题、别名译名再试
+        if (!AnimeTitleMatcher.confident(matches, title)) {
+            String main = AnimeTitleMatcher.mainTitle(title);
+            java.util.List<String> retryTerms = new java.util.ArrayList<>();
+            if (!main.isBlank() && !main.equals(term)) retryTerms.add(main);
+            for (String fallback : AnimeTitleMatcher.fallbackTerms(title)) {
+                if (!fallback.equals(term) && !retryTerms.contains(fallback)) retryTerms.add(fallback);
+            }
+            for (String fallback : retryTerms) {
+                appendCatalog(combined, fallback, seen);
+                appendAniListSmart(combined, fallback, seen);
+                // Bangumi 已熔断时直接跳过，不再白等超时
+                if (System.currentTimeMillis() >= bangumiBlockedUntil) {
+                    try {
+                        JsonNode extra = cachedAnimeResponse("search-v2:" + fallback, () -> search("/v0/search/subjects?limit=20", Map.of(
+                                "keyword", fallback, "sort", "match", "filter", Map.of("type", List.of(2)))));
+                        for (JsonNode subject : extra.path("data")) {
+                            long id = subject.path("id").asLong(0);
+                            if (id <= 0 || seen.add(id)) data.add(subject);
+                        }
+                        bangumiFailures.set(0);
+                    } catch (RuntimeException ex) {
+                        if (bangumiFailure == null) bangumiFailure = ex;
+                        int failures = bangumiFailures.incrementAndGet();
+                        if (failures >= FAILURE_THRESHOLD) {
+                            bangumiBlockedUntil = System.currentTimeMillis() + BLOCK_MILLIS;
+                            log.warn("Bangumi 兜底也失败，熔断 {} 分钟: {}", BLOCK_MILLIS / 60000, ex.getMessage());
+                        }
+                    }
+                }
+                matches = AnimeTitleMatcher.rank(combined, title);
+                if (AnimeTitleMatcher.confident(matches, title)) break;
+            }
+        }
+
+        // 两个源都没拿到任何数据，且主源是网络错误：向上抛出，让前端提示「资料源连接失败」
+        if (data.isEmpty() && bangumiFailure != null) {
+            throw bangumiFailure;
+        }
+
         List<Candidate> candidates = matches.stream().map(match -> {
             JsonNode subject = match.subject();
             long id = subject.path("id").asLong();
-            if (id > 0) writeAnimeCache(animeCacheFile("subject:" + id), subject);
+            if (id > 0 && !BiliBiliAnimeSource.isBiliId(id)) {
+                writeAnimeCache(animeCacheFile("subject:" + id), subject);
+            }
             return new Candidate(id, subject.path("name").asText(""), animeFromSubject(subject), match.reason());
         }).toList();
-        Long recommended = AnimeTitleMatcher.confident(matches) ? candidates.getFirst().subjectId() : null;
+        Long recommended = AnimeTitleMatcher.confident(matches, title) ? candidates.getFirst().subjectId() : null;
         return new AnimeSearch(candidates, recommended);
+    }
+
+    /** 把 B站搜索结果追加进合并后的 data 数组，按 id 去重。 */
+    private void appendBilibili(tools.jackson.databind.node.ObjectNode combined,
+                                String keyword, java.util.Set<Long> seen) {
+        if (biliBiliSource == null) return;
+        try {
+            JsonNode bili = biliBiliSource.search(keyword);
+            var data = (tools.jackson.databind.node.ArrayNode) combined.path("data");
+            for (JsonNode subject : bili.path("data")) {
+                if (seen.add(subject.path("id").asLong())) {
+                    data.add(subject);
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Bilibili fallback failed for {}: {}", keyword, ex.getMessage());
+        }
+    }
+
+    /** 追加 AniList 结果。AniList 收录最全，能补上 B站没引进的作品。 */
+    private void appendAniList(tools.jackson.databind.node.ObjectNode combined,
+                               String keyword, java.util.Set<Long> seen) {
+        if (aniListSource == null) return;
+        try {
+            JsonNode result = aniListSource.search(keyword);
+            var data = (tools.jackson.databind.node.ArrayNode) combined.path("data");
+            for (JsonNode subject : result.path("data")) {
+                if (seen.add(subject.path("id").asLong())) {
+                    data.add(subject);
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.warn("AniList 兜底失败 {}: {}", keyword, ex.getMessage());
+        }
+    }
+
+    /**
+     * AniList 对带副标题 / 季数的中文查询经常返回 0 条（它的检索是全文匹配，
+     * 多出来的修饰词会把结果全部滤掉）。先剥成主标题再查，命中率明显更高。
+     */
+    private void appendAniListSmart(tools.jackson.databind.node.ObjectNode combined,
+                                    String keyword, java.util.Set<Long> seen) {
+        if (aniListSource == null) return;
+        String main = AnimeTitleMatcher.mainTitle(keyword);
+        String normalizedMain = AnimeTitleMatcher.normalize(main);
+        String normalizedFull = AnimeTitleMatcher.normalize(AnimeTitleMatcher.searchTerm(keyword));
+        // 主标题和完整查询不同，说明带副标题/季数，先试主标题
+        if (!main.isBlank() && !normalizedMain.equals(normalizedFull)) {
+            appendAniList(combined, main, seen);
+        }
+        appendAniList(combined, keyword, seen);
+    }
+
+    /**
+     * 从本地 B站索引里按名字挑候选。
+     *
+     * <p>本地索引覆盖全站约 4300 部番剧，零网络依赖，是 Bangumi 不可达时最稳定的来源。
+     * 只取可能相关的条目（互相包含或前缀相同），再交给统一打分器排序，避免把
+     * 四千条全部塞进打分流程。
+     */
+    private void appendCatalog(tools.jackson.databind.node.ObjectNode combined,
+                               String keyword, java.util.Set<Long> seen) {
+        if (catalog == null || !catalog.isReady()) return;
+        String query = AnimeTitleMatcher.normalize(AnimeTitleMatcher.searchTerm(keyword));
+        if (query.length() < 2) return;
+        String mainQuery = AnimeTitleMatcher.normalize(AnimeTitleMatcher.mainTitle(keyword));
+
+        var data = (tools.jackson.databind.node.ArrayNode) combined.path("data");
+        int added = 0;
+        for (BilibiliCatalog.Entry entry : catalog.entries()) {
+            String title = AnimeTitleMatcher.normalize(entry.title());
+            if (title.isBlank()) continue;
+            // 粗筛：主标题或完整标题有一方包含另一方，才进入精细打分
+            boolean related = title.contains(query) || query.contains(title)
+                    || (!mainQuery.isBlank() && (title.contains(mainQuery) || mainQuery.contains(title)));
+            if (!related) continue;
+            long id = BiliBiliAnimeSource.ID_OFFSET + entry.seasonId();
+            if (!seen.add(id)) continue;
+            data.add(catalog.asSubject(entry));
+            if (++added >= 40) break; // 控制在 40 条以内，避免打分开销过大
+        }
+        if (added > 0) log.info("本地 B站索引命中 {} 条候选：{}", added, keyword);
     }
 
     public Anime lookupAnime(String title) {
@@ -152,8 +352,15 @@ public class MetadataEnrichmentService {
     }
 
     private Anime animeFromSubject(JsonNode subject) {
-        Anime anime = new Anime();
-        anime.setTitle(firstNonBlank(subject.path("name_cn").asText(), subject.path("name").asText()));
+        long id = subject.path("id").asLong(0);
+        if (AniListAnimeSource.isAniListId(id)) {
+            return AniListAnimeSource.toAnime(subject);
+        }
+        // B站来源的条目字段口径不同，交给它自己解析
+        if (BiliBiliAnimeSource.isBiliId(id)) {
+            return BiliBiliAnimeSource.toAnime(subject);
+        }
+        Anime anime = new Anime();        anime.setTitle(firstNonBlank(subject.path("name_cn").asText(), subject.path("name").asText()));
         anime.setType(textOrNull(subject, "platform"));
         anime.setCoverUrl(image(subject, "large"));
         anime.setReleaseDate(parseDate(textOrNull(subject, "date")));
@@ -176,6 +383,7 @@ public class MetadataEnrichmentService {
                 log.debug("Cannot read anime cache timestamp", ex);
             }
         }
+        // 重试一次：偶发超时能自愈；长期不可达由外层熔断兜住，不会每次都白等。
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
                 JsonNode result = request.get();
@@ -271,16 +479,7 @@ public class MetadataEnrichmentService {
 
     private void applyAnimeDefaults(Anime anime) {
         if (isBlank(anime.getStatus())) {
-            anime.setStatus("看完");
-        }
-        if (anime.getWatchDate() == null) {
-            anime.setWatchDate(LocalDate.now());
-        }
-        if (anime.getTotalEpisodes() != null && anime.getCurrentEpisode() == null) {
-            anime.setCurrentEpisode(anime.getTotalEpisodes());
-        }
-        if (anime.getLastWatchDate() == null) {
-            anime.setLastWatchDate(anime.getWatchDate());
+            anime.setStatus("未标记");
         }
     }
 

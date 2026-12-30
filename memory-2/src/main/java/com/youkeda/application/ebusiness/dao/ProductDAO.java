@@ -20,13 +20,15 @@ public interface ProductDAO {
 
     int deductStock(@Param("id") Long id, @Param("quantity") Integer quantity);
 
+    int increaseStock(@Param("id") Long id, @Param("quantity") Integer quantity);
+
     int updateProduct(ProductDO productDO);
 
     int updateStatus(@Param("id") Long id, @Param("status") String status);
 
     int deleteById(@Param("id") Long id);
 
-    int selectOnCounts();
+    int selectOnCounts(BasePageParam param);
 
     List<ProductDO> pageQueryOnSale(BasePageParam param);
 
@@ -34,7 +36,7 @@ public interface ProductDAO {
 
     List<ProductDO> pageQueryByUserId(BasePageParam param);
 
-    int selectAllCounts();
+    int selectAllCounts(BasePageParam param);
 
     List<ProductDO> pageQuery(BasePageParam param);
 

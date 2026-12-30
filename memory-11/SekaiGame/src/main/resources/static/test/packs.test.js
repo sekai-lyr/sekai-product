@@ -37,11 +37,11 @@ describe("Nightcord卡包系统", () => {
         result.cards.forEach(c => assert.ok(getCardCount(col, c.id) > 0));
     });
     it("概率设置正确", () => {
-        assert.equal(PACK_RATES.N, 0.05);
-        assert.equal(PACK_RATES.R, 0.1);
-        assert.equal(PACK_RATES.SR, 0.45);
-        assert.equal(PACK_RATES.SSR, 0.3);
-        assert.equal(PACK_RATES.UR, 0.1);
+        assert.equal(PACK_RATES.N, 0.62);
+        assert.equal(PACK_RATES.R, 0.25);
+        assert.equal(PACK_RATES.SR, 0.09);
+        assert.equal(PACK_RATES.SSR, 0.035);
+        assert.equal(PACK_RATES.UR, 0.005);
         const total = PACK_RATES.N + PACK_RATES.R + PACK_RATES.SR + PACK_RATES.SSR + PACK_RATES.UR;
         assert.ok(Math.abs(total - 1.0) < 0.001);
     });

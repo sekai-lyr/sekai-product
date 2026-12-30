@@ -118,7 +118,12 @@ public class FileAnalysisTool extends BaseTool {
 
         } catch (Exception e) {
             logger.error("File analysis tool execution failed", e);
-            return ToolResult.failure("文件解析失败，可能是格式不支持或文件损坏");
+            String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            if (reason.contains("不支持的文件类型")) {
+                return ToolResult.failure("这个格式暂时读不了（" + reason + "），目前支持 "
+                        + String.join("、", com.example.demo.core.FileParserService.supportedExtensions()) + "。");
+            }
+            return ToolResult.failure("文件解析失败：" + reason);
         }
     }
 
@@ -145,7 +150,10 @@ public class FileAnalysisTool extends BaseTool {
             return Base64.getDecoder().decode(base64Data);
         }
 
-        return java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(fileUrl));
+        // 前端上传后拿到的是 /uploads/xxx.pdf 这种站内路径，直接按工作目录下的 uploads 解析，
+        // 避免又把请求绕回自己（服务端口在不同环境并不固定）。
+        String normalized = fileUrl.startsWith("/") ? "." + fileUrl : fileUrl;
+        return java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(normalized));
     }
 
     private String generateSummary(String textContent, String userQuery) {

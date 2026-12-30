@@ -1,6 +1,9 @@
 package com.sekai.sekai_form.control;
 
+import com.sekai.sekai_form.dataobject.Live2DModelDO;
+import com.sekai.sekai_form.mapper.Live2DModelMapper;
 import com.sekai.sekai_form.model.Result;
+import com.sekai.sekai_form.service.Live2DCharacterBindingService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,6 +22,15 @@ public class SekaiFormModelControl {
         Path candidate = cwd.resolve("models");
         if (!Files.isDirectory(candidate)) candidate = cwd.resolve("SekaiForm").resolve("models");
         MODEL_BASE = candidate.normalize();
+    }
+
+    private final Live2DModelMapper modelMapper;
+    private final Live2DCharacterBindingService characterBindingService;
+
+    public SekaiFormModelControl(Live2DModelMapper modelMapper,
+                                 Live2DCharacterBindingService characterBindingService) {
+        this.modelMapper = modelMapper;
+        this.characterBindingService = characterBindingService;
     }
 
 @GetMapping("/2d/list") public Result<List<String>> list2DModels() {
@@ -75,6 +87,7 @@ public class SekaiFormModelControl {
                 }
                 // Clean up temp dir
                 deleteDir(tempDir.toFile());
+                syncModelRecord(targetDir);
             } else {
                 return Result.fail("仅支持zip格式上传");
             }
@@ -120,6 +133,9 @@ public class SekaiFormModelControl {
         dir.delete();
     }
 @DeleteMapping("/delete") public Result<Void> delete(@RequestParam String fileName) {
+        Live2DModelDO model = modelMapper.findByModelName(fileName);
+        if (model != null) characterBindingService.unbind(model);
+        modelMapper.deleteByModelName(fileName);
         try {
             Path path = MODEL_BASE.resolve("2d").resolve(fileName);
             if (Files.isDirectory(path)) {
@@ -127,5 +143,22 @@ public class SekaiFormModelControl {
             } else { Files.deleteIfExists(path); }
             return Result.ok("删除成功", null);
         } catch (IOException e) { return Result.fail(e.getMessage()); }
+    }
+
+    private void syncModelRecord(Path targetDir) {
+        String modelName = targetDir.getFileName().toString();
+        Live2DModelDO model = modelMapper.findByModelName(modelName);
+        if (model == null) {
+            model = new Live2DModelDO();
+            model.setModelName(modelName);
+            model.setModelPath(targetDir.toString());
+            model.setDisplayName(modelName);
+            modelMapper.insert(model);
+        } else {
+            model.setModelPath(targetDir.toString());
+            if (model.getDisplayName() == null || model.getDisplayName().isBlank()) model.setDisplayName(modelName);
+            modelMapper.update(model);
+        }
+        characterBindingService.bind(model);
     }
 }

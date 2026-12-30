@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf}">
     <title>Sekai Picture | 上传壁纸</title>
     <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
     <link rel="stylesheet" href="/css/gallery.css">
@@ -23,7 +24,7 @@
         </nav>
         <div class="sidebar-foot">
             <div class="account-chip"><span class="account-avatar" aria-hidden="true">S</span><span th:text="${loginUser.nickName != null ? loginUser.nickName : loginUser.userName}">sekai</span></div>
-            <a class="logout-link" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
+            <a class="logout-link" th:href="@{/logout(_csrf=${_csrf})}" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
         </div>
     </aside>
 
@@ -45,7 +46,8 @@
                 <p>先放入图片，再给它一个未来能被找回的名字。</p>
                 <div class="server-message success" th:if="${message}" th:text="${message}"></div>
                 <div class="server-message error" th:if="${error}" th:text="${error}"></div>
-                <form action="/wallpaper/upload" method="post" enctype="multipart/form-data" class="edit-form" id="uploadForm">
+                <form th:action="@{/wallpaper/upload(_csrf=${_csrf})}" action="/wallpaper/upload" method="post" enctype="multipart/form-data" class="edit-form" id="uploadForm">
+                    <input type="hidden" name="_csrf" th:value="${_csrf}">
                     <label class="file-drop" for="wallpaperFile">
                         <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11"></path><path d="m8 8 4-4 4 4"></path><path d="M5 15v4h14v-4"></path></svg></span>
                         <span class="file-drop-copy">选择壁纸文件，或拖到这里</span>
@@ -87,6 +89,7 @@
                     <h2>新建分类</h2>
                     <p>分类是图库里的路径，不需要一次想得很复杂。</p>
                     <form action="/category/create" method="post" class="edit-form" data-submit-state data-submitting-label="正在创建...">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}">
                         <label for="categoryName">分类名</label><input id="categoryName" type="text" name="name" placeholder="例如：海边夏日" required>
                         <label for="categoryDescription">描述</label><textarea id="categoryDescription" name="description" placeholder="这个分类适合收纳什么类型的壁纸"></textarea>
                         <label for="coverUrl">封面地址</label><input id="coverUrl" type="url" name="coverUrl" placeholder="可选">

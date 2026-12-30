@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title th:text="${song.title + ' - Sekai Song'}">Player</title>
     <link rel="stylesheet" th:href="@{/css/app.css(v=20261010m)}" href="/css/app.css?v=20261010m">
-    <link rel="stylesheet" th:href="@{/css/player-stage.css(v=20261101-localbg)}" href="/css/player-stage.css?v=20261101-localbg">
+    <link rel="stylesheet" th:href="@{/css/player-stage.css(v=score16)}" href="/css/player-stage.css?v=score16">
     <link rel="stylesheet" href="/css/performance-controls.css?v=20261101-localbg">
     <link rel="stylesheet" href="/css/performance-mobile.css?v=20261024">
-    <script src="/js/site-theme.js?v=20261028"></script>
+    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <link rel="stylesheet" href="/css/library-experience.css?v=20261101-stage2">
 </head>
@@ -188,7 +188,7 @@
                     <p th:each="line : ${lyricLines}" th:data-time="${line.seconds}">
                         <b th:text="${line.text}">Lyric</b>
                     </p>
-                    <p class="empty" th:if="${#lists.isEmpty(lyricLines)}">还没有歌词。点右下角「更多 ▾」→「获取同步歌词」自动匹配网易云、QQ 音乐和 LRCLIB，或在歌曲库粘贴 LRC。</p>
+                    <p class="empty" th:if="${#lists.isEmpty(lyricLines)}">还没有歌词。点右下角「更多 ▾」→「获取同步歌词」自动匹配网易云、QQ 音乐和 LRCLIB，或在歌曲编辑页粘贴 LRC。</p>
                 </div>
             </div>
 
@@ -296,7 +296,7 @@
         </section>
 
         <nav class="performance-actions" aria-label="演出与歌曲设置" th:unless="${isBilibiliVideo}">
-            <a class="performance-back" href="/songs" data-performance-back>‹ 返回歌曲库</a>
+            <a class="performance-back" href="/playlists" data-performance-back>‹ 返回歌单</a>
             <button type="button" data-performance-settings-toggle aria-expanded="false" aria-controls="performance-settings">演出设置</button>
             <button type="button" data-song-settings-toggle aria-expanded="false" aria-controls="song-settings">歌曲设置</button>
         </nav>
@@ -320,7 +320,7 @@
                 <span class="stage-view-toggle-mark">◈</span>
                 <span>
                     <small>播放形式</small>
-                <strong data-stage-view-label th:text="${stageMode == 'folia' ? 'Folia 最新' : (stageMode == 'folia-classic' ? 'Folia 经典' : (stageMode == 'lyrics' ? '字阵舞台' : '唱片舞台'))}">唱片舞台</strong>
+                <strong data-stage-view-label th:text="${stageMode == 'folia' ? '月湾弦歌' : (stageMode == 'folia-classic' ? '站台跳字' : (stageMode == 'lyrics' ? '花信风' : '唱片舞台'))}">唱片舞台</strong>
                 </span>
                 <span class="stage-view-toggle-chevron">⌃</span>
             </button>
@@ -330,13 +330,13 @@
                     <strong>唱片舞台</strong><span>左方封面 · 右侧圆盘</span>
                 </a>
                 <a href="#" data-stage-view-option="lyrics" th:classappend="${stageMode == 'lyrics' ? 'active' : ''}">
-                    <strong>字阵舞台</strong><span>规范化动态歌词</span>
+                    <strong>花信风</strong><span>规范化动态歌词</span>
                 </a>
                 <a href="#" data-stage-view-option="folia-classic" th:classappend="${stageMode == 'folia-classic' ? 'active' : ''}">
-                    <strong>Folia 经典</strong><span>v2 · 几何字块构图</span>
+                    <strong>站台跳字</strong><span>车次翻字 · 沿轨进站</span>
                 </a>
                 <a href="#" data-stage-view-option="folia" th:classappend="${stageMode == 'folia' ? 'active' : ''}">
-                    <strong>Folia · 商籁</strong><span>原版 Sonnet · 镜头与文字演出</span>
+                    <strong>月湾弦歌</strong><span>月下弧排 · 逐字涨落</span>
                 </a>
             </div>
         </div>
@@ -379,15 +379,23 @@
             </div>
         </div>
 
-        <p class="empty"><a href="/js/vendor/FOLIA-LICENSE.txt" target="_blank" rel="noopener">Folia 开源许可</a> · <a href="/js/vendor/folia-sekai-source.zip" download>演出源码</a></p>
     </main>
 </div>
-<script src="/js/stage-catalog.js?v=20261014-derived"></script>
-<script th:if="${browserLocal == true}" src="/js/local-stage.js?v=20261101-stage2"></script>
-<script th:src="@{/js/player-stage.js(v=20261010m)}" src="/js/player-stage.js?v=20261010m"></script>
-<script src="/js/lyrics-stage.js?v=20261027-area"></script>
-<script src="/js/stage-mode.js?v=20261101-localbg"></script>
-<script src="/js/player.js?v=20261028-cleanup"></script>
-<script src="/js/performance-controls.js?v=20261024-mobile"></script>
+<script src="/js/stage-catalog.js?v=space105" defer></script>
+<script th:if="${browserLocal == true}" src="/js/local-stage.js?v=20261101-stage2" defer></script>
+<script src="/js/lyric-clock.js?v=pv38sync" defer></script>
+<!-- 只加载当前舞台需要的引擎，避免唱片模式额外请求歌词绘制脚本。 -->
+<script src="/js/stage-weather.js?v=pv38" defer></script>
+<script th:if="${stageMode == 'disc'}" th:src="@{/js/player-stage.js(v=20270108)}" src="/js/player-stage.js?v=20270108" defer></script>
+<script th:if="${stageMode != 'disc'}" src="/js/sekai-scene.js?v=orig23" defer></script>
+<th:block th:if="${#strings.startsWith(stageMode,'derived-') and stageMode != 'derived-stars' and stageMode != 'derived-fold' and stageMode != 'derived-sea' and stageMode != 'derived-dialogue' and stageMode != 'derived-gather'}">
+<script th:if="${stageMode == 'derived-pulse'}" src="/js/stage-diva-mesh.js?v=20261230m1" defer></script>
+<script src="/js/stage-volume.js?v=20261230m1" defer></script>
+<script src="/js/type-stage.js?v=20261230m1" defer></script>
+</th:block>
+<script th:if="${stageMode != 'disc'}" src="/js/lyrics-stage.js?v=pv50" defer></script>
+<script src="/js/stage-mode.js?v=20261101-localbg" defer></script>
+<script src="/js/player.js?v=20261028-cleanup" defer></script>
+<script src="/js/performance-controls.js?v=20261024-mobile" defer></script>
 </body>
 </html>

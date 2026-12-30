@@ -1,0 +1,25 @@
+[Unit]
+Description=Sekai Travel Assistant (ykd-7 / openclaw, 127.0.0.1:8096)
+Documentation=file:/opt/sekai-travel/README.md
+After=network-online.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=sekai
+Group=sekai
+WorkingDirectory=/opt/sekai-travel
+EnvironmentFile=/etc/sekai-anime/local-secret.properties
+EnvironmentFile=/etc/sekai-travel/env
+Environment=SPRING_PROFILES_ACTIVE=sekai
+Environment=LANG=C.UTF-8
+ExecStart=/usr/bin/java -Xms64m -Xmx288m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=64m -Xss512k -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -jar /opt/sekai-travel/app.jar --server.tomcat.threads.max=16 --server.tomcat.threads.min-spare=2 --spring.datasource.hikari.maximum-pool-size=4 --spring.datasource.hikari.minimum-idle=1
+Restart=always
+RestartSec=10
+SuccessExitStatus=143
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

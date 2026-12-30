@@ -4,7 +4,6 @@ import com.sekai.dataobject.model.Result;
 import com.sekai.dataobject.model.User;
 import com.sekai.dataobject.service.UserService;
 import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,20 +39,5 @@ public class UserControl {
 
         redirectAttributes.addFlashAttribute("message", "注册成功，请登录");
         return "redirect:/login";
-    }
-
-    @PostMapping("/user/login")
-    public String login(@RequestParam("userName") String userName,
-                        @RequestParam("password") String password,
-                        HttpSession session,
-                        RedirectAttributes redirectAttributes) {
-        Result<User> result = userService.login(userName, password);
-        if (!result.isSuccess()) {
-            redirectAttributes.addFlashAttribute("error", result.getMessage());
-            return "redirect:/login";
-        }
-
-        session.setAttribute("loginUser", result.getData());
-        return "redirect:/home";
     }
 }

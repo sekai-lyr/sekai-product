@@ -1,0 +1,16 @@
+{
+  "picture_ssr7_004": {
+    "variants": [
+      1,
+      2
+    ],
+    "reason": "Faces too realistic; user requires anime character art. Do not deliver.",
+    "replacementVariant": 3
+  },
+  "picture_ssr7_010": {
+    "variants": [
+      2
+    ],
+    "reason": "Idle pose misses the railgun event; adding more richly painted action candidate 3. Variant 1 has correct identity but relatively flat TV-like shading."
+  }
+}

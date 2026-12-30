@@ -1396,3 +1396,31 @@ button,
         transition-duration: 0.01ms !important;
     }
 }
+
+.nav-logout-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+button.nav-logout {
+    background: transparent;
+    border: 1px solid rgba(240, 138, 98, 0.3);
+    border-radius: 6px;
+    color: var(--accent-strong);
+    cursor: pointer;
+    font: inherit;
+    min-height: 36px;
+    padding: 6px 11px;
+}
+
+button.nav-logout:hover {
+    border-color: var(--line-strong);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--paper);
+}
+
+.card-btn.fav.active {
+    border-color: rgba(240, 138, 98, 0.55);
+    background: rgba(240, 138, 98, 0.12);
+    color: var(--accent-strong);
+}

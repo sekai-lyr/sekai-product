@@ -13,7 +13,7 @@ import java.net.URI;
 @Profile("desktop")
 public class DesktopBrowserLauncher {
 
-    @Value("${server.port:18081}")
+    @Value("${server.port:8081}")
     private int port;
 
     @Value("${sekai.desktop.open-browser:true}")

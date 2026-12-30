@@ -21,6 +21,10 @@
             <a th:href="@{/terms}" href="/terms">服务条款</a>
             <a th:href="@{/privacy}" href="/privacy">隐私政策</a>
         </nav>
+        <form th:action="@{/user/logout}" action="/user/logout" method="post">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button class="text-btn" type="submit">退出登录</button>
+        </form>
     </aside>
     <main class="content">
         <header class="topbar">

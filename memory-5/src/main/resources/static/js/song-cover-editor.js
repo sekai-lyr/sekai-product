@@ -30,7 +30,7 @@
                 read.onsuccess=()=>store.put({...read.result,cover:undefined,coverBlob:selected},key);
                 tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
             });}finally{db.close();}
-            status.textContent='封面已保存到本机，歌曲库和播放器会使用这张图片。';
+            status.textContent='封面已保存到本机，播放器和歌单会使用这张图片。';
         }catch{status.textContent='保存失败，请检查浏览器存储空间或隐私设置后重试。';save.disabled=false;}
     });
     window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);});

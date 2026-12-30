@@ -1,0 +1,45 @@
+# --- build / deps ---
+node_modules/
+target/
+dist/
+*.class
+*.jar
+!.github/**
+logs/
+*.log
+
+# --- local secrets ---
+.env
+.env.*
+!.env.example
+*.local
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- local tooling / temp ---
+.tools/
+.tmp*/
+.tmp-*/
+.superpowers/
+.playwright-mcp/
+.easyclaw/
+.bug-review/
+.pnpm-store/
+
+# --- large generated / raw art (keep runtime webp assets in git) ---
+pricture/
+card-poster-prompts/
+analysis-contact-sheets/
+audit-70-large/
+SekaiGame/src/main/resources/static/assets/cards/ai-poster/
+SekaiGame/src/main/resources/static/assets/cards/restored-portraits/
+SekaiGame/src/main/resources/static/assets/cards/generated/
+SekaiGame/src/main/resources/static/assets/cardbacks/source/
+SekaiGame/src/main/resources/static/assets/source-images/
+SekaiGame/tools/

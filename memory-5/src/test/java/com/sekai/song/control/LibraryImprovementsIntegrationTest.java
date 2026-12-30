@@ -42,7 +42,9 @@ class LibraryImprovementsIntegrationTest {
     void bind(Song s){jdbc.update("INSERT INTO sekai_song_local_binding(song_id,user_id,file_name,file_size,last_modified,preferences_json) VALUES (?,?,'test.mp3',1234,1,JSON_OBJECT())",s.getId(),s.getUserId());}
 
     @Test void emptyLibraryAndNoMatchesRenderBothViews() throws Exception {
-        for(String view:List.of("cover","list"))mvc.perform(get("/songs").session(session).param("view",view).param("keyword","不存在")).andExpect(status().isOk());
+        // 歌曲库页面已下线：/songs 统一 302 回歌单页
+        for(String view:List.of("cover","list"))mvc.perform(get("/songs").session(session).param("view",view).param("keyword","不存在")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/playlists"));
+        mvc.perform(get("/playlists").session(session)).andExpect(status().isOk());
         mvc.perform(get("/home").session(session)).andExpect(status().isOk()).andExpect(content().string(containsString("添加第一首音乐")));
         mvc.perform(get("/library-tools").session(session)).andExpect(status().isOk()).andExpect(content().string(containsString("备份与恢复")));
     }

@@ -9,4 +9,5 @@ public interface SekaiFormUserMapper {
     SekaiFormUserDO findByUserName(@Param("userName") String userName);
     int insert(SekaiFormUserDO user);
     SekaiFormUserDO findById(@Param("id") Long id);
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
 }

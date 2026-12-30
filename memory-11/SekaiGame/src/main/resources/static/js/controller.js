@@ -1,5 +1,17 @@
-import { publicCard, publicOpponent, materialValue, legalMaterials, attackReady } from "./ai-policy.js";
+import { statusVisualQueue } from "./status-visual-timing.js";
+import { ruleCycleAvailability } from "./rule-cycle-runtime.js";
+import { publicCard, publicOpponent, materialValue, attackReady } from "./ai-policy.js";
+import { chooseRuleTributes } from "./rule-shared-tribute-runtime.js";
+import { restoreRuleScripts, reconcileRuleScripts } from "./rule-script-runtime.js";
+import { closeRuleMarket, ruleMarketAvailability } from "./rule-market-runtime.js";
+import { ruleFormationAvailability } from "./rule-formation-runtime.js";
+import { closeRuleWager } from "./rule-wager-runtime.js";
+import { ruleBookmarkAvailability, ruleBookmarkPreference } from "./rule-bookmark-runtime.js";
+import { ruleFutureSummonAvailability } from "./rule-future-summon-runtime.js";
+import { abandonDeferredRuleSpells } from "./rule-deferred-runtime.js";
+import { RULE_PAPER_TOKEN } from "./rule-paper-runtime.js";
 import { motionDuration, motionCancellation, onMotionCancel } from "./duel-motion.js";
+import { snapshotEffectRecipients, resolvedEffectRecipients, effectRecipientElement, effectVisualAnchor, clearEffectVisualReceipts, clearCardEffectVisualReceipts, rememberEffectVisualReceipt, restoreEffectVisualReceipt } from "./effect-visual-receipts.js";
 /**
  * controller.js
  * 自动阶段回合控制器：玩家只需要出牌、攻击和点击“结束回合”。
@@ -68,14 +80,73 @@ export class GameController {
         this._unsubscribeMotion = onMotionCancel(() => this._releaseEffectLocks());
         /** 新手教学的教练对象（由 main.js 注入；为 null 时不影响任何逻辑） */
         this.tutorial = null;
+        this._pendingEffectVisuals = [];
+        clearEffectVisualReceipts();
+        this.engine?.eventBus?.on?.("onEffectBatchStarted", ({ card }) => { if (!this.disposed) clearCardEffectVisualReceipts(card); });
+        const resolvingVisuals = new WeakMap();
+        this.engine?.eventBus?.on?.("onEffectResolving", context => {
+            if (this.disposed || typeof document === "undefined") return;
+            const before = snapshotEffectRecipients(this.state, context);
+            const anchors = new Map();
+            const byElement = new Map();
+            for (const [id, recipient] of before.cards) {
+                const element = effectRecipientElement(recipient, document);
+                if (!byElement.has(element)) byElement.set(element, effectVisualAnchor(element));
+                anchors.set(id, byElement.get(element));
+            }
+            const source = [...document.querySelectorAll("[data-instance-id]")].find(el => el.dataset.instanceId === context.card.instanceId);
+            resolvingVisuals.set(context, { before, anchors, origin: effectVisualAnchor(source) });
+        });
+        this.engine?.eventBus?.on?.("onEffectResolved", ({ context, result }) => {
+            const visual = resolvingVisuals.get(context);
+            if (!visual || this.disposed) return;
+            resolvingVisuals.delete(context);
+            const recipients = resolvedEffectRecipients(visual.before, snapshotEffectRecipients(this.state, context), context, result);
+            const targets = recipients.map(recipient => ({
+                key: recipient.key,
+                recipient,
+                target: (recipient.instanceId && visual.before.cards.get(recipient.instanceId)?.zone === recipient.zone
+                    && visual.before.cards.get(recipient.instanceId)?.ownerIndex === recipient.ownerIndex && visual.anchors.get(recipient.instanceId))
+                    || effectVisualAnchor(effectRecipientElement(recipient, document)),
+            })).filter(item => item.target);
+            const ownerIndex = this.state.players.indexOf(context.player);
+            const receipt = rememberEffectVisualReceipt(context.card, context.effect, targets, visual.origin, ownerIndex);
+            if (this.mode === "pvp") this._pendingEffectVisuals.push({
+                card: { id: context.card.id, name: context.card.name, type: context.card.type, instanceId: context.card.instanceId, effects: [context.effect] },
+                effect: context.effect, ownerIndex,
+                recipients: recipients.map(({ kind, ownerIndex, instanceId, zone, index, key }) => ({ kind, ownerIndex, instanceId, zone, index, key })),
+            });
+            this._frame(() => playRuleDrivenEffect({ ...context.card, effects: [context.effect] }, visual.origin, ownerIndex, null, receipt));
+        });
         this.engine?.eventBus?.on?.("onCoinFlip", ({ result }) => playCoinFlip(result));
-        this.engine?.eventBus?.on?.("onStatusTick", () => playSound("statusTick"));
+        const playStatusDamage = ({ owner, card, damage, status = "venom" }) => {
+            if (this.disposed || typeof document === "undefined" || !owner) return;
+            const ownerIndex = this.state.players.indexOf(owner);
+            const hp = effectVisualAnchor(effectRecipientElement({ kind: "player", ownerIndex }, document));
+            const source = effectVisualAnchor([...document.querySelectorAll("[data-instance-id]")].find(el => el.dataset.instanceId === card?.instanceId));
+            if (this.mode === "pvp" && card) {
+                const effect = { type: "directDamage", value: damage, status, statusCardId: card?.instanceId };
+                this._pendingEffectVisuals.push({ card: { id: card.id, instanceId: card.instanceId, effects: [effect] }, effect, ownerIndex,
+                    recipients: [{ kind: "card", ownerIndex, instanceId: card.instanceId, zone: "monsterZone", key: status === "burn" ? "ignite" : status }, { kind: "player", ownerIndex, key: "damage" }] });
+            }
+            this._frame(() => {
+                const effect = { type: "directDamage", value: damage, status, statusCardId: card?.instanceId };
+                const targets = [];
+                if (source) targets.push({ target: source, key: status === "burn" ? "ignite" : status, recipient: { instanceId: card.instanceId } });
+                if (hp) targets.push({ target: hp, key: "damage", recipient: { kind: "player", ownerIndex } });
+                playRuleDrivenEffect(effect, source, ownerIndex, null, { effect, targets, origin: source, ownerIndex, played: false });
+            });
+        };
+        this.engine?.eventBus?.on?.("onStatusTick", playStatusDamage);
+        this.engine?.eventBus?.on?.("onPoisonDamage", playStatusDamage);
+        this.engine?.eventBus?.on?.("onDeferredSpellResolved", ({ player, card, message }) => this.ui.addLog(`未寄法笺：${player.name}的${card.name}结算，${message}`, "play", { card }));
+        this.engine?.eventBus?.on?.("onRuleDrawSkipped", ({ message }) => this.ui.addLog(message, "play"));
         this.engine?.eventBus?.on?.("onDeckReveal", event => this._showDeckOrdering(event));
         this.engine?.eventBus?.on?.("onDeckSearch", event => this._showDeckSearch(event));
-        this.engine?.eventBus?.on?.("onTrapActivated", ({ owner, trap, triggerType }) => {
+        this.engine?.eventBus?.on?.("onTrapActivated", ({ owner, trap, triggerType, fromHand }) => {
             if (typeof document === "undefined" || !trap) return;
             const ownerIndex = this.state.players.indexOf(owner);
-            const slot = [...document.querySelectorAll(`[data-owner="${ownerIndex}"][data-zone="spell-trap"]`)]
+            const slot = fromHand ? null : [...document.querySelectorAll(`[data-owner="${ownerIndex}"][data-zone="spell-trap"]`)]
                 .find(element => element.dataset.instanceId === trap.instanceId)
                 || [...document.querySelectorAll(`[data-owner="${ownerIndex}"][data-zone="spell-trap"]`)]
                     .find(element => element.querySelector(".card-back-icon"));
@@ -93,7 +164,7 @@ export class GameController {
         if (this.engine) {
             // 玩家的盖放陷阱改用游戏内确认浮层（替代浏览器原生 confirm）：
             // 引擎在无副作用的决策点挂起，UI 确认后继续结算。
-            this.engine.trapConfirmHandler = ({ traps }) => this._showTrapConfirm(traps);
+            this.engine.trapConfirmHandler = ({ traps, responseLimit }) => this._showTrapConfirm(traps, { responseLimit });
         }
     }
 
@@ -129,14 +200,14 @@ export class GameController {
                 this.ui.addLog(`改为选择「${picked?.name}」加入手牌`, "play");
             }
             this.refresh();
-        }, eligible);
+        }, eligible, { ownerIndex: this.state.players.indexOf(player) });
     }
 
     /**
      * 陷阱响应确认浮层：列出可发动的盖放陷阱，玩家勾选后继续结算。
      * 引擎在无副作用的决策点挂起，浮层期间暂停 AI 行动，确认后恢复。
      */
-    _showTrapConfirm(traps) {
+    _showTrapConfirm(traps, options = {}) {
         this.trapConfirmOpen = true;
         const turn = this.state.turn;
         let finished = false;
@@ -169,7 +240,9 @@ export class GameController {
             finish((this.engine.pendingBattleTrapConfirm?.traps || traps).map(trap => trap.instanceId));
             return;
         }
-        this.ui.showTrapConfirm(traps, selectedIds => finish(selectedIds));
+        const choices = options.responseLimit ? traps.map(trap => ({ ...trap,
+            responseOrigin: this.state.players.some(owner => owner.hand.includes(trap)) ? "hand" : "field" })) : traps;
+        this.ui.showTrapConfirm(choices, selectedIds => finish(selectedIds), options);
     }
 
     /** 教学钩子：把玩家动作告诉教练，只有当前步骤等待的动作才会推进。 */
@@ -259,6 +332,7 @@ export class GameController {
         return {
             id: card.id,
             instanceId: card.instanceId,
+            fieldGeneration: card.fieldGeneration || 0,
             name: card.name,
             type: card.type,
             rarity: card.rarity,
@@ -292,6 +366,22 @@ export class GameController {
     dispose() {
         if (this.disposed) return;
         this.disposed = true;
+        statusVisualQueue.clear();
+        for (const player of this.state.players) {
+            restoreRuleScripts(this.state, player.ruleZone);
+            closeRuleMarket(this.state, player.ruleZone);
+            closeRuleWager(this.state, player.ruleZone, { refund: true });
+            abandonDeferredRuleSpells(this.state, player.ruleZone);
+            player.ruleZone = null;
+            player.pendingRuleSummonCredit = 0;
+            player.ruleFutureDrawDebt = 0;
+            player._onRuleEmptyDeck = undefined;
+            player._onRuleDrawn = undefined;
+            player._onRuleDrawSource = undefined;
+            player._onRuleDrawPick = undefined;
+            player._onRuleDrawSkipped = undefined;
+            player._onRuleHealing = undefined;
+        }
         this.clearAiTimer(); this.clearTurnAckTimer();
         for (const timer of this._pendingTimers) clearTimeout(timer);
         this._pendingTimers.clear(); this._releaseEffectLocks();
@@ -413,26 +503,26 @@ export class GameController {
             playSound("draw");
             const isOpponentDraw = this.state.currentPlayerIndex === 1;
             if (isOpponentDraw) {
-                this.ui.addLog(`${player.name}抽了1张卡`, "play");
+                this.ui.addLog(drawResult.destination === "spellTrapZone"
+                    ? `${player.name}抽牌后将1张魔法或陷阱盖放到后场` : `${player.name}抽了1张卡`, "play");
             } else {
-                this.ui.addLog(`${player.name}抽到了${drawResult.card.name}`, "play");
+                this.ui.addLog(drawResult.destination === "spellTrapZone"
+                    ? drawResult.message : `${player.name}抽到了${drawResult.card.name}`, "play");
             }
 
             // 抽卡已经由引擎入账，演出只读取结果。
             const pendingCard = drawResult.card;
 
             // 玩家和对手都播放抽卡动画，但对手用卡背
-            if (!isOpponentDraw) {
+            if (!isOpponentDraw && drawResult.destination !== "spellTrapZone") {
                 this.ui.showDrawAnimation?.(pendingCard, 0, "DRAW PHASE");
             }
-            if (this.mode === "pvp" && this.state.currentPlayerIndex === 0) {
-                this._pvpSend({ type: "draw", count: 1 });
-            }
+
             await this._runEffect(async () => {
                 if (typeof document === "undefined") return;
                 playDrawEffect();
                 const htmlFn = isOpponentDraw ? (c => createCardBackHtml(c)) : (c => this.ui.cardHTML(c));
-                await animateDrawCard(pendingCard, htmlFn, isOpponentDraw);
+                if (drawResult.destination !== "spellTrapZone") await animateDrawCard(pendingCard, htmlFn, isOpponentDraw);
                 if (this.disposed) return;
             });
 
@@ -463,7 +553,7 @@ export class GameController {
         if (!this._canInteract()) return;
         this.attackSelectionReturnPhase = null;
         if (this.state.phase === PHASE.MAIN_1) {
-            if (this.state.firstTurn || this.state.currentPlayer.skipBattlePhase) this.state.phase = PHASE.MAIN_2;
+            if (this.state.turn === 1 || this.state.firstTurn || this.state.currentPlayer.skipBattlePhase) return this.endTurn();
             else this.state.phase = PHASE.BATTLE;
         } else if (this.state.phase === PHASE.BATTLE) {
             this.state.phase = PHASE.MAIN_2;
@@ -477,7 +567,7 @@ export class GameController {
 
     _isHumanAllowed() {
         if (this.mode === "local") return true;
-        return this.state.currentPlayerIndex === 0;
+        return !this.awaitingPvp && this.state.currentPlayerIndex === 0;
     }
 
     _ensureMainPhaseForHandAction() {
@@ -606,7 +696,7 @@ export class GameController {
                 // 找到刚放置的卡牌槽位
                 const zone = isTrap ? "spell-trap" : "monster";
                 const slots = document.querySelectorAll(`[data-owner="${this.state.currentPlayerIndex}"][data-zone="${zone}"]`);
-                const lastSlot = [...slots].reverse().find(s => s.querySelector(".card-back-icon") || s.querySelector(".card"));
+                const lastSlot = [...slots].find(s => s.dataset.instanceId === card.instanceId);
                 if (lastSlot && handRect) {
                     // 出牌到区域运镜动画（盖牌显示卡背）
                     const tempEl = document.createElement("div");
@@ -675,7 +765,7 @@ export class GameController {
         const availability = this.engine.canActivateSetSpell(this.state.currentPlayer, card);
         if (!availability.canActivate) { this.ui.addLog(availability.reason, "damage"); return; }
         const player = this.state.currentPlayer;
-        const effect = card.effect || card.effects?.[0];
+        const effect = this.engine.getActivationEffect(card);
         const targetType = this.engine.getEffectTargetType(effect);
         if (!["none", "enemy_player", "self_player", "both_players"].includes(targetType)) {
             this._beginTargetSelection(card, effect, { fromSet: true });
@@ -694,7 +784,8 @@ export class GameController {
                     fromSet: true,
                 });
             }
-            this._pvpSendWithCard("activateSpell", -1, card, { fromSet: true });
+            this._pvpSendWithCard("activateSpell", -1, card, { fromSet: true, ...(result.ruleDeferred || result.ruleTransmuted ? { ruleResolutionChanged: true } : {}) });
+            if (result.ruleDeferred || result.ruleTransmuted) { this.checkAndRefresh(); return; }
             this._runEffect(async () => {
                 const spellAttr = card.attribute || card.element || "none";
                 await playSpellCinematic(spellAttr, card.name, card.rarity);
@@ -841,7 +932,111 @@ export class GameController {
         this.checkAndRefresh();
     }
 
-    activateSpell(cardIndex) {
+    getRuleMarketView(ownerIndex) {
+        const zone = this.state.players[ownerIndex]?.ruleZone;
+        if (zone?.card.ruleKind !== "public_market") return null;
+        const check = ruleMarketAvailability(this.state, this.state.currentPlayer, zone);
+        const interactive = this._isHumanAllowed() && !this.disposed && !this.turnEnding && !this.effectBusy;
+        return { entries: zone.marketCards || [], hand: interactive && check.canTrade ? this.state.currentPlayer.hand : [],
+            canTrade: interactive && check.canTrade, reason: interactive ? check.reason : "等待当前玩家完成行动" };
+    }
+
+    getRuleBookmarkView(ownerIndex) {
+        const zone = this.state.players[ownerIndex]?.ruleZone;
+        if (zone?.card.ruleKind !== "draw_bookmark") return null;
+        const check = ruleBookmarkAvailability(this.engine, this.state.currentPlayer, zone);
+        const interactive = this._isHumanAllowed() && !this.disposed && !this.turnEnding && !this.effectBusy;
+        return { canDeclare: interactive && check.canDeclare, preference: ruleBookmarkPreference(this.state, this.state.currentPlayer, zone),
+            preferences: this.state.players.map(player => ruleBookmarkPreference(this.state, player, zone)) };
+    }
+
+    declareRuleBookmark(ownerIndex, preference) {
+        if (!this._canInteract()) return;
+        const ruleId = this.state.players[ownerIndex]?.ruleZone?.card.instanceId;
+        const result = this.engine.declareRuleBookmark(this.state.currentPlayer, ruleId, preference);
+        this.ui.addLog(result.message, result.success ? "play" : "damage");
+        if (result.success) this._pvpSend({ type: "declareRuleBookmark", ruleId, preference });
+        this.checkAndRefresh();
+        return result;
+    }
+
+    getRuleCycleView(ownerIndex) {
+        const zone = this.state.players[ownerIndex]?.ruleZone;
+        if (zone?.card.ruleKind !== "character_cycle") return null;
+        const player = this.state.currentPlayer, check = ruleCycleAvailability(this.engine, player, zone);
+        const interactive = this._isHumanAllowed() && !this.disposed && !this.turnEnding && !this.effectBusy;
+        return { canCycle: interactive && check.canCycle, reason: check.reason,
+            cards: interactive && check.canCycle ? player.hand.filter(card => card.type === "monster" && card.enabled !== false && !card.isToken) : [] };
+    }
+
+    cycleRuleCharacter(ownerIndex, instanceId) {
+        if (!this._canInteract()) return;
+        const ruleId = this.state.players[ownerIndex]?.ruleZone?.card.instanceId;
+        const result = this.engine.cycleRuleCharacter(this.state.currentPlayer, ruleId, instanceId);
+        this.ui.addLog(result.message, result.success ? "play" : "damage");
+        if (result.success) this._pvpSend({ type: "cycleRuleCharacter", ruleId, instanceId });
+        this.checkAndRefresh();
+        return result;
+    }
+
+    getRuleFormationView(ownerIndex) {
+        const zone = this.state.players[ownerIndex]?.ruleZone;
+        if (zone?.card.ruleKind !== "formation_shift") return null;
+        const check = ruleFormationAvailability(this.engine, this.state.currentPlayer, zone);
+        const interactive = this._isHumanAllowed() && !this.disposed && !this.turnEnding && !this.effectBusy;
+        return { canShift: interactive && check.canShift, cards: interactive && check.canShift ? this.state.currentPlayer.monsterZone : [],
+            reason: interactive ? check.reason : "等待当前玩家完成行动" };
+    }
+
+    shiftRuleFormation(ownerIndex, firstId, firstGeneration, secondId, secondGeneration) {
+        if (!this._canInteract()) return;
+        const ruleId = this.state.players[ownerIndex]?.ruleZone?.card.instanceId;
+        const result = this.engine.shiftRuleFormation(this.state.currentPlayer, ruleId, firstId, firstGeneration, secondId, secondGeneration);
+        this.ui.addLog(result.message, result.success ? "play" : "damage");
+        if (result.success) this._pvpSend({ type: "shiftRuleFormation", ruleId, firstId, firstGeneration, secondId, secondGeneration });
+        this.checkAndRefresh();
+        return result;
+    }
+
+    getRuleHandBorrowView(ownerIndex) {
+        const zone = this.state.players[ownerIndex]?.ruleZone;
+        if (zone?.card.ruleKind !== "hand_borrow" || this.state.gameOver) return null;
+        const player = this.state.currentPlayer, opponent = this.state.opponentPlayer;
+        const interactive = this._isHumanAllowed() && !this.disposed && !this.turnEnding && !this.effectBusy;
+        const choices = [];
+        if (interactive) for (const card of opponent.hand.filter(card => card.type === "spell")) {
+            const check = this.engine.getRuleHandBorrowAvailability(player, zone.card.instanceId, card.instanceId);
+            if (!check.canBorrow) continue;
+            choices.push({ card, needsTarget: check.needsTarget, targets: check.validTargets.map(target => ({ id: target.instanceId,
+                generation: target.fieldGeneration || 0, label: (opponent.monsterZone.includes(target) || opponent.spellTrapZone.includes(target))
+                    && (target.faceDown || target.faceUp === false) ? "对方盖放卡" : target.name })) });
+        }
+        return { hands: this.state.players.map(owner => ({ name: owner.name, cards: owner.hand })), choices,
+            reason: choices.length ? "每回合一次，使用自己的费用与次数借演对方魔法" : "当前没有可借演的魔法或不在可操作时机" };
+    }
+
+    borrowRuleHandSpell(ownerIndex, spellId, targetId, targetGeneration) {
+        if (!this._canInteract()) return;
+        const ruleId = this.state.players[ownerIndex]?.ruleZone?.card.instanceId;
+        const result = this.engine.borrowRuleHandSpell(this.state.currentPlayer, ruleId, spellId, targetId, targetGeneration);
+        this.ui.addLog(result.message, result.success ? "play" : "damage", result.success ? { card: result.card } : null);
+        if (result.success) this._pvpSend({ type: "borrowHandSpell", ruleInstanceId: ruleId, instanceId: spellId, targetId, targetGeneration });
+        this.checkAndRefresh();
+        return result;
+    }
+
+    tradeRuleMarket(ownerIndex, offeredInstanceId, wantedInstanceId) {
+        if (!this._canInteract()) return;
+        const ruleInstanceId = this.state.players[ownerIndex]?.ruleZone?.card.instanceId;
+        const result = this.engine.tradeRuleMarket(this.state.currentPlayer, ruleInstanceId, offeredInstanceId, wantedInstanceId);
+        this.ui.addLog(result.message, result.success ? "play" : "damage");
+        if (result.success) this._pvpSend({ type: "tradeRuleMarket", ruleInstanceId, offeredInstanceId, wantedInstanceId });
+        this.checkAndRefresh();
+        return result;
+    }
+
+    activateSpell(cardIndex, expectedInstanceId = null) {
+        if (expectedInstanceId && this.state.currentPlayer.hand[cardIndex]?.instanceId !== expectedInstanceId) return;
         if (!this._canInteract()) return;
         if (!this._ensureMainPhaseForHandAction()) {
             this.ui.addLog("当前不能发动魔法", "damage");
@@ -854,7 +1049,14 @@ export class GameController {
             this.ui.addLog(check.reason, "damage");
             return;
         }
-        const primaryEffect = card.effect || card.effects?.[0];
+        if (card.type === "rule") {
+            const result = this.engine.activateRule(this.state.currentPlayer, cardIndex);
+            this.ui.addLog(result.message, result.success ? "play" : "damage", result.success ? { card } : null);
+            if (result.success) this._pvpSendWithCard("activateRule", cardIndex, card);
+            this.checkAndRefresh();
+            return;
+        }
+        const primaryEffect = this.engine.getActivationEffect(card);
         const targetType = this.engine.getEffectTargetType(primaryEffect);
         if (!["none", "enemy_player", "self_player", "both_players"].includes(targetType)) {
             this._beginTargetSelection(card, primaryEffect, { cardIndex });
@@ -871,7 +1073,7 @@ export class GameController {
             });
         }
         const oppHandBefore = new Set(opp.hand.map(c => c.instanceId));
-        const result = this.engine.activateSpell(this.state.currentPlayer, cardIndex);
+        const result = this.engine.activateSpell(this.state.currentPlayer, cardIndex, null, card.instanceId);
         if (result.success) playSound("spell", { pitch: pitchForRarity(card.rarity) });
         if (result.success && this.state.currentPlayerIndex === 0) {
             // 魔法真正发动（引擎 activateSpell 返回 success）后才通知主控。
@@ -885,7 +1087,8 @@ export class GameController {
         }
         this.ui.addLog(result.message, result.success ? "play" : "damage",
             result.success ? { card } : null);
-        if (result.success) this._pvpSendWithCard("activateSpell", cardIndex, card);
+        if (result.success) this._pvpSendWithCard("activateSpell", cardIndex, card, result.ruleDeferred || result.ruleTransmuted ? { ruleResolutionChanged: true } : {});
+        if (result.ruleDeferred || result.ruleTransmuted) { this.checkAndRefresh(); return; }
         if (result.success && card) {
             const attr = card.attribute || card.element || "none";
             const effectType = card.effects?.[0]?.type || "none";
@@ -1053,7 +1256,9 @@ export class GameController {
                         ? card.effects?.[effectIndex]
                         : card.effects?.find(effect => effect.trigger === "manual");
                     const effectType = selectedEffect?.type || "none";
-                    const targetElement = target?.instanceId
+                    const targetElement = target?.isPlayer
+                        ? document.querySelector(`${this.state.currentPlayerIndex === 0 ? "#opponent-area" : "#player-area"} .hp-bar-wrap`)
+                        : target?.instanceId
                         ? document.querySelector(`[data-instance-id="${target.instanceId}"]`)
                         : null;
                     const targetRect = targetElement?.getBoundingClientRect?.();
@@ -1078,6 +1283,13 @@ export class GameController {
             this.cancelTargetSelect();
             return;
         }
+        const targetElement = typeof document === "undefined" ? null : target?.isPlayer
+            ? document.querySelector(`${this.state.currentPlayerIndex === 0 ? "#opponent-area" : "#player-area"} .hp-bar-wrap`)
+            : target?.instanceId ? document.querySelector(`[data-instance-id="${target.instanceId}"]`) : null;
+        const targetRect = targetElement?.getBoundingClientRect?.();
+        const effectTarget = targetRect?.width
+            ? { getBoundingClientRect: () => targetRect, classList: { add() {}, remove() {} } }
+            : targetElement;
         const returnPhase = this.phaseBeforeSelection || PHASE.MAIN_1;
         const handBefore = new Set(player.hand.map(handCard => handCard.instanceId));
         // 记录对方场上怪兽，用于检测"返回手牌"效果
@@ -1091,7 +1303,7 @@ export class GameController {
         }
         const result = this.pendingSetSpell
             ? this.engine.activateSetSpell(player, card, target)
-            : this.engine.activateSpell(player, cardIndex, target);
+            : this.engine.activateSpell(player, cardIndex, target, card.instanceId);
         this.ui.addLog(result.message, result.success ? "play" : "damage",
             result.success ? { card } : null);
         if (!result.success) {
@@ -1116,7 +1328,9 @@ export class GameController {
             targetId: target?.instanceId || null,
             targetIsPlayer: !!target?.isPlayer,
             fromSet: activatedFromSet,
+            ...(result.ruleDeferred || result.ruleTransmuted ? { ruleResolutionChanged: true } : {}),
         });
+        if (result.ruleDeferred || result.ruleTransmuted) { this.checkAndRefresh(); return; }
         const handEl = typeof document === "undefined"
             ? null
             : document.querySelector(`[data-instance-id="${card.instanceId}"]`);
@@ -1141,7 +1355,7 @@ export class GameController {
                 this._later(async () => {
                     await playSpellCinematic(attr, card.name, card.rarity);
                     if (this.disposed) return;
-                    await playSpellEffectV2(null, attr, card.name, effectType, card, this.state.currentPlayerIndex);
+                    await playSpellEffectV2(null, attr, card.name, effectType, card, this.state.currentPlayerIndex, effectTarget);
                     if (this.disposed) return;
                 }, 600);
             });
@@ -1163,7 +1377,7 @@ export class GameController {
                 }
                 await playSpellCinematic(attr, card.name, card.rarity);
                 if (this.disposed) return;
-                await playSpellEffectV2(null, attr, card.name, effectType, card, this.state.currentPlayerIndex);
+                await playSpellEffectV2(null, attr, card.name, effectType, card, this.state.currentPlayerIndex, effectTarget);
                 if (this.disposed) return;
                 await this._playRevivedMonsterArrival(effectType, this.state.currentPlayerIndex);
                 if (this.disposed) return;
@@ -1251,15 +1465,15 @@ export class GameController {
         this.refresh();
     }
 
-    confirmTribute() {
+    confirmTribute({ future = false } = {}) {
         if (!this._canInteract() || this.state.phase !== PHASE.TRIBUTE_SELECT || !this.state.pendingTribute) return;
         const pending = this.state.pendingTribute;
         const card = pending?.card;
         const cardIndex = pending?.cardIndex ?? -1;
-        const tributeCount = pending?.needed || (Number(card?.level) >= 7 ? 2 : 1);
-        const materialRects = typeof document === "undefined" ? [] : (pending?.selected || []).map(material =>
+        const tributeCount = future ? 0 : pending?.needed || (Number(card?.level) >= 7 ? 2 : 1);
+        const materialRects = future || typeof document === "undefined" ? [] : (pending?.selected || []).map(material =>
             [...document.querySelectorAll('[data-zone="monster"]')].find(slot => slot.dataset.instanceId === material.instanceId)?.getBoundingClientRect()).filter(Boolean);
-        const result = this.engine.confirmTribute();
+        const result = future ? this.engine.futureRuleSummon(this.state.currentPlayer, card?.instanceId) : this.engine.confirmTribute();
         if (result.success) {
             playSound(result.card?.faceUp === false ? "set" : "summon", { pitch: pitchForRarity(result.card?.rarity) });
             if (this.state.currentPlayerIndex === 0 && card) {
@@ -1270,7 +1484,7 @@ export class GameController {
                     cardName: card.name || "",
                     faceDown: result.card?.faceUp === false,
                     position: result.card?.position || MONSTER_POSITION.ATTACK,
-                    tributeSummon: true,
+                    tributeSummon: !future,
                     tributeCount,
                 });
             }
@@ -1280,7 +1494,8 @@ export class GameController {
             this._pvpSendWithCard("summon", cardIndex, card, {
                 position: result.card?.position || MONSTER_POSITION.ATTACK,
                 faceDown: !result.card?.faceUp,
-                tributeSummon: true,
+                tributeSummon: !future,
+                ...(future ? { futureSummon: true } : {}),
                 tributeCount,
                 materialIds: (pending?.selected || []).map(material => material.instanceId),
             });
@@ -1293,7 +1508,7 @@ export class GameController {
                     ? [...slots].find(item => item.dataset.instanceId === result.card.instanceId)
                     : [...slots].reverse().find(item => item.querySelector(".card"));
                 if (slot) playSummonEffect(slot, card.attribute || "none", card.name, card.level, card.rarity, {
-                    tributeSummon: true,
+                    tributeSummon: !future,
                     tributeCount,
                     materialRects,
                 });
@@ -1313,7 +1528,7 @@ export class GameController {
             this.ui.addLog("请等待特效播完", "damage");
             return;
         }
-        if (this.state.firstTurn && GAME_CONFIG.FIRST_TURN_NO_BATTLE) {
+        if ((this.state.turn === 1 || this.state.firstTurn) && GAME_CONFIG.FIRST_TURN_NO_BATTLE) {
             this.ui.addLog("先攻首回合不能攻击", "damage");
             return;
         }
@@ -1345,7 +1560,7 @@ export class GameController {
         }
         this.state.selectedAttacker = card;
         this.ui.addLog(`选择${card.name}攻击`, "play");
-        if (this.state.opponentPlayer.monsterZone.length === 0) {
+        if (this.state.opponentPlayer.monsterZone.length === 0 && this.engine.canAttackPlayer(card)) {
             this.attackPlayer();
             return;
         }
@@ -1385,8 +1600,8 @@ export class GameController {
         }
         this._playBattleSounds(result, attacker, target === "player" ? null : target);
         if (result.success) this.notifyTutorial("attack", { attacker, target });
-        if (isSettledControllerAttack(result)) {
-            if (attackerOwnerIdx === 0) {
+        if (isSettledControllerAttack(result) || result.attackCanceled || result.replay) {
+            if (attackerOwnerIdx === 0 && isSettledControllerAttack(result)) {
                 // 攻击真正成立（引擎 attack 返回 success 且未被取消/重放）后才通知主控。
                 emitControllerAction("attack", {
                     playerIndex: 0,
@@ -1411,6 +1626,7 @@ export class GameController {
                 damageToAttacker: Math.max(0, attackerLpBeforeBattle - this.state.currentPlayer.lp),
                 damageToDefender: Math.max(0, defenderLpBeforeBattle - this.state.opponentPlayer.lp),
                 trapCardData: result.trap ? this._serializeCard(result.trapCard) : null,
+                ...(result.trapFromHand ? { trapFromHand: true } : {}),
                 attackCanceled: result.attackCanceled === true,
             });
         }
@@ -1434,6 +1650,7 @@ export class GameController {
             return;
         }
         if (result.trapCard) possibleTrapSlot = [...defenderSpellTrapSlots].find(slot => slot.dataset.instanceId === result.trapCard.instanceId) || possibleTrapSlot;
+        if (result.trapFromHand) possibleTrapSlot = null;
         this.ui.addLog(result.message, "damage",
             { card: result.trap ? result.trapCard : null, report: result.report });
         this.state.selectedAttacker = null;
@@ -1482,20 +1699,6 @@ export class GameController {
             return;
         }
 
-        // 检查被破坏怪兽的onDestroyed效果并播放特效
-        const destroyedTargets = [];
-        if (target !== "player" && target?.instanceId) {
-            const targetOwner = defenderOwnerIdx;
-            const targetDestroyed = !this.state.players[targetOwner].monsterZone.some(c => c.instanceId === target.instanceId);
-            if (targetDestroyed && target.effects?.some(e => e.trigger === "onDestroyed")) {
-                destroyedTargets.push({ card: target, owner: targetOwner });
-            }
-        }
-        const attackerDestroyed = !this.state.players[attackerOwnerIdx].monsterZone.some(c => c.instanceId === attacker.instanceId);
-        if (attackerDestroyed && attacker.effects?.some(e => e.trigger === "onDestroyed")) {
-            destroyedTargets.push({ card: attacker, owner: attackerOwnerIdx });
-        }
-
         // --- 电影级破坏动画 ---
         // 在 checkAndRefresh 之前，找到被破坏怪兽的 DOM 槽位
         const attackerOwner = attackerOwnerIdx;
@@ -1532,16 +1735,6 @@ export class GameController {
                     Promise.all(destruction).then(() => {
                         if (this.disposed) return;
                         this.checkAndRefresh();
-                        // 播放onDestroyed特效
-                        for (const { card, owner } of destroyedTargets) {
-                            const ownerIdx = owner;
-                            const effectType = card.effects?.find(e => e.trigger === "onDestroyed")?.type || "none";
-                            const attr = card.attribute || card.element || "none";
-                            const tSlots = document.querySelectorAll(`[data-owner="${ownerIdx}"][data-zone="monster"]`);
-                            this._later(() => {
-                                if (tSlots.length > 0) playMonsterEffect(tSlots[tSlots.length - 1], attr, effectType);
-                            }, 300);
-                        }
                     });
                 });
                 // 战斗数据已经在引擎中结算完成；动画是视觉层，不能阻塞同一战斗阶段
@@ -1578,22 +1771,6 @@ export class GameController {
         this._frame(() => {
             const liveAttackerSlot = [...document.querySelectorAll(`[data-owner="${attackerOwner}"][data-zone="monster"]`)]
                 .find(slot => slot.dataset.instanceId === attacker.instanceId) || attackerSlotRect;
-            // 播放onDestroyed特效
-            for (const { card, owner } of destroyedTargets) {
-                const ownerIdx = owner === 0 ? 0 : this.state.currentPlayerIndex;
-                const effectType = card.effects?.find(e => e.trigger === "onDestroyed")?.type || "none";
-                const attr = card.attribute || card.element || "none";
-                const tSlots = document.querySelectorAll(`[data-owner="${ownerIdx}"][data-zone="monster"]`);
-                this._later(() => {
-                    if (tSlots.length > 0) {
-                        playMonsterEffect(tSlots[tSlots.length - 1], attr, effectType);
-                    } else {
-                        const oppSlots = document.querySelectorAll(`[data-owner="${ownerIdx === 0 ? 1 : 0}"][data-zone="monster"]`);
-                        if (oppSlots.length > 0) playMonsterEffect(oppSlots[0], attr, effectType);
-                    }
-                }, 500);
-            }
-
             if (target === "player") {
                 // 直接攻击
                 const oppHud = document.querySelector(defenderOwnerIdx === 0 ? "#player-area .player-hud" : "#opponent-area .player-hud");
@@ -1618,7 +1795,7 @@ export class GameController {
 
     attackPlayer() {
         if (this.state.gameOver || !this.state.selectedAttacker) return;
-        if (this.state.opponentPlayer.monsterZone.length > 0) {
+        if (!this.engine.canAttackPlayer(this.state.selectedAttacker)) {
             this.ui.addLog("对方场上有怪兽时不能直接攻击", "damage");
             return;
         }
@@ -1632,11 +1809,11 @@ export class GameController {
     pendingActions(player = this.state.currentPlayer) {
         const reasons = [];
         if (this.state.gameOver || player !== this.state.players[0]) return reasons;
-        if (!player.normalSummonUsed) {
+        if (!player.normalSummonUsed || player.additionalNormalSummon > 0) {
             const canSummon = player.hand.some(card => card?.type === "monster"
                 && player.monsterZone.length >= this.engine.getTributeNeeded(card.level)
                 && (player.monsterZone.length < GAME_CONFIG.MAX_MONSTER_ZONE || this.engine.getTributeNeeded(card.level) > 0));
-            if (canSummon) reasons.push({ id: "summon", label: "还可以召唤 1 只怪兽" });
+            if (canSummon) reasons.push({ id: "summon", label: `还可以召唤 ${(player.normalSummonUsed ? 0 : 1) + player.additionalNormalSummon} 只怪兽` });
         }
         if (!this.state.firstTurn && !player.skipBattlePhase) {
             const canAttack = player.monsterZone.some(card => card.canAttack && !card.cannotAttack && card.faceUp
@@ -1714,7 +1891,8 @@ export class GameController {
         if (this.mode === "pvp") {
             this.state.currentPlayerIndex = 1;
             this.checkAndRefresh();
-            const finalState = this._serializePvpState();
+            const finalState = { turn: this.state.turn };
+            this._pendingEffectVisuals.length = 0;
             const requestId = `turn_${this.state.turn}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
             const sendEndTurn = () => this.pvpClient?.endTurn(finalState, requestId) === true;
             if (!sendEndTurn()) {
@@ -1745,7 +1923,24 @@ export class GameController {
     /** 发送动作到对手（附带卡牌数据用于隐藏信息揭示） */
     _pvpSend(action) {
         if (this.mode !== "pvp" || !this.pvpClient) return;
-        this.pvpClient.sendAction({ ...action, state: this._serializePvpState() });
+        this.awaitingPvp = true;
+        const turnNumber = this.state.turn + (action.type === "turnStart" ? 1 : 0);
+        if (this.pvpClient.sendAction({ ...action, turnNumber, effectVisuals: this._pendingEffectVisuals.splice(0) }) === false) {
+            this.awaitingPvp = false;
+            this.ui.addLog("连接已断开，操作未提交", "damage");
+        }
+    }
+
+    confirmPvpAction({ state, remote, reason }) {
+        this.awaitingPvp = false;
+        if (reason) {
+            this.clearTurnAckTimer();
+            this.turnEnding = false;
+            this.ui.addLog(reason, "damage");
+        }
+        if (!state) return;
+        this._applyPvpSnapshot(state, !!remote);
+        this.checkAndRefresh();
     }
 
     /** PvP 远端动作里的 targetId 还原：双方场上怪兽 + 双方墓地（按 instanceId 命中）。 */
@@ -1774,8 +1969,12 @@ export class GameController {
         const serializeCard = card => card ? {
             id: card.id,
             instanceId: card.instanceId,
+            fieldGeneration: card.fieldGeneration || 0,
+            ruleEffectSourceId: card.ruleEffectSourceId,
+            ruleEffectLeaseId: card.ruleEffectLeaseId,
             themedState: card.themedState || {},
             isToken: !!card.isToken,
+            ruleMirrorSourceId: card.ruleMirrorSourceId,
             ...(card.isToken ? { name: card.name, type: card.type, attribute: card.attribute, level: card.level, attack: card.attack, defense: card.defense, effects: [] } : {}),
             currentAttack: card.currentAttack,
             currentDefense: card.currentDefense,
@@ -1791,19 +1990,27 @@ export class GameController {
             oncePerTurnUsed: card.oncePerTurnUsed,
             setTurn: card.setTurn,
             canActivate: card.canActivate,
+            cannotActivateThisTurn: card.cannotActivateThisTurn,
             attackLocked: card.attackLocked,
             attackDisabledUntilEndPhase: card.attackDisabledUntilEndPhase,
             cannotBeTargeted: card.cannotBeTargeted,
             cannotBeAttacked: card.cannotBeAttacked,
+            priorityTarget: card.priorityTarget,
+            attackRedirector: card.attackRedirector,
+            _redirectUsedThisTurn: card._redirectUsedThisTurn,
+            redirectValue: card.redirectValue,
             cannotBeDestroyedByBattle: card.cannotBeDestroyedByBattle,
+            destructionPreventedThisTurn: card.destructionPreventedThisTurn,
+            effectNegated: card.effectNegated,
             cannotBeDestroyedByEffect: card.cannotBeDestroyedByEffect,
+            cannotUseAsMaterial: card.cannotUseAsMaterial,
             preventsBattleDamage: card.preventsBattleDamage,
             permanentBuffs: card.permanentBuffs || [],
             tempEffects: (card.tempEffects || []).map(serializeTempEffect).filter(Boolean),
         } : null;
         const serializePlayer = player => {
             const {
-                deck, hand, monsterZone, spellTrapZone, fieldZone,
+                deck, hand, monsterZone, spellTrapZone, fieldZone, ruleZone,
                 graveyard, banished, extraDeck, oncePerTurnEffectsUsed, _tempBanished,
                 ...playerState
             } = player;
@@ -1814,6 +2021,9 @@ export class GameController {
                 monsterZone: monsterZone.map(serializeCard),
                 spellTrapZone: spellTrapZone.map(serializeCard),
                 fieldZone: serializeCard(fieldZone),
+                ruleZone: ruleZone ? { ...ruleZone, card: serializeCard(ruleZone.card),
+                    suspendedSpells: ruleZone.suspendedSpells?.map(entry => ({ ...entry, card: serializeCard(entry.card) })),
+                    marketCards: ruleZone.marketCards?.map(entry => ({ ...entry, card: serializeCard(entry.card) })) } : null,
                 graveyard: graveyard.map(serializeCard),
                 banished: banished.map(serializeCard),
                 extraDeck: extraDeck.map(serializeCard),
@@ -1834,11 +2044,14 @@ export class GameController {
             gameOver: this.state.gameOver,
             winReason: this.state.winReason,
             firstTurn: this.state.firstTurn,
+            pendingBattleReplay: this.state.pendingBattleReplay ? { ...this.state.pendingBattleReplay } : null,
             players: this.state.players.map(serializePlayer),
         };
     }
 
-    _applyPvpSnapshot(snapshot) {
+    _applyPvpSnapshot(snapshot, remote = true) {
+        const seat = index => remote ? 1 - index : index;
+        const bySeat = values => values ? { 0: values[seat(0)], 1: values[seat(1)] } : undefined;
         if (!snapshot || !Array.isArray(snapshot.players) || snapshot.players.length !== 2) return;
         this.attackSelectionReturnPhase = null;
         this.state.selectedAttacker = null;
@@ -1846,20 +2059,44 @@ export class GameController {
         const assignPlayer = (target, source) => {
             const hydrateCard = data => {
                 if (!data) return null;
-                const base = getCardById(data.id);
-                return { ...createCardInstance(base || { id: data.id, name: data.id, type: "monster" }), ...data };
+                const base = data.id === RULE_PAPER_TOKEN.id ? RULE_PAPER_TOKEN : getCardById(data.id);
+                const card = { ...createCardInstance(base || { id: data.id, name: data.id, type: "monster" }), ...data };
+                if (data.ruleEffectSourceId) {
+                    card._ruleOriginalEffects = structuredClone(card.effects || []);
+                    const source = getCardById(data.ruleEffectSourceId);
+                    card.effects = source ? structuredClone(createCardInstance(source).effects) : [];
+                }
+                return card;
             };
+            target.ruleZone = null;
             for (const [key, value] of Object.entries(source)) {
                 if (key === "oncePerTurnEffectsUsed") {
                     target.oncePerTurnEffectsUsed = new Set(value || []);
                 } else if (key === "tempBanished") {
                     target._tempBanished = (value || []).map(entry => ({
                         returnTurn: entry.returnTurn,
-                        ownerIndex: entry.ownerIndex,
+                        ownerIndex: seat(entry.ownerIndex),
                         card: hydrateCard(entry.card),
                     }));
                 } else if (["deck", "hand", "monsterZone", "spellTrapZone", "graveyard", "banished", "extraDeck"].includes(key)) {
                     target[key] = (value || []).map(hydrateCard);
+                } else if (key === "ruleZone") {
+                    target.ruleZone = value ? { ...value, card: hydrateCard(value.card), attacks: bySeat(value.attacks), lastStandUsed: bySeat(value.lastStandUsed),
+                        archivedSpells: value.archivedSpells?.map(entry => ({ ...entry, ownerIndex: seat(entry.ownerIndex) })),
+                        marketCards: value.marketCards?.map(entry => ({ card: hydrateCard(entry.card), ownerIndex: seat(entry.ownerIndex) })),
+                        marketUses: bySeat(value.marketUses),
+                        cycleUses: bySeat(value.cycleUses),
+                        formationUses: bySeat(value.formationUses),
+                        battleWager: value.battleWager ? { ...value.battleWager, ownerIndex: seat(value.battleWager.ownerIndex) } : null,
+                        bookmarkPreferences: bySeat(value.bookmarkPreferences),
+                        bookmarkUses: bySeat(value.bookmarkUses),
+                        rebirthQueue: value.rebirthQueue?.map(entry => ({ ...entry, graveOwnerIndex: seat(entry.graveOwnerIndex), destinationIndex: seat(entry.destinationIndex) })),
+                        royalAnchors: bySeat(value.royalAnchors),
+                        handBorrowUses: bySeat(value.handBorrowUses),
+                        suspendedSpells: value.suspendedSpells?.map(entry => ({ ...entry, card: hydrateCard(entry.card), ownerIndex: seat(entry.ownerIndex) })),
+                        summonedAttributes: bySeat(value.summonedAttributes),
+                        reboundUsed: bySeat(value.reboundUsed),
+                        damageDebts: bySeat(value.damageDebts) } : null;
                 } else if (key === "fieldZone") {
                     target.fieldZone = hydrateCard(value);
                 } else {
@@ -1867,16 +2104,22 @@ export class GameController {
                 }
             }
         };
-        assignPlayer(this.state.players[0], snapshot.players[1]);
-        assignPlayer(this.state.players[1], snapshot.players[0]);
-        this.state.currentPlayerIndex = snapshot.currentPlayerIndex === 0 ? 1 : 0;
+        assignPlayer(this.state.players[0], snapshot.players[seat(0)]);
+        assignPlayer(this.state.players[1], snapshot.players[seat(1)]);
+        this.state.currentPlayerIndex = seat(snapshot.currentPlayerIndex);
         this.state.turn = snapshot.turn;
         this.state.phase = snapshot.phase;
-        this.state.winner = snapshot.winner;
+        this.state.winner = snapshot.winner == null ? null : seat(snapshot.winner);
         this.state.isDraw = snapshot.isDraw;
         this.state.gameOver = snapshot.gameOver;
         this.state.winReason = snapshot.winReason;
-        this.state.firstTurn = snapshot.firstTurn;
+        this.state.firstTurn = snapshot.phase !== PHASE.END && (snapshot.turn <= 1 || snapshot.firstTurn === true);
+        const replay = snapshot.pendingBattleReplay;
+        if (replay && this.state.currentPlayer.monsterZone.some(card => card.instanceId === replay.attackerId)) {
+            this.state.pendingBattleReplay = { attackerId: replay.attackerId, reduction: Math.max(0, Number(replay.reduction) || 0) };
+        }
+        this.engine._bindRulePlayerHooks();
+        reconcileRuleScripts(this.state);
     }
 
     /** 从手牌出牌时，附带完整卡牌数据（对手不知道你手牌内容） */
@@ -1892,6 +2135,7 @@ export class GameController {
         const queuedAction = {
             ...action,
             _remoteVisual: this._captureRemoteVisual(action),
+            _effectVisualReceipts: this._captureRemoteEffectVisuals(action),
         };
         this._applyPvpSnapshot(action.state);
         this.checkAndRefresh();
@@ -1908,7 +2152,19 @@ export class GameController {
     async _applyRemoteActionQueued(action, generation = this._pvpTurnGeneration) {
         if (this.mode !== "pvp" || !action) return;
         if (generation !== this._pvpTurnGeneration) return;
+        const visualSources = new Set();
+        for (const { card, receipt } of action._effectVisualReceipts || []) {
+            if (!visualSources.has(card.instanceId)) { clearCardEffectVisualReceipts(card); visualSources.add(card.instanceId); }
+            restoreEffectVisualReceipt(card, receipt);
+            this._frame(() => playRuleDrivenEffect(card, receipt.origin, receipt.ownerIndex, null, receipt));
+        }
         this.effectBusy = true;
+        if (action.ruleResolutionChanged) {
+            this._logRemoteAction(action);
+            this.effectBusy = false;
+            this.checkAndRefresh();
+            return;
+        }
 
         // 对手 = players[1]（从本地视角看）
         const opponent = this.state.players[1];
@@ -2051,6 +2307,10 @@ export class GameController {
                 this.ui.addLog(`${opponent.name}发动了魔法卡`, "play");
                 break;
             }
+            case "activateRule": {
+                this.engine.activateRule(opponent, action.cardIndex);
+                break;
+            }
             case "activateMonsterEffect": {
                 const monster = opponent.monsterZone[action.monsterIndex];
                 if (monster) {
@@ -2141,6 +2401,24 @@ export class GameController {
         this.ui.addLog(message, action.type === "attack" ? "damage" : "play", card ? { card } : null);
     }
 
+    _captureRemoteEffectVisuals(action) {
+        const records = action.effectVisuals || action.state?.effectVisuals;
+        if (typeof document === "undefined" || !Array.isArray(records)) return [];
+        const cleared = new Set();
+        return records.map(record => {
+            const card = record.card;
+            if (!cleared.has(card.instanceId)) { clearCardEffectVisualReceipts(card); cleared.add(card.instanceId); }
+            const ownerIndex = 1 - record.ownerIndex;
+            const source = [...document.querySelectorAll("[data-instance-id]")].find(el => el.dataset.instanceId === card.instanceId)
+                || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area");
+            const targets = record.recipients.map(item => {
+                const recipient = { ...item, ownerIndex: 1 - item.ownerIndex };
+                return { recipient, key: item.key, target: effectVisualAnchor(effectRecipientElement(recipient, document)) };
+            }).filter(item => item.target);
+            return { card, receipt: rememberEffectVisualReceipt(card, record.effect, targets, effectVisualAnchor(source), ownerIndex) };
+        });
+    }
+
     _captureRemoteVisual(action) {
         if (typeof document === "undefined") return {};
         if (action.type === "summon" && action.tributeSummon) {
@@ -2151,7 +2429,7 @@ export class GameController {
             const sourceCard = this.state.players[1].monsterZone[action.monsterIndex];
             const sourceSlot = sourceCard ? [...document.querySelectorAll('[data-owner="1"][data-zone="monster"]')]
                 .find(slot => slot.dataset.instanceId === sourceCard.instanceId) : null;
-            const effectTarget = action.targetId ? [...document.querySelectorAll('[data-instance-id]')]
+            const effectTarget = action.targetIsPlayer ? document.querySelector("#player-area .hp-bar-wrap") : action.targetId ? [...document.querySelectorAll('[data-instance-id]')]
                 .find(slot => slot.dataset.instanceId === action.targetId) : null;
             return {
                 sourceCard, sourceSlot, sourceRect: sourceSlot?.getBoundingClientRect() || null,
@@ -2182,7 +2460,7 @@ export class GameController {
             targetSlot,
             attackerRect: attackerSlot?.getBoundingClientRect() || null,
             targetRect: targetSlot?.getBoundingClientRect() || null,
-            trapSlot: action.trapCardData?.instanceId
+            trapSlot: !action.trapFromHand && action.trapCardData?.instanceId
                 ? [...document.querySelectorAll('[data-owner="0"][data-zone="spell-trap"]')]
                     .find(slot => slot.dataset.instanceId === action.trapCardData.instanceId)
                     || [...document.querySelectorAll('[data-owner="0"][data-zone="spell-trap"]')]
@@ -2320,6 +2598,7 @@ export class GameController {
             effectType,
             card,
             1,
+            visual.effectTargetRect ? { getBoundingClientRect: () => visual.effectTargetRect } : null,
         );
         if (this.disposed) return;
         await new Promise(resolve => this._later(resolve, 1300));
@@ -2448,6 +2727,7 @@ export class GameController {
                 effectType,
                 action.cardData,
                 1,
+                visual.effectTargetRect ? { getBoundingClientRect: () => visual.effectTargetRect } : null,
             );
         } else if (action.type === "activateMonsterEffect") {
             const card = visual.sourceCard || this.state.players[1].monsterZone[action.monsterIndex];
@@ -2524,11 +2804,8 @@ export class GameController {
         }
         const action = this.chooseAiMainAction(actionCount);
         if (!action) {
-            if (this.state.phase === PHASE.MAIN_2) {
+            if (this.state.phase === PHASE.MAIN_2 || this.state.turn === 1 || this.state.firstTurn || this.state.currentPlayer.skipBattlePhase) {
                 this._scheduleAi(() => this._finishAiTurn(), this.aiActionDelay);
-            } else if (this.state.firstTurn || this.state.currentPlayer.skipBattlePhase) {
-                this.state.phase = PHASE.MAIN_2;
-                this._scheduleAi(() => this._runAiMainStep(0), this.aiActionDelay);
             } else {
                 this.state.phase = PHASE.BATTLE;
                 this.state.selectedAttacker = null;
@@ -2652,6 +2929,7 @@ export class GameController {
         }
 
         if (result.trapCard) possibleTrapSlot = [...playerSpellTrapSlots].find(slot => slot.dataset.instanceId === result.trapCard.instanceId) || possibleTrapSlot;
+        if (result.trapFromHand) possibleTrapSlot = null;
 
         // 陷阱发动特效 —— 简化版：翻牌→效果→飞墓区
         if (result.trap) {
@@ -2761,6 +3039,16 @@ export class GameController {
         const skill = this._chooseAiMonsterEffect();
         if (skill && skill.value >= 700) return skill;
         if (this.state.phase === PHASE.MAIN_1 && this.chooseAiBattleAction()?.score >= 100000) return null;
+        const market = this._chooseAiRuleMarketAction();
+        const borrowed = this._chooseAiHandBorrowAction();
+        if (borrowed) return borrowed;
+        if (market) return market;
+        const bookmark = this._chooseAiBookmarkAction();
+        if (bookmark) return bookmark;
+        const formation = this._chooseAiFormationAction();
+        if (formation) return formation;
+        const cycling = this._chooseAiCycleAction();
+        if (cycling) return cycling;
         const play = this._chooseAiPlayAction();
         if (play && play.kind !== "trap") return play;
         if (skill) return skill;
@@ -2782,12 +3070,13 @@ export class GameController {
             if (!target) continue;
             const visible = target === "player" ? null : publicCard(target);
             const prediction = !visible || visible.faceUp ? this.engine.predictBattle(attacker, target) : null;
+            if (prediction?.ruleDefeatedSeats?.includes(this.state.currentPlayerIndex)) continue;
             const damage = prediction?.damageTo === "defender" ? prediction.damage : 0;
             const followUp = Number(this.aiProfile?.skill || 2) >= 2 && enemy.monsterZone.length === 1 && prediction?.targetDestroyed
                 && !ai.noDirectAttackThisTurn ? ai.monsterZone.filter(card => card !== attacker && attackReady(card, this.state))
                     .reduce((sum, card) => sum + card.currentAttack, 0) : 0;
             const bait = enemy.spellTrapZone.some(card => card.faceDown) ? -attacker.currentAttack * .1 : 0;
-            candidates.push({ attacker, target, score: damage >= enemy.lp ? 100000 : damage + followUp + bait
+            candidates.push({ attacker, target, score: prediction?.ruleDefeatedSeats?.includes(1 - this.state.currentPlayerIndex) || damage >= enemy.lp ? 100000 : damage + followUp + bait
                 + (damage + followUp >= enemy.lp ? 50000 : 0) + (visible?.faceUp ? 300 : 0) - attacker.currentAttack * .001 });
         }
         return candidates.sort((a, b) => b.score - a.score)[0] || null;
@@ -2812,8 +3101,8 @@ export class GameController {
         const answersSetBackrow = card => (card.effects || [])
             .some(effect => (effect.type === "themedAction" ? effect.action : effect.type) === "disarm");
         const playableSpells = ai.hand
-            .filter(card => card?.type === "spell" && this.engine.canPlayEffect(ai, card).canPlay
-                && !(ai.lp >= 6000 && card.effects?.every(effect => effect.type === "healPlayer")))
+            .filter(card => ["spell", "rule"].includes(card?.type) && this.engine.canPlayEffect(ai, card).canPlay
+                && !(card.type === "spell" && ai.lp >= 6000 && card.effects?.length && card.effects.every(effect => effect.type === "healPlayer")))
             .sort((a, b) => cardValue(b) - cardValue(a));
         if (skill >= 3) {
             const isGroupRemoval = effect => ["destroyTarget", "destroyWeakest", "damageAllEnemyMonsters", "temporaryBanish", "freezeAll"].includes(effect.type)
@@ -2828,12 +3117,13 @@ export class GameController {
         if (!ai.normalSummonUsed || ai.additionalNormalSummon > 0) {
             const candidates = ai.hand
                 .map(card => ({ card, needed: card?.type === "monster" ? this.engine.getTributeNeeded(card.level) : 99 }))
+                .map(item => ({ ...item, materials: chooseRuleTributes(this.state, ai, item.needed, materialValue), future: item.needed > this.engine.getTributeCandidates(ai).length && ruleFutureSummonAvailability(this.engine, ai, item.card).canBorrow }))
                 .filter(item => item.card?.type === "monster"
-                    && legalMaterials(ai).length >= item.needed
+                    && (item.materials.length >= item.needed || item.future)
                     && (ai.monsterZone.length < GAME_CONFIG.MAX_MONSTER_ZONE || item.needed > 0))
                 .map(item => {
-                    const materials = legalMaterials(ai).slice(0, item.needed);
-                    const lost = materials.reduce((sum, card) => sum + materialValue(card), 0);
+                    const materials = item.materials;
+                    const lost = item.future ? item.needed * 500 : materials.reduce((sum, card) => sum + (ai.monsterZone.includes(card) ? materialValue(card) : -materialValue(card)), 0);
                     const ownActions = ai.monsterZone.flatMap(card => card.effects || []).map(effect => effect.action);
                     const completesCombo = item.card.effects?.some(effect =>
                         effect.action === "combust" && ownActions.includes("ignite") || effect.action === "ignite" && ownActions.includes("combust"));
@@ -2843,7 +3133,7 @@ export class GameController {
                 })
                 .filter(item => item.needed === 0 || item.score > 250)
                 .sort((a, b) => b.score - a.score);
-            if (candidates.length) return { kind: "monster", instanceId: candidates[0].card.instanceId };
+            if (candidates.length) return { kind: "monster", instanceId: candidates[0].card.instanceId, ...(candidates[0].future ? { future: true } : {}) };
         }
         if (playableSpells.length) return { kind: "spell", instanceId: playableSpells[0].instanceId };
         if (ai.spellTrapZone.length < GAME_CONFIG.MAX_SPELL_TRAP_ZONE) {
@@ -2929,8 +3219,99 @@ export class GameController {
         return priority + tactical + (card.attack || 0) + (card.effects?.length || 0) * 160;
     }
 
+    _chooseAiBookmarkAction() {
+        const state = this.state, player = state.currentPlayer;
+        for (const owner of state.players) {
+            const zone = owner.ruleZone;
+            if (!ruleBookmarkAvailability(this.engine, player, zone).canDeclare) continue;
+            const preference = player.monsterZone.length + player.hand.filter(card => card.type === "monster").length >= 2 ? "spell" : "monster";
+            if (ruleBookmarkPreference(state, player, zone) !== preference) return { kind: "bookmark", ruleId: zone.card.instanceId, preference };
+        }
+        return null;
+    }
+
+    _chooseAiFormationAction() {
+        const state = this.state, player = state.currentPlayer;
+        if (state.phase !== PHASE.MAIN_1 || state.firstTurn || player.skipBattlePhase || player.noDirectAttackThisTurn
+            || !state.players.some(owner => owner.ruleZone?.card.ruleKind === "lane_front")) return null;
+        const score = order => order.reduce((sum, card, index) => sum + (index >= state.opponentPlayer.monsterZone.length
+            && attackReady(card, state) ? this.engine.getEffectiveAttack(card) : 0), 0);
+        let best = null, bestScore = score(player.monsterZone);
+        for (const owner of state.players) {
+            const zone = owner.ruleZone;
+            if (!ruleFormationAvailability(this.engine, player, zone).canShift) continue;
+            for (let first = 0; first < player.monsterZone.length; first++) for (let second = first + 1; second < player.monsterZone.length; second++) {
+                const order = [...player.monsterZone]; [order[first], order[second]] = [order[second], order[first]];
+                const value = score(order);
+                if (value <= bestScore) continue;
+                bestScore = value;
+                best = { kind: "formation", ruleId: zone.card.instanceId, firstId: order[second].instanceId,
+                    firstGeneration: order[second].fieldGeneration || 0, secondId: order[first].instanceId, secondGeneration: order[first].fieldGeneration || 0 };
+            }
+        }
+        return best;
+    }
+
+    _chooseAiCycleAction() {
+        const player = this.state.currentPlayer;
+        // Use public counts only. Never inspect either deck's identities or the enemy hand.
+        if (player.ruleFutureDrawDebt > 0) return null;
+        const foreign = this.state.players.some(owner => owner.ruleZone?.card.ruleKind === "foreign_draw");
+        const source = foreign ? this.state.opponentPlayer : player;
+        if (!source.deck.length) return null;
+        for (const owner of this.state.players) {
+            const zone = owner.ruleZone;
+            if (!ruleCycleAvailability(this.engine, player, zone).canCycle) continue;
+            const card = player.hand.find(card => card.type === "monster" && card.enabled !== false && !card.isToken
+                && this.engine.getTributeNeeded(card.level) > 0
+                && this.engine.getTributeCandidates(player).length < this.engine.getTributeNeeded(card.level)
+                && !ruleFutureSummonAvailability(this.engine, player, card).canBorrow);
+            if (card) return { kind: "characterCycle", ruleId: zone.card.instanceId, instanceId: card.instanceId };
+        }
+        return null;
+    }
+
+    _chooseAiRuleMarketAction() {
+        const player = this.state.currentPlayer;
+        let best = null;
+        for (const owner of this.state.players) {
+            const zone = owner.ruleZone;
+            if (!ruleMarketAvailability(this.state, player, zone).canTrade) continue;
+            for (const offered of player.hand) for (const { card } of zone.marketCards) {
+                const value = (card.enabled === false ? 0 : this._aiCardValue(card)) - this._aiCardValue(offered);
+                if (value > 200 && (!best || value > best.value)) best = { kind: "ruleMarket", ruleInstanceId: zone.card.instanceId,
+                    offeredInstanceId: offered.instanceId, wantedInstanceId: card.instanceId, value };
+            }
+        }
+        return best;
+    }
+
+    _chooseAiHandBorrowAction() {
+        const player = this.state.currentPlayer;
+        let best = null;
+        for (const owner of this.state.players) {
+            const zone = owner.ruleZone;
+            if (zone?.card.ruleKind !== "hand_borrow") continue;
+            for (const card of this.state.opponentPlayer.hand.filter(card => card.type === "spell")) {
+                const check = this.engine.getRuleHandBorrowAvailability(player, zone.card.instanceId, card.instanceId);
+                if (!check.canBorrow) continue;
+                const target = check.needsTarget ? this._chooseAiEffectTarget(player, card) : null;
+                if (check.needsTarget && !check.validTargets.some(candidate => candidate.instanceId === target?.instanceId)) continue;
+                const value = this._aiCardValue(card);
+                if (value > 0 && (!best || value > best.value)) best = { kind: "handBorrow", ruleId: zone.card.instanceId, instanceId: card.instanceId,
+                    targetId: target?.instanceId || null, targetGeneration: target?.fieldGeneration || 0, value };
+            }
+        }
+        return best;
+    }
+
     _executeAiPlayAction(action, { visuals = typeof document !== "undefined" } = {}) {
         const ai = this.state.currentPlayer;
+        if (action.kind === "handBorrow") return { ...this.engine.borrowRuleHandSpell(ai, action.ruleId, action.instanceId, action.targetId, action.targetGeneration), actionLabel: "AI BORROW" };
+        if (action.kind === "ruleMarket") return { ...this.engine.tradeRuleMarket(ai, action.ruleInstanceId, action.offeredInstanceId, action.wantedInstanceId), actionLabel: "AI EXCHANGE" };
+        if (action.kind === "characterCycle") return { ...this.engine.cycleRuleCharacter(ai, action.ruleId, action.instanceId), actionLabel: "AI CYCLE" };
+        if (action.kind === "formation") return { ...this.engine.shiftRuleFormation(ai, action.ruleId, action.firstId, action.firstGeneration, action.secondId, action.secondGeneration), actionLabel: "AI FORMATION" };
+        if (action.kind === "bookmark") return { ...this.engine.declareRuleBookmark(ai, action.ruleId, action.preference), actionLabel: "AI BOOKMARK" };
         if (action.kind === "monsterEffect") {
             const card = ai.monsterZone.find(c => c.instanceId === action.instanceId);
             if (!card || !this.engine.getMonsterEffectAvailability(ai, card, action.effectIndex).canActivate) return { success: false, message: "技能条件已改变" };
@@ -2953,14 +3334,13 @@ export class GameController {
         if (index < 0) return { success: false, message: "要使用的卡牌已不在手牌" };
         const card = ai.hand[index];
         if (action.kind === "monster") {
-            const result = this.engine.normalSummon(ai, index, MONSTER_POSITION.ATTACK, false);
+            const result = action.future ? this.engine.futureRuleSummon(ai, card.instanceId) : this.engine.normalSummon(ai, index, MONSTER_POSITION.ATTACK, false);
             if (result.needsTribute) {
                 const pending = this.state.pendingTribute;
-                legalMaterials(ai)
-                    .slice(0, pending?.needed || 0)
+                chooseRuleTributes(this.state, ai, pending?.needed || 0, materialValue)
                     .forEach(tribute => this.engine.selectTribute(tribute));
                 const materialRects = typeof document === "undefined" ? [] : (pending?.selected || []).map(material =>
-                    [...document.querySelectorAll('[data-owner="1"][data-zone="monster"]')].find(slot => slot.dataset.instanceId === material.instanceId)?.getBoundingClientRect()).filter(Boolean);
+                    [...document.querySelectorAll('[data-zone="monster"]')].find(slot => slot.dataset.instanceId === material.instanceId)?.getBoundingClientRect()).filter(Boolean);
                 const confirmed = this.engine.confirmTribute(MONSTER_POSITION.ATTACK, false);
                 if (!confirmed.success) this.engine.cancelTribute();
                 if (!confirmed.success || !visuals) return { ...confirmed, card: confirmed.card || card, actionLabel: "AI SUMMON" };
@@ -3012,8 +3392,12 @@ export class GameController {
             const oppHandEl = visuals ? document.getElementById("opponent-hand") : null;
             const oppHandRect = oppHandEl ? oppHandEl.getBoundingClientRect() : null;
             const handIdsBeforeSpell = new Set(ai.hand.map(item => item.instanceId));
-            const result = this.engine.activateSpell(ai, index, target);
-            if (!result.success || !visuals) return { ...result, card, actionLabel: "AI SPELL" };
+            const result = this.engine.activateSpell(ai, index, target, card.instanceId);
+            if (result.isRule) {
+                if (visuals) this.checkAndRefresh();
+                return { ...result, card, actionLabel: "AI RULE" };
+            }
+            if (!result.success || !visuals || result.ruleDeferred || result.ruleTransmuted) return { ...result, card, actionLabel: "AI SPELL" };
             const effectType = card.effects?.[0]?.type || "none";
             this.checkAndRefresh();
 
@@ -3090,7 +3474,7 @@ export class GameController {
     }
 
     _chooseAiEffectTarget(ai, card) {
-        const effect = card.effect || card.effects?.[0];
+        const effect = this.engine.getActivationEffect(card);
         const targets = this.engine.getValidTargets(ai, effect);
         if (!targets.length) return null;
         if (effect?.action === "combust") return [...targets].sort((a, b) => (b.themedState?.statuses?.burn || 0) - (a.themedState?.statuses?.burn || 0))[0];
@@ -3149,9 +3533,11 @@ export class GameController {
 
     _chooseAiAttackTarget(attacker, targets) {
         const atk = attacker.currentAttack || 0;
+        const permitted = this.engine.getAttackTargets(attacker);
+        if (permitted.includes("player")) return this.engine.canAttackPlayer(attacker) ? "player" : null;
         // 引擎会拒绝的目标不能选：不能被攻击的怪兽，以及"优先攻击保护"生效中的怪兽
         // （只有它之外的其它表侧怪兽都不存在时才允许攻击它）。
-        const attackable = targets.map(publicCard).filter(t => !t.cannotBeAttacked);
+        const attackable = targets.filter(target => permitted.some(candidate => candidate.instanceId === target.instanceId)).map(publicCard).filter(t => !t.cannotBeAttacked);
         const legal = attackable.filter(t =>
             !t.priorityTarget || attackable.filter(other => other !== t && other.faceUp).length === 0);
         if (legal.length === 0) return null;
@@ -3163,8 +3549,9 @@ export class GameController {
                 continue;
             }
             const prediction = this.engine.predictBattle(attacker, t);
+            if (prediction.ruleDefeatedSeats?.includes(this.state.currentPlayerIndex)) continue;
             const damage = prediction.damageTo === "defender" ? prediction.damage : 0;
-            const lethal = damage >= this.state.opponentPlayer.lp;
+            const lethal = damage >= this.state.opponentPlayer.lp || !!prediction.ruleDefeatedSeats?.includes(1 - this.state.currentPlayerIndex);
             if (lethal || !prediction.attackerDestroyed && (damage > 0 || prediction.targetDestroyed)
                 || prediction.targetDestroyed && materialValue(attacker) < materialValue(t)) {
                 killable.push({ card: t, power: t.position === "defense" ? t.currentDefense : t.currentAttack, lethal });
@@ -3230,6 +3617,7 @@ export class GameController {
     }
 
     gameOver() {
+        if (this.mode === "pvp" && !this.pvpFinished) return;
         this.clearAiTimer();
         playSound(this.state.isDraw ? "defeat" : (this.state.winner === 0 ? "victory" : "defeat"));
         const names = [this.state.players[0].name, this.state.players[1].name];
@@ -3267,7 +3655,17 @@ export class GameController {
     refresh() {
         if (this.disposed) return;
         const handlers = {
-            onPlayCard: index => this.activateSpell(index),
+            getRuleMarketView: index => this.getRuleMarketView(index),
+            getRuleCycleView: index => this.getRuleCycleView(index),
+            onRuleCharacterCycle: (index, instanceId) => this.cycleRuleCharacter(index, instanceId),
+            getRuleFormationView: index => this.getRuleFormationView(index),
+            getRuleBookmarkView: index => this.getRuleBookmarkView(index),
+            onRuleBookmarkDeclare: (index, preference) => this.declareRuleBookmark(index, preference),
+            onRuleFormationShift: (index, first, firstGeneration, second, secondGeneration) => this.shiftRuleFormation(index, first, firstGeneration, second, secondGeneration),
+            getRuleHandBorrowView: index => this.getRuleHandBorrowView(index),
+            onRuleHandBorrow: (index, spell, target, generation) => this.borrowRuleHandSpell(index, spell, target, generation),
+            onRuleMarketTrade: (ownerIndex, offered, wanted) => this.tradeRuleMarket(ownerIndex, offered, wanted),
+            onPlayCard: (index, instanceId) => this.activateSpell(index, instanceId),
             onSetCard: index => this.setCard(index),
             onActivateSetSpell: card => this.activateSetSpell(card),
             canActivateSetSpell: card => this.canActivateSetSpell(card),
@@ -3285,13 +3683,18 @@ export class GameController {
             onEndTurn: () => this.endTurn(),
             onSelectAttacker: card => this.selectAttacker(card),
             onPreviewBattle: (attacker, target) => this.engine.predictBattle(attacker, target),
+            canAttackPlayer: attacker => this.engine.canAttackPlayer(attacker),
+            getAttackTargets: attacker => this.engine.getAttackTargets(attacker),
             onPendingActions: () => this.pendingActions(),
             onAttack: target => this.attackTarget(target),
             onAttackPlayer: () => this.attackPlayer(),
             onConfirmTarget: target => this.confirmTarget(target),
             onCancelTarget: () => this.cancelTargetSelect(),
             onSelectTribute: card => this.selectTribute(card),
+            getTributeCandidates: () => this.engine.getTributeCandidates(this.state.currentPlayer),
             onConfirmTribute: () => this.confirmTribute(),
+            onFutureSummon: () => this.confirmTribute({ future: true }),
+            getFutureSummonAvailability: () => ruleFutureSummonAvailability(this.engine, this.state.currentPlayer, this.state.pendingTribute?.card),
             onCancelTribute: () => this.cancelTribute(),
         };
         this.ui.render(this.state, handlers);

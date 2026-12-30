@@ -11,7 +11,7 @@
  *   1. 作用域隔离：controller-2d.css 里每个选择器都必须限定在主控作用域内
  *   2. 无重复定义：其它样式表里不能出现任何主控选择器（唯一来源原则）
  *   3. 几何快照：决斗台/手牌/卡槽/日志等关键声明必须与基线逐字一致
- *   4. 样式表指纹：style.css / game-shell.css 自基线以来未被改动
+ *   4. 样式表指纹：基础样式、决斗场、手牌与 LP 面板保持冻结
  *   5. 图集完整：vfx 目录的 4×4 图集数量与总体积未变
  *
  * 首次运行会生成基线；之后每次运行都是比对。确需变更基线时用 --update，
@@ -167,7 +167,7 @@ function collectSnapshot() {
         }
     }
     const sheets = {};
-    for (const file of ["style.css", "game-shell.css"]) sheets[file] = sha256(readCss(file));
+    for (const file of ["style.css", "game-shell.css", "anime-theme.css", "duel-layout.css", "duel-hud.css"]) sheets[file] = sha256(readCss(file));
     const atlasDir = `${STATIC}images/vfx`;
     const sheetsFiles = existsSync(atlasDir)
         ? readdirSync(atlasDir).filter(name => /-sheet-v\d+\.png$/.test(name))
@@ -225,7 +225,7 @@ if (UPDATE || !existsSync(BASELINE_PATH)) {
     const sheetDiffs = Object.entries(snapshot.sheets)
         .filter(([file, hash]) => baseline.sheets[file] !== hash)
         .map(([file]) => file);
-    check(sheetDiffs.length === 0, "style.css / game-shell.css 自基线以来未被改动",
+    check(sheetDiffs.length === 0, "基础样式、决斗场、手牌与 LP 面板保持冻结",
         sheetDiffs.length ? `已改动：${sheetDiffs.join(", ")}` : Object.values(snapshot.sheets).join(" / "));
 
     // 5. 图集完整

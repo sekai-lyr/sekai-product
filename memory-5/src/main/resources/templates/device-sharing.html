@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sekai · 设备共享</title><link rel="stylesheet" href="/css/app.css?v=20261010m"><link rel="stylesheet" href="/css/device-sharing.css?v=20261022"><link rel="stylesheet" href="/css/playlist-audit.css?v=20261026">    <script src="/js/site-theme.js?v=20261028"></script>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sekai · 设备共享</title><link rel="stylesheet" href="/css/app.css?v=20261010m"><link rel="stylesheet" href="/css/device-sharing.css?v=20261022"><link rel="stylesheet" href="/css/playlist-audit.css?v=20261026">    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <link rel="stylesheet" href="/css/library-experience.css?v=20261101-stage2">
 </head>
 <body><div class="app-shell"><div th:replace="~{fragments :: sidebar('device-sharing')}"></div><main class="content device-sharing">
-<div class="section-title"><h1>设备音乐共享</h1><a href="/songs">返回歌曲库</a></div>
+<div class="section-title"><h1>设备音乐共享</h1><a href="/playlists">返回歌单</a></div>
 <section class="panel"><h2>先选要共享的网站歌单</h2><p>只共享这个歌单在当前浏览器明确关联的本机文件。不同歌单的同一首歌不会自动共用文件；导入时保存的网站封面和已记录的内嵌封面会计入下方检查。</p>
 <label>网站歌单 <select id="sharing-playlist"><option value="">请选择歌单</option></select></label>
 <p id="sharing-playlist-status" role="status">选择歌单后查看缺失情况。</p>

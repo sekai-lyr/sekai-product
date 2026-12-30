@@ -18,7 +18,7 @@ import java.util.List;
 @Service
 public class StarterDeckService {
 
-    public static final int COLLECTION_VERSION = 7;
+    public static final int COLLECTION_VERSION = 8;
     public static final String STARTER_SERIES = "starter_ygo";
 
     private final UserCardRepository userCardRepository;
@@ -41,6 +41,7 @@ public class StarterDeckService {
     @Transactional
     public void resetToStarterCollection(User user, List<Card> starterCards) {
         List<UserCard> preserved = userCardRepository.findByUserId(user.getId()).stream()
+            .filter(owned -> starterCards.stream().noneMatch(card -> card.getId().equals(owned.getCard().getId())))
             .filter(owned -> !owned.getCard().getId().startsWith("starter_n_"))
             .filter(owned -> !owned.getCard().getId().startsWith("ygo_n_"))
             .toList();
@@ -71,9 +72,9 @@ public class StarterDeckService {
         Deck deck = new Deck();
         deck.setId("starter_" + user.getId());
         deck.setUser(user);
-        deck.setName("游戏王新手卡组");
+        deck.setName("竖版入门卡组");
         deck.setCoverCardId(starterCards.getFirst().getId());
-        deck.setDescription("系统赠送的40张游戏王新手卡组");
+        deck.setDescription("系统赠送的40张竖版入门卡组");
         deck.setDifficulty("beginner");
         deck.setStrategy("balanced");
         deck.setIsPreset(true);
@@ -98,16 +99,23 @@ public class StarterDeckService {
 
     private List<Card> selectMainDeck(List<Card> starterCards) {
         List<Card> mainDeck = new ArrayList<>();
-        addCardsByType(mainDeck, starterCards, "monster", 24);
-        addCardsByType(mainDeck, starterCards, "spell", 8);
-        addCardsByType(mainDeck, starterCards, "trap", 8);
+        List<Card> ordered = starterCards.stream().sorted(java.util.Comparator
+            .comparingInt((Card card) -> "monster".equals(card.getType()) ? (card.getLevel() == null ? 0 : card.getLevel()) : ("trap".equals(card.getType()) ? 19 : 20))
+            .thenComparing(Card::getId)).toList();
+        for (Card card : ordered) {
+            int limit = Math.max(card.getAttack() == null ? 0 : card.getAttack(), card.getDefense() == null ? 0 : card.getDefense()) >= 4000 ? 1 : 3;
+            for (int copy = 0; copy < limit && mainDeck.size() < 24 && "monster".equals(card.getType()); copy++) mainDeck.add(card);
+        }
+        for (Card card : ordered) {
+            if ("monster".equals(card.getType())) continue;
+            for (int copy = 0; copy < 3 && mainDeck.size() < 40; copy++) mainDeck.add(card);
+        }
+        for (Card card : ordered) {
+            int limit = Math.max(card.getAttack() == null ? 0 : card.getAttack(), card.getDefense() == null ? 0 : card.getDefense()) >= 4000 ? 1 : 3;
+            while (mainDeck.size() < 40 && mainDeck.stream().filter(value -> value.getId().equals(card.getId())).count() < limit) mainDeck.add(card);
+        }
+        if (mainDeck.size() != 40) throw new IllegalStateException("当前卡池不足以构建40张入门卡组");
         return mainDeck;
     }
 
-    private void addCardsByType(List<Card> target, List<Card> cards, String type, int count) {
-        cards.stream()
-            .filter(card -> type.equals(card.getType()))
-            .limit(count)
-            .forEach(target::add);
-    }
 }

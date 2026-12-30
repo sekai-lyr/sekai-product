@@ -69,9 +69,9 @@
         <section class="panel words-list-panel">
           <div class="toolbar">
             <h2>我的单词</h2>
-            <span class="badge">{{ words.length }} 个</span>
+            <span class="badge">{{ words.length }} 个已加载</span>
           </div>
-          <input v-model="keyword" @input="load" placeholder="输入英文或中文查询自己的单词" />
+          <input v-model="keyword" @input="load(true)" placeholder="输入英文或中文查询自己的单词" />
           <p class="empty" v-if="!words.length">暂无自定义单词。</p>
           <ul class="word-list">
             <li v-for="item in words" :key="item.id">
@@ -87,6 +87,9 @@
               </div>
             </li>
           </ul>
+          <button v-if="hasMore" class="primary" :disabled="loading" @click="loadMore">
+            {{ loading ? '加载中...' : `加载更多（已加载 ${words.length} 条）` }}
+          </button>
         </section>
       </section>
     </section>
@@ -102,6 +105,10 @@ const emptyForm = () => ({ english: '', chinese: '', phonetic: '', exampleSenten
 const form = reactive(emptyForm())
 const words = ref([])
 const keyword = ref('')
+const page = ref(0)
+const size = 50
+const hasMore = ref(false)
+const loading = ref(false)
 const editingId = ref(null)
 const message = ref('')
 const error = ref('')
@@ -115,15 +122,31 @@ const isPro = computed(() => Boolean(membership.value?.pro))
 
 onMounted(async () => {
   membership.value = await getMembership().catch(() => null)
-  await load()
+  await load(true)
 })
 
-async function load() {
+async function load(reset) {
+  if (loading.value) return
+  loading.value = true
   try {
-    words.value = await listUserWords(keyword.value)
+    if (reset) {
+      page.value = 0
+      words.value = []
+    }
+    const data = await listUserWords(keyword.value, page.value, size)
+    words.value = reset ? data : [...words.value, ...data]
+    hasMore.value = data.length === size
   } catch (e) {
     error.value = e.message
+  } finally {
+    loading.value = false
   }
+}
+
+async function loadMore() {
+  if (!hasMore.value) return
+  page.value++
+  await load(false)
 }
 
 async function save() {
@@ -139,7 +162,7 @@ async function save() {
     else await addUserWord(form)
     message.value = '保存成功'
     reset()
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   } finally {
@@ -161,7 +184,7 @@ async function remove(id) {
   try {
     await deleteUserWord(id)
     message.value = '删除成功'
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   }
@@ -192,7 +215,7 @@ async function upload() {
     importResult.value = result
     message.value = `${result.message} 成功 ${result.successCount} 条，跳过 ${result.skippedCount} 条`
     selectedFile.value = null
-    await load()
+    await load(true)
   } catch (e) {
     error.value = e.message
   } finally {

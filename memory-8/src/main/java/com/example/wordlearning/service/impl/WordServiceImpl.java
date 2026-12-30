@@ -3,6 +3,7 @@ package com.example.wordlearning.service.impl;
 import com.example.wordlearning.dataobject.LearningStatusDO;
 import com.example.wordlearning.dataobject.UserWordDO;
 import com.example.wordlearning.dataobject.WordDO;
+import com.example.wordlearning.dataobject.WrongWordDO;
 import com.example.wordlearning.model.CheckAnswerRequest;
 import com.example.wordlearning.model.CheckAnswerResponse;
 import com.example.wordlearning.model.RandomWordResponse;
@@ -16,6 +17,7 @@ import com.example.wordlearning.repository.UserWordRepository;
 import com.example.wordlearning.repository.WordRepository;
 import com.example.wordlearning.repository.WrongWordRepository;
 import com.example.wordlearning.service.MembershipService;
+import com.example.wordlearning.service.RandomWordPicker;
 import com.example.wordlearning.service.WordService;
 import com.example.wordlearning.util.AnswerJudgeUtil;
 import java.time.LocalDateTime;
@@ -33,23 +35,26 @@ public class WordServiceImpl implements WordService {
     private final MasteredWordRepository masteredWordRepository;
     private final WrongWordRepository wrongWordRepository;
     private final MembershipService membershipService;
+    private final RandomWordPicker randomWordPicker;
 
     public WordServiceImpl(WordRepository wordRepository, UserWordRepository userWordRepository,
                            LearningStatusRepository learningStatusRepository,
                            MasteredWordRepository masteredWordRepository,
                            WrongWordRepository wrongWordRepository,
-                           MembershipService membershipService) {
+                           MembershipService membershipService,
+                           RandomWordPicker randomWordPicker) {
         this.wordRepository = wordRepository;
         this.userWordRepository = userWordRepository;
         this.learningStatusRepository = learningStatusRepository;
         this.masteredWordRepository = masteredWordRepository;
         this.wrongWordRepository = wrongWordRepository;
         this.membershipService = membershipService;
+        this.randomWordPicker = randomWordPicker;
     }
 
     @Override
     public RandomWordResponse randomWord(String category) {
-        WordDO wordDO = hasText(category) ? wordRepository.findRandomOneByCategory(category.trim()) : wordRepository.findRandomOne();
+        WordDO wordDO = randomWordPicker.pickOne(category);
         if (wordDO == null) {
             throw new IllegalStateException("公共词库为空，请先导入单词");
         }
@@ -59,9 +64,7 @@ public class WordServiceImpl implements WordService {
     @Override
     public List<RandomWordResponse> randomWords(int count, String category) {
         int limit = Math.max(1, count);
-        List<WordDO> words = hasText(category)
-                ? wordRepository.findRandomListByCategory(category.trim(), limit)
-                : wordRepository.findRandomList(limit);
+        List<WordDO> words = randomWordPicker.pick(limit, category);
         return words.stream()
                 .map(wordDO -> new RandomWordResponse(wordDO.getId(), wordDO.getEnglish(), "public"))
                 .toList();
@@ -79,12 +82,12 @@ public class WordServiceImpl implements WordService {
     }
 
     @Override
-    public CheckAnswerResponse checkAnswer(CheckAnswerRequest request) {
+    public CheckAnswerResponse checkAnswer(Long userId, CheckAnswerRequest request) {
         String wordType = request.getWordType() == null ? "public" : request.getWordType();
         String english;
         String chinese;
         if ("user".equalsIgnoreCase(wordType)) {
-            UserWordDO userWordDO = userWordRepository.findById(request.getWordId())
+            UserWordDO userWordDO = userWordRepository.findByIdAndUserId(request.getWordId(), userId)
                     .orElseThrow(() -> new IllegalArgumentException("单词不存在"));
             english = userWordDO.getEnglish();
             chinese = userWordDO.getChinese();
@@ -147,19 +150,18 @@ public class WordServiceImpl implements WordService {
     public WordDetailResponse detail(Long userId, Long wordId, String wordType) {
         String type = wordType == null ? "public" : wordType;
         WordResponse word = "user".equalsIgnoreCase(type)
-                ? userWordRepository.findById(wordId).map(this::toResponse)
+                ? userWordRepository.findByIdAndUserId(wordId, userId).map(this::toResponse)
                     .orElseThrow(() -> new IllegalArgumentException("单词不存在"))
                 : wordRepository.findById(wordId).map(this::toResponse)
                     .orElseThrow(() -> new IllegalArgumentException("单词不存在"));
         LearningStatusDO statusDO = learningStatusRepository
                 .findByUserIdAndWordIdAndWordType(userId, wordId, type)
                 .orElse(null);
-        Integer wrongCount = wrongWordRepository.findByUserIdAndWordIdAndWordType(userId, wordId, type)
-                .map(item -> item.getWrongCount() == null ? 0 : item.getWrongCount())
-                .orElse(0);
-        Integer unknownCount = wrongWordRepository.findByUserIdAndWordIdAndWordType(userId, wordId, type)
-                .map(item -> item.getUnknownCount() == null ? 0 : item.getUnknownCount())
-                .orElse(0);
+        WrongWordDO wrongWord = wrongWordRepository
+                .findByUserIdAndWordIdAndWordType(userId, wordId, type)
+                .orElse(null);
+        Integer wrongCount = wrongWord == null || wrongWord.getWrongCount() == null ? 0 : wrongWord.getWrongCount();
+        Integer unknownCount = wrongWord == null || wrongWord.getUnknownCount() == null ? 0 : wrongWord.getUnknownCount();
         boolean mastered = masteredWordRepository.existsByUserIdAndWordIdAndWordType(userId, wordId, type);
         return new WordDetailResponse(word,
                 statusDO == null ? "NEW" : statusDO.getStatus(),

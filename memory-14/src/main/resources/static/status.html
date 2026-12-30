@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061321">
+<title>Travel · 系统状态</title>
+<!--
+  系统状态看板。
+
+  一张页面同时给出四件事，全部来自已有只读接口：
+    GET /api/health          应用 / MySQL / Redis 三级判定（UP / DEGRADED / DOWN）
+    GET /api/ai/knowledge    旅行知识库条目数
+    GET /api/search/usage    当日检索调用次数、缓存命中率、估算花费
+    GET /api/ai/tools/registered?assistant=...  旅行工具
+
+  用途：ECS 部署验收的截图入口、答辩时「优雅降级」与「成本可观测」的现场证据。
+  页面只读，不提供任何写操作。
+-->
+<link rel="stylesheet" href="/css/f3d3-status.css">
+</head>
+<body>
+
+<header class="st-top">
+  <a class="st-brand" href="/assistants">
+    <span class="st-mark">S</span>
+    <span>Travel</span>
+  </a>
+  <nav class="st-nav">
+    <a href="/assistants">旅行助手</a>
+    <a href="/chat">开始对话</a>
+    <a href="/capabilities">能力中心</a>
+    <a href="/travel">衣食住行</a>
+    <a href="/status" aria-current="page">系统状态</a>
+    <a href="/logout">退出</a>
+  </nav>
+</header>
+
+<main class="st-main">
+
+  <section class="st-hero">
+    <div class="st-eyebrow">Runtime · 只读看板</div>
+    <h1 id="stTitle">系统状态</h1>
+    <p>
+      应用、MySQL、Redis 三段独立判定：<strong>数据库不可用</strong>返回 503 便于负载均衡摘除，
+      <strong>Redis 不可用</strong>只标记降级并继续服务——缓存退回内存，不阻断对话。
+    </p>
+    <div class="st-actions">
+      <button id="stRefresh" class="st-btn primary">重新检测</button>
+      <span class="st-auto" id="stAuto">自动刷新：关闭</span>
+      <span class="st-stamp" id="stStamp"></span>
+    </div>
+  </section>
+
+  <!-- 总体状态 -->
+  <section class="st-summary" id="stSummary">
+    <div class="st-badge" id="stBadge" data-state="pending">
+      <span class="st-badge-dot"></span>
+      <span class="st-badge-text">检测中…</span>
+    </div>
+    <div class="st-meta" id="stMeta"></div>
+  </section>
+
+  <!-- 三块组件卡片 -->
+  <section class="st-grid">
+    <article class="st-card" id="cardApp">
+      <header><h2>应用</h2><span class="st-tag" data-key="app">—</span></header>
+      <dl class="st-kv">
+        <div><dt>应用名</dt><dd id="appName">—</dd></div>
+        <div><dt>Profile</dt><dd id="appProfiles" class="mono">—</dd></div>
+        <div><dt>端口</dt><dd id="appPort" class="mono">—</dd></div>
+        <div><dt>服务端时间</dt><dd id="appTime" class="mono">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="st-card" id="cardMysql">
+      <header><h2>MySQL / RDS</h2><span class="st-tag" data-key="mysql">—</span></header>
+      <dl class="st-kv">
+        <div><dt>连接状态</dt><dd id="mysqlStatus">—</dd></div>
+        <div><dt>数据库</dt><dd id="mysqlDb" class="mono">—</dd></div>
+        <div><dt>探测耗时</dt><dd id="mysqlLatency" class="mono">—</dd></div>
+        <div><dt>错误</dt><dd id="mysqlError" class="mono err">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="st-card" id="cardRedis">
+      <header><h2>Redis / DCS</h2><span class="st-tag" data-key="redis">—</span></header>
+      <dl class="st-kv">
+        <div><dt>连接状态</dt><dd id="redisStatus">—</dd></div>
+        <div><dt>PING</dt><dd id="redisPing" class="mono">—</dd></div>
+        <div><dt>探测耗时</dt><dd id="redisLatency" class="mono">—</dd></div>
+        <div><dt>错误</dt><dd id="redisError" class="mono err">—</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <!-- 知识库 -->
+  <section class="st-section">
+    <header class="st-section-head">
+      <h2>旅行知识库</h2>
+      <span class="st-section-note">离线检索，按助手隔离；条数来自 <code>/api/ai/knowledge</code></span>
+    </header>
+    <div class="st-kb" id="stKnowledge">
+      
+      
+      <div class="st-kb-card" data-domain="travel">
+        <b>—</b><span>旅行指南</span>
+      </div>
+      <div class="st-kb-card total">
+        <b>—</b><span>合计条目</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 工具面 -->
+  <section class="st-section">
+    <header class="st-section-head">
+      <h2>工具面</h2>
+      <span class="st-section-note">
+        同一份注册表按 <code>AssistantProfile.tools()</code> 裁剪后下发
+        <a href="/capabilities" class="st-link">查看能力中心 →</a>
+      </span>
+    </header>
+    <div class="st-tools" id="stTools">
+      
+      
+      <div class="st-tool-card"><b>—</b><span>远行向导</span></div>
+    </div>
+  </section>
+
+  <!-- 检索用量 -->
+  <section class="st-section">
+    <header class="st-section-head">
+      <h2>联网检索用量</h2>
+      <span class="st-section-note" id="searchNote">
+        按目录价 × 尝试次数估算，含失败尝试；仅供成本观察，不作为账单依据
+      </span>
+    </header>
+    <div class="st-usage" id="stUsage">
+      <div class="st-usage-card"><b id="usageRequests">—</b><span>当日请求</span></div>
+      <div class="st-usage-card"><b id="usageCache">—</b><span>缓存命中率</span></div>
+      <div class="st-usage-card"><b id="usageCalls">—</b><span>上游调用</span></div>
+      <div class="st-usage-card"><b id="usageCost">—</b><span>估算花费（元）</span></div>
+    </div>
+    <div class="st-channels" id="stChannels"></div>
+  </section>
+
+  <!-- 原始 JSON 折叠区 -->
+  <section class="st-section st-raw">
+    <details id="stRaw">
+      <summary>原始响应 JSON（便于截图存证与排查）</summary>
+      <div class="st-raw-grid">
+        <div><h3>/api/health</h3><pre id="rawHealth">—</pre></div>
+        <div><h3>/api/ai/knowledge</h3><pre id="rawKnowledge">—</pre></div>
+        <div><h3>/api/search/usage</h3><pre id="rawUsage">—</pre></div>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="st-foot">
+  <span>本页只读：不写入数据库、不修改配置、不触发任何付费调用</span>
+  <span id="stFootTime"></span>
+</footer>
+
+<script src="/js/status.js"></script>
+</body>
+</html>

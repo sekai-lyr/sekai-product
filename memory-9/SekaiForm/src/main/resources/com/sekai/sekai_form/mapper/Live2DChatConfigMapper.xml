@@ -18,6 +18,9 @@
     <select id="getByModelId" resultMap="BaseResultMap">
         SELECT * FROM live2d_chat_config WHERE model_id=#{modelId} AND enabled=TRUE LIMIT 1
     </select>
+    <select id="getDefault" resultMap="BaseResultMap">
+        SELECT * FROM live2d_chat_config WHERE enabled=TRUE ORDER BY id LIMIT 1
+    </select>
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO live2d_chat_config (model_id, api_url, api_key, model_name, image_model_name, image_api_url, system_prompt, max_tokens, temperature, enabled, create_time)
         VALUES (#{modelId}, #{apiUrl}, #{apiKey}, #{modelName}, #{imageModelName}, #{imageApiUrl}, #{systemPrompt}, #{maxTokens}, #{temperature}, #{enabled}, NOW())

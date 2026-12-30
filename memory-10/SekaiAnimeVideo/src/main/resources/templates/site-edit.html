@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071722">
+    <title>Sekai Anime | 编辑站点</title>
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20260830-motion-layer')}" href="/css/app.css?v=20260830-motion-layer">
+</head>
+<body>
+<header class="site-header app-nav">
+    <a class="brand" href="/home" aria-label="Sekai Anime 首页">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-copy">
+            <span class="brand-name">Sekai Anime</span>
+            <span class="brand-sub">personal anime index</span>
+        </span>
+    </a>
+    <nav class="site-nav" aria-label="应用导航">
+        <a href="/home" class="active">站点地图</a>
+        <a href="/anime">看番</a>
+        <a href="/anime-hub">聚合</a>
+        <a href="/dashboard">数据看板</a>
+        <span class="nav-user" th:text="${loginUser.nickName}">Sekai</span>
+        <form action="/logout" method="post" class="nav-logout-form">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button type="submit" class="nav-logout">退出</button>
+        </form>
+    </nav>
+</header>
+
+<main class="app-main">
+    <section class="page-intro">
+        <div>
+            <h1>编辑站点</h1>
+            <p>更新名称、网址、描述、标签或分类。</p>
+        </div>
+    </section>
+
+    <div class="flash error" th:if="${error}" th:text="${error}"></div>
+
+    <section class="toolbar reveal" aria-labelledby="edit-site-title">
+        <form action="/site/update" method="post" style="display:grid;gap:14px;width:100%">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <input type="hidden" name="id" th:value="${site.id}">
+
+            <label for="siteName">站点名称</label>
+            <input id="siteName" class="search-input" type="text" name="siteName"
+                   th:value="${site.siteName}" required>
+
+            <label for="siteUrl">站点网址</label>
+            <input id="siteUrl" class="search-input" type="text" name="siteUrl"
+                   th:value="${site.siteUrl}" required>
+
+            <label for="siteDescription">描述</label>
+            <input id="siteDescription" class="search-input" type="text" name="description"
+                   th:value="${site.description}">
+
+            <label for="siteTags">标签</label>
+            <input id="siteTags" class="search-input" type="text" name="tags"
+                   th:value="${site.tags}" placeholder="用英文逗号分隔">
+
+            <label for="siteCategory">分类</label>
+            <select id="siteCategory" class="filter-select" name="categoryId">
+                <option value="">不分类</option>
+                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"
+                        th:selected="${site.categoryId != null and site.categoryId == cat.id}"></option>
+            </select>
+
+            <div class="page-intro-actions">
+                <button type="submit" class="add-btn">保存修改</button>
+                <a href="/home" class="add-btn secondary">取消</a>
+            </div>
+        </form>
+    </section>
+</main>
+
+<script th:src="@{/js/effects.js(v='20260830-motion-layer')}" src="/js/effects.js?v=20260830-motion-layer"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+{
+  "url": "https://sekaisong.com/sekai/?v=district1",
+  "projects": 4,
+  "buildingModelBytes": 6583632,
+  "activeSiteBytes": 7449764,
+  "assets": [
+    {
+      "file": "index.html",
+      "status": 200,
+      "bytes": 4010,
+      "verified": true
+    },
+    {
+      "file": "shibuya-app.js",
+      "status": 200,
+      "bytes": 670050,
+      "verified": true
+    },
+    {
+      "file": "shibuya.css",
+      "status": 200,
+      "bytes": 8788,
+      "verified": true
+    },
+    {
+      "file": "THIRD_PARTY_NOTICES.txt",
+      "status": 200,
+      "bytes": 14294,
+      "verified": true
+    },
+    {
+      "file": "characters/rem.png",
+      "status": 200,
+      "bytes": 85060,
+      "verified": true
+    },
+    {
+      "file": "characters/ram.png",
+      "status": 200,
+      "bytes": 83930,
+      "verified": true
+    },
+    {
+      "file": "district/models/music.glb",
+      "status": 200,
+      "bytes": 1958536,
+      "verified": true
+    },
+    {
+      "file": "district/models/fortune.glb",
+      "status": 200,
+      "bytes": 1055960,
+      "verified": true
+    },
+    {
+      "file": "district/models/nexus.glb",
+      "status": 200,
+      "bytes": 1877020,
+      "verified": true
+    },
+    {
+      "file": "district/models/heartlight.glb",
+      "status": 200,
+      "bytes": 1692116,
+      "verified": true
+    }
+  ],
+  "routes": [
+    {
+      "path": "/home",
+      "url": "https://sekaisong.com/login",
+      "status": 200
+    },
+    {
+      "path": "/fortune/",
+      "url": "https://sekaisong.com/fortune/",
+      "status": 200
+    },
+    {
+      "path": "/nexus/",
+      "url": "https://sekaisong.com/nexus/",
+      "status": 200
+    },
+    {
+      "path": "/heartlight/",
+      "url": "https://sekaisong.com/heartlight/",
+      "status": 200
+    }
+  ],
+  "checks": [
+    "Four separate GLB files parsed by actual Three.js loader",
+    "All four NPC entrances reachable by 50 cm flood fill",
+    "All four expansion gates block movement",
+    "Outside old city positions cannot be restored",
+    "Current bundle has no /sekai/city/ requests",
+    "Native OpenGL compact-district preview inspected"
+  ],
+  "notVerified": "No browser control or device frame-rate test performed."
+}

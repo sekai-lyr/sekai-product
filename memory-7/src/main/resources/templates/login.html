@@ -39,6 +39,7 @@
             <div class="server-message success" th:if="${message}" th:text="${message}"></div>
             <div class="server-message error" th:if="${error}" th:text="${error}"></div>
             <form action="/user/login" method="post" id="loginForm" class="auth-form" data-submit-state data-submitting-label="正在登录...">
+                <input type="hidden" name="_csrf" th:value="${_csrf}">
                 <label for="userName">用户名 / 昵称</label>
                 <input id="userName" name="userName" type="text" placeholder="请输入用户名" autocomplete="username" required>
                 <label for="password">密码</label>

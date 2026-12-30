@@ -5,6 +5,8 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.example.demo.chat.event.VectorSaveEvent;
 import com.example.demo.config.DashScopeConfig;
+import com.example.demo.diagnosis.AiDiagnoser;
+import com.example.demo.diagnosis.AiStage;
 import com.example.demo.utils.JsonUtils;
 import com.example.demo.weather.tool.WeatherTool;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
@@ -50,7 +52,20 @@ public class LlmService {
         this.config = config;
         this.chatMemoryService = chatMemoryService;
         this.eventPublisher = eventPublisher;
-        this.httpClient = HttpClients.createDefault();
+        // 显式给建连/响应超时：默认不限时，网络卡住时会一直挂着，用户只能看到无限等待，
+        // 也无法把它和「额度不足」「限流」区分开。
+        this.httpClient = HttpClients.custom()
+                .setDefaultRequestConfig(org.apache.hc.client5.http.config.RequestConfig.custom()
+                        .setConnectTimeout(org.apache.hc.core5.util.Timeout.ofSeconds(10))
+                        .setResponseTimeout(org.apache.hc.core5.util.Timeout.ofSeconds(120))
+                        .setConnectionRequestTimeout(org.apache.hc.core5.util.Timeout.ofSeconds(10))
+                        .build())
+                .build();
+    }
+
+    /** 对话端点，用于诊断信息展示。 */
+    private String chatEndpoint() {
+        return config.getBaseUrl() + "/chat/completions";
     }
 
     public String chat(String userMessage) throws IOException {
@@ -87,8 +102,9 @@ public class LlmService {
 
     public JSONObject executeChatRequestWithResponse(JSONObject requestBody) throws IOException {
         String jsonRequest = JSON.toJSONString(requestBody);
-        
-        HttpPost httpPost = new HttpPost(config.getBaseUrl() + "/chat/completions");
+        long start = System.currentTimeMillis();
+
+        HttpPost httpPost = new HttpPost(chatEndpoint());
         httpPost.setHeader("Content-Type", "application/json");
         httpPost.setHeader("Authorization", "Bearer " + config.getApiKey());
         httpPost.setEntity(new StringEntity(jsonRequest, ContentType.APPLICATION_JSON));
@@ -103,12 +119,32 @@ public class LlmService {
             logger.info("LLM API response status: {}, body: {}", response.getCode(), responseBody);
             
             if (response.getCode() != 200) {
-                throw new IOException("LLM API request failed with status: " + response.getCode() + ", body: " + responseBody);
+                throw AiDiagnoser.fail(AiStage.CHAT, chatEndpoint(), config.getModel(),
+                        response.getCode(), responseBody, null,
+                        System.currentTimeMillis() - start, 1);
             }
             
-            return JSON.parseObject(responseBody);
+            JSONObject parsed = JSON.parseObject(responseBody);
+            stripNativeMarkersFromResponse(parsed);
+            return parsed;
         } catch (org.apache.hc.core5.http.ParseException e) {
             throw new IOException("Failed to parse LLM response", e);
+        }
+    }
+
+    /** 非流式响应里若混入原生工具调用标记，直接剔除，避免当作回答返回给用户。 */
+    private void stripNativeMarkersFromResponse(JSONObject response) {
+        if (response == null) return;
+        JSONArray choices = response.getJSONArray("choices");
+        if (choices == null) return;
+        for (int i = 0; i < choices.size(); i++) {
+            JSONObject message = choices.getJSONObject(i) == null ? null : choices.getJSONObject(i).getJSONObject("message");
+            if (message == null) continue;
+            String text = message.getString("content");
+            if (containsNativeToolMarkers(text)) {
+                message.put("content", stripNativeToolMarkers(text));
+                logger.warn("Stripped native tool-call markers from assistant content");
+            }
         }
     }
 
@@ -311,15 +347,30 @@ public class LlmService {
         StringBuilder content = new StringBuilder();
         java.util.Map<Integer, JSONObject> toolCalls = new java.util.TreeMap<>();
         JSONObject usage = null;
+        // 部分模型会把工具调用写成原生标记文本（如 DeepSeek 的 <｜｜DSML｜｜tool_calls>）。
+        // 这类内容不能当回答展示，这里缓冲一小段再判定，同时避免标记跨 chunk 时漏判。
+        StringBuilder held = new StringBuilder();
+        boolean nativeMarkersSuppressed = false;
 
-        HttpPost httpPost = new HttpPost(config.getBaseUrl() + "/chat/completions");
+        HttpPost httpPost = new HttpPost(chatEndpoint());
         httpPost.setHeader("Content-Type", "application/json");
         httpPost.setHeader("Authorization", "Bearer " + config.getApiKey());
         httpPost.setEntity(new StringEntity(JSON.toJSONString(requestBody), ContentType.APPLICATION_JSON));
 
+        long streamStart = System.currentTimeMillis();
         try (CloseableHttpResponse response = httpClient.execute(httpPost)) {
             if (response.getCode() != 200) {
-                throw new IOException("LLM stream request failed with status: " + response.getCode());
+                String errBody = "";
+                if (response.getEntity() != null) {
+                    try {
+                        errBody = EntityUtils.toString(response.getEntity(), "UTF-8");
+                    } catch (org.apache.hc.core5.http.ParseException pe) {
+                        errBody = "";
+                    }
+                }
+                throw AiDiagnoser.fail(AiStage.CHAT, chatEndpoint(), config.getModel(),
+                        response.getCode(), errBody, null,
+                        System.currentTimeMillis() - streamStart, 1);
             }
             HttpEntity entity = response.getEntity();
             if (entity == null) {
@@ -349,7 +400,17 @@ public class LlmService {
                     String text = delta.getString("content");
                     if (text != null && !text.isEmpty()) {
                         content.append(text);
-                        onDelta.accept(text);
+                        if (!nativeMarkersSuppressed) {
+                            held.append(text);
+                            if (containsNativeToolMarkers(held.toString())) {
+                                nativeMarkersSuppressed = true;
+                                held.setLength(0);
+                            } else if (held.length() > NATIVE_MARKER_HOLD_BACK) {
+                                int emit = held.length() - NATIVE_MARKER_HOLD_BACK;
+                                onDelta.accept(held.substring(0, emit));
+                                held.delete(0, emit);
+                            }
+                        }
                     }
                     JSONArray calls = delta.getJSONArray("tool_calls");
                     if (calls == null) continue;
@@ -370,9 +431,29 @@ public class LlmService {
                 }
             }
         }
-        JSONObject message = JSONObject.of("role", "assistant", "content", content.toString());
+        if (!nativeMarkersSuppressed && held.length() > 0) {
+            onDelta.accept(held.toString());
+        }
+        JSONObject message = JSONObject.of("role", "assistant", "content", stripNativeToolMarkers(content.toString()));
         if (!toolCalls.isEmpty()) message.put("tool_calls", new JSONArray(toolCalls.values()));
         return JSONObject.of("choices", JSONArray.of(JSONObject.of("message", message)), "usage", usage);
+    }
+
+    /** 原生工具调用标记：DeepSeek 的 <｜｜DSML｜｜tool_calls> 一类，不能作为回答内容展示。 */
+    private static final java.util.regex.Pattern NATIVE_TOOL_MARKER =
+            java.util.regex.Pattern.compile("[<＜]?[｜|]{2}\\s*DSML");
+    private static final int NATIVE_MARKER_HOLD_BACK = 24;
+
+    private boolean containsNativeToolMarkers(String text) {
+        return text != null && NATIVE_TOOL_MARKER.matcher(text).find();
+    }
+
+    /** 截掉标记及其后的原生调用块，只保留标记之前的正常内容。 */
+    private String stripNativeToolMarkers(String text) {
+        if (text == null) return null;
+        java.util.regex.Matcher matcher = NATIVE_TOOL_MARKER.matcher(text);
+        if (!matcher.find()) return text;
+        return text.substring(0, matcher.start()).trim();
     }
 
     private String parseResponse(String responseBody) {

@@ -5,8 +5,8 @@ import com.sekai.dataobject.mapper.SekaiDataObjectUserMapper;
 import com.sekai.dataobject.model.Result;
 import com.sekai.dataobject.model.User;
 import com.sekai.dataobject.service.UserService;
-import com.sekai.dataobject.util.PasswordHashUtil;
 import jakarta.annotation.Resource;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +15,9 @@ public class UserServiceImpl implements UserService {
 
     @Resource
     private SekaiDataObjectUserMapper userMapper;
+
+    @Resource
+    private PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
@@ -42,7 +45,7 @@ public class UserServiceImpl implements UserService {
             return fail("用户名已存在");
         }
 
-        user.setPassword(PasswordHashUtil.hash(user.getPassword()));
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
         SekaiDataObjectUserDO userDO = new SekaiDataObjectUserDO(user);
         int insertRow = userMapper.insert(userDO);
         if (insertRow <= 0 || userDO.getId() == null) {
@@ -75,12 +78,8 @@ public class UserServiceImpl implements UserService {
         if (dbUser == null) {
             return fail("用户名不存在，请先注册");
         }
-        if (!PasswordHashUtil.matches(password, dbUser.getPassword())) {
+        if (!passwordEncoder.matches(password, dbUser.getPassword())) {
             return fail("密码不正确");
-        }
-        if (!PasswordHashUtil.isHashed(dbUser.getPassword())) {
-            dbUser.setPassword(PasswordHashUtil.hash(password));
-            userMapper.updateByPrimaryKeySelective(dbUser);
         }
 
         Result<User> result = new Result<>();

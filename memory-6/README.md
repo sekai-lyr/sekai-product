@@ -77,12 +77,12 @@ http://localhost:8086/login
 
 ## 环境变量
 
-本地不配置时会使用默认值；生产环境建议全部显式配置。
+数据库密码不再提供默认值，必须通过 `DB_PASSWORD` 显式设置；其余项本地不配置时会使用默认值，生产环境建议全部显式配置。注册密码至少 8 位，登录失败 5 次会锁定 15 分钟，所有写操作需要 CSRF token。
 
 ```powershell
 $env:DB_URL="jdbc:mysql://127.0.0.1:3306/sekai_friend?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true"
 $env:DB_USERNAME="sekai_app"
-$env:DB_PASSWORD="请替换为强密码"
+$env:DB_PASSWORD="请替换为强密码"   # 必填，不再是可提交的默认口令
 $env:SERVER_PORT="8086"
 $env:SEKAI_COOKIE_SECURE="true"
 $env:THYMELEAF_CACHE="true"

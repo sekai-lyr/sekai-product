@@ -27,6 +27,16 @@ public class DuelRecordService {
     }
 
     @Transactional
+    public void settleRoom(Long host, Long guest, String hostName, String guestName, int winner, int turn, int hostLp, int guestLp) {
+        for (int seat = 0; seat < 2; seat++) {
+            boolean home = seat == 0;
+            String result = winner < 0 ? "draw" : winner == seat ? "win" : "loss";
+            recordDuel(home ? host : guest, result, "pvp", home ? guestName : hostName, null,
+                home ? hostLp : guestLp, turn, 0, 0, winner < 0 ? 0 : winner == seat ? 1000 : -333);
+        }
+    }
+
+    @Transactional
     public DuelRecord recordDuel(Long userId, String result, String opponentType,
                                   String opponentName, String deckUsedId,
                                   int lpRemaining, int turnsPlayed,

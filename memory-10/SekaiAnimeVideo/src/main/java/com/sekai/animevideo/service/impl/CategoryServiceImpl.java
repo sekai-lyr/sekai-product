@@ -6,6 +6,7 @@ import com.sekai.animevideo.model.Category;
 import com.sekai.animevideo.model.Result;
 import com.sekai.animevideo.service.CategoryService;
 import jakarta.annotation.Resource;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -22,7 +23,13 @@ public class CategoryServiceImpl implements CategoryService {
         if (category == null || trimToNull(category.getName()) == null)
             return Result.fail("分类名称不能为空");
         category.setName(category.getName().trim());
-        categoryMapper.insert(new SekaiAnimeCategoryDO(category));
+        if (category.getName().length() > 64)
+            return Result.fail("分类名称不能超过 64 个字符");
+        try {
+            categoryMapper.insert(new SekaiAnimeCategoryDO(category));
+        } catch (DuplicateKeyException e) {
+            return Result.fail("这个分类名称已经存在");
+        }
         return Result.ok(category, "分类创建成功");
     }
 

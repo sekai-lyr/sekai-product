@@ -69,6 +69,6 @@ public class SekaiUserControl {
         } catch (org.springframework.dao.DataAccessException error) {
             org.slf4j.LoggerFactory.getLogger(SekaiUserControl.class).warn("登录统计暂不可用，登录流程继续");
         }
-        return "redirect:/home";
+        return "redirect:/playlists";
     }
 }

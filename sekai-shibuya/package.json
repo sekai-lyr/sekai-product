@@ -1,0 +1,20 @@
+{
+  "name": "sekai-shibuya",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test-district.mjs && node test-district-assets.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "3d-tiles-renderer": "0.5.3",
+    "esbuild": "0.28.2",
+    "three": "0.186.0"
+  },
+  "private": true
+}

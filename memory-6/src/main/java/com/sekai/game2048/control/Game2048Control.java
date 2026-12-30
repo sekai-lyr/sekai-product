@@ -5,6 +5,8 @@ import com.sekai.game2048.model.GameStats;
 import com.sekai.game2048.model.Result;
 import com.sekai.game2048.model.SaveGameRequest;
 import com.sekai.game2048.model.User;
+import com.sekai.game2048.security.RequestRateLimiter;
+import com.sekai.game2048.security.SessionUserSupport;
 import com.sekai.game2048.service.Game2048Service;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpSession;
@@ -22,10 +24,16 @@ public class Game2048Control {
     @Resource
     private Game2048Service game2048Service;
 
+    @Resource
+    private SessionUserSupport sessionUserSupport;
+
+    @Resource
+    private RequestRateLimiter requestRateLimiter;
+
     @GetMapping("/game2048/stats")
     public Result<GameStats> stats(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("Please login first");
         }
         return Result.ok(game2048Service.getStats(user.getId()), "Loaded stats");
@@ -33,8 +41,8 @@ public class Game2048Control {
 
     @GetMapping("/game2048/best-record")
     public Result<GameRecord> bestRecord(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("Please login first");
         }
         return Result.ok(game2048Service.getBestRecord(user.getId()), "Loaded best record");
@@ -43,8 +51,8 @@ public class Game2048Control {
     @GetMapping("/game2048/records")
     public Result<List<GameRecord>> records(@RequestParam(value = "limit", defaultValue = "20") int limit,
                                             HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("Please login first");
         }
         return Result.ok(game2048Service.listMyRecords(user.getId(), limit), "Loaded records");
@@ -52,9 +60,12 @@ public class Game2048Control {
 
     @PostMapping("/game2048/record")
     public Result<GameRecord> saveRecord(@RequestBody SaveGameRequest request, HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("Please login first");
+        }
+        if (!requestRateLimiter.tryAcquire("record:" + user.getId(), 30, 10 * 60 * 1000L, 3000L)) {
+            return Result.fail("保存太频繁，请稍后再试");
         }
         return game2048Service.saveRecord(user.getId(), user.getNickName(), request);
     }

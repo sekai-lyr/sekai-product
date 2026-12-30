@@ -9,7 +9,9 @@ import java.util.List;
 public interface Live2DModelMapper {
     List<Live2DModelDO> listAll();
     Live2DModelDO findById(@Param("id") Long id);
+    Live2DModelDO findByModelName(@Param("modelName") String modelName);
     int insert(Live2DModelDO model);
     int update(Live2DModelDO model);
     int deleteById(@Param("id") Long id);
+    int deleteByModelName(@Param("modelName") String modelName);
 }

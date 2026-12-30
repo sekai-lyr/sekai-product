@@ -1,0 +1,37 @@
+.skin-shop { max-width:1440px; margin:auto; padding:10px 8px 28px; }
+.skin-shop-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; padding:8px 0 24px; border-bottom:1px solid var(--line); }
+.skin-shop-heading .eyebrow { color:var(--accent-2); font-size:10px; letter-spacing:.2em; }
+.skin-shop-heading h1 { font-size:clamp(28px,3vw,42px); font-weight:500; letter-spacing:.12em; margin:12px 0; color:var(--text); }
+.skin-shop-heading p,.skin-shop-intro p,.skin-shop-footnote { color:var(--text-3); font-size:12px; line-height:1.8; }
+.skin-shop-wallet { display:grid; gap:7px; text-align:right; flex-shrink:0; }
+.skin-shop-wallet small { color:var(--text-3); font-size:10px; }
+.skin-shop-wallet strong { font-size:26px; color:var(--gold,#dfc69e); font-weight:400; font-variant-numeric:tabular-nums; }
+.skin-shop-intro { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:16px 0; }
+.skin-shop-intro > span { color:var(--text); font-size:15px; letter-spacing:.1em; }
+.skin-shop-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
+.skin-product { min-width:0; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--panel); }
+body#sekai-game .game-shell .skin-product-image { position:relative; display:block; width:100%; padding:0; border:0; border-radius:0; background:#0a0d17; aspect-ratio:2/3; overflow:hidden; cursor:zoom-in; }
+.skin-product-image img { display:block; width:100%; height:100%; object-fit:contain; transition:filter 300ms; }
+.skin-product-image:hover img { filter:brightness(1.06); }
+.skin-product-image > span { position:absolute; top:14px; left:14px; padding:6px 10px; color:#f4e8d5; background:#111322cc; border:1px solid #e4cda240; font-size:10px; letter-spacing:.08em; backdrop-filter:blur(8px); }
+.skin-product-copy { padding:18px; }
+.skin-product-copy > small { display:block; color:var(--text-3); font-size:11px; overflow-wrap:anywhere; }
+.skin-product-copy h2 { color:var(--text); font-size:21px; letter-spacing:.12em; font-weight:500; margin:8px 0 18px; }
+.skin-product-buy { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.skin-product-buy > span { font-size:12px; color:var(--gold,#dfc69e); }
+body#sekai-game .game-shell .skin-product-buy button { min-height:38px; padding:9px 16px; font-size:12px; border-radius:4px; }
+.skin-product-copy > .text-action { display:block; margin:12px 0 0 auto; font-size:11px; color:var(--text-3); }
+.skin-product button:focus-visible,.skin-preview button:focus-visible { outline:2px solid var(--accent-2); outline-offset:-3px; }
+.skin-shop-footnote { margin-top:22px; text-align:center; }
+.modal-root .skin-preview { width:min(560px,94vw); max-height:92dvh; overflow:auto; padding:22px; text-align:center; }
+.skin-preview > img { display:block; max-width:100%; max-height:70dvh; width:auto; height:auto; margin:auto; object-fit:contain; border-radius:5px; }
+.skin-preview h2 { margin:14px 0 6px; font-size:21px; }
+.skin-preview p { font-size:12px; }
+.modal-root .skin-purchase { width:min(460px,94vw); }
+.skin-purchase h2 { font-size:23px; overflow-wrap:anywhere; }
+.skin-purchase p { font-size:13px; line-height:1.8; }
+@media(min-width:1600px) { .skin-shop-grid { gap:32px; } }
+@media(max-width:900px) { .skin-shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; } }
+@media(max-width:560px) { .skin-shop { padding-inline:0; } .skin-shop-heading { align-items:flex-start; gap:12px; } .skin-shop-wallet strong { font-size:20px; } .skin-shop-heading h1 { font-size:25px; } .skin-shop-intro { align-items:flex-start; flex-direction:column; gap:0; } .skin-shop-grid { grid-template-columns:minmax(0,1fr); gap:22px; } .skin-product-copy { padding:16px; } body#sekai-game .game-shell .sidebar { gap:2px; padding-inline:5px; } body#sekai-game .game-shell .nav-item { letter-spacing:0; font-size:10px; } }
+@media(prefers-reduced-motion:reduce) { .skin-product-image img { transition:none; } }
+body.reduce-motion .skin-product-image img { transition:none; }

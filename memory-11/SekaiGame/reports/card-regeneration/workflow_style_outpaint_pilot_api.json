@@ -1,0 +1,250 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Only a continuous deep blue softly luminous atmospheric background, scattered tiny light particles, subtle drawn texture, a coherent continuation of the existing blue environment above and below the central illustration. Empty background only. No people, no faces, no characters, no body parts, no lettering or additional objects. Match the exact colors, soft painted gradients and delicate lines of the reference."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, recognizable franchise character, copied costume, copied poster layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1536,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "18",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "15",
+        0
+      ],
+      "seed": 1758556740,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.65
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "16",
+        0
+      ],
+      "filename_prefix": "sekai_preserved_qa/gallery_spell_058_style_v3"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "sekai-card-references/gallery_spell_058.jpg"
+    }
+  },
+  "11": {
+    "class_type": "TextEncodeKrea2Reference",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "Preserve the original drawing, not a new style. Use character1 as the sole visual reference. Preserve the exact same original characters or subjects, faces, costumes, original drawing style, linework, brush texture, palette, lighting and mood. Recompose the same illustration into a coherent 2:3 portrait card, extending the existing scene naturally when needed. Do not invent new characters or change styles. Avoid generic glossy AI rendering, plastic skin, over-smoothed shading and gratuitous decorations. Keep drawn imperfections and expressive original lines. No collage, duplicate subject, added words or logos. In the new margins, continue only existing environmental colors, textures and lighting. Do not repeat or extend any letters, captions, stamps or signatures from the reference into the new margins. Do not add new characters, faces, limbs or objects. Generate only the missing masked margins as a seamless continuation of the original background. The original central image and subject must remain intact.",
+      "image1": [
+        "10",
+        0
+      ],
+      "image1_detail": "normal",
+      "layout_split": 0.125
+    }
+  },
+  "12": {
+    "class_type": "Krea2ReferenceLoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_style_reference.safetensors",
+      "strength_text_fusion": 1.0,
+      "strength_dit_body": 0.0
+    }
+  },
+  "13": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+      "height": 640,
+      "crop": "disabled"
+    }
+  },
+  "14": {
+    "class_type": "ImagePadForOutpaint",
+    "inputs": {
+      "image": [
+        "13",
+        0
+      ],
+      "left": 0,
+      "top": 448,
+      "right": 0,
+      "bottom": 448,
+      "feathering": 64
+    }
+  },
+  "15": {
+    "class_type": "VAEEncodeForInpaint",
+    "inputs": {
+      "pixels": [
+        "14",
+        0
+      ],
+      "mask": [
+        "14",
+        1
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "grow_mask_by": 6
+    }
+  },
+  "16": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "14",
+        0
+      ],
+      "source": [
+        "8",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "14",
+        1
+      ]
+    }
+  },
+  "17": {
+    "class_type": "Krea2StyleReference",
+    "inputs": {
+      "vae": [
+        "3",
+        0
+      ],
+      "target_latent": [
+        "15",
+        0
+      ],
+      "reference_image": [
+        "10",
+        0
+      ],
+      "fit": "contain",
+      "upscale_method": "lanczos"
+    }
+  },
+  "18": {
+    "class_type": "Krea2StyleTransfer",
+    "inputs": {
+      "mode": "recommended",
+      "style_strength": 1.0,
+      "value_adain_strength": 0.65,
+      "ref_value_mix": 1.0,
+      "ref_k_strength": 1.06,
+      "rf_mode": "flowturbo_pc",
+      "gamma": 0.5,
+      "beta": 2.5,
+      "high_scale_start": 1.04,
+      "high_scale_end": 0.0,
+      "low_scale_start": 1.0,
+      "low_scale_end": 1.1,
+      "adain_strength": 0.85,
+      "blocks": "7-27",
+      "model": [
+        "1",
+        0
+      ],
+      "reference_latent": [
+        "17",
+        0
+      ],
+      "ref_conditioning": [
+        "4",
+        0
+      ]
+    }
+  }
+}

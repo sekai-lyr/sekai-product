@@ -24,6 +24,12 @@ export function shuffleArray(arr, rng = null) {
  * 兼容旧字段(character/element/health)并添加新字段
  */
 export function createCardInstance(cardData) {
+    if (cardData.type === "rule") {
+        const { attribute, element, race, member, level, attack, defense, health,
+            currentAttack, currentDefense, currentHealth, cost, ...rule } = cardData;
+        return { ...rule, rarity: "PR", effects: rule.effects || [],
+            instanceId: Math.random().toString(36).slice(2, 10), faceUp: true, faceDown: false };
+    }
     const isMonster = (cardData.type === "monster" || cardData.type === "character");
     return {
         ...cardData,
@@ -88,12 +94,15 @@ export class Player {
         this.lp = GAME_CONFIG.START_LP;
         this.maxLp = GAME_CONFIG.MAX_LP;
         this.deckOut = false;
+        this.ruleDefeatReason = null;
+        this.rulePaperTokenSequence = 0;
 
         const instances = deckCards.map(c => createCardInstance(c));
         this.deck = preserveDeckOrder ? instances : shuffleArray(instances, rng);
         this.hand = [];
         this.monsterZone = [];
         this.spellTrapZone = [];
+        this.ruleZone = null; // 独立规则槽，与场地魔法分开
         this.fieldZone = null; // 场地卡槽（每个玩家最多1张）
         this.graveyard = [];
         this.banished = [];
@@ -104,6 +113,8 @@ export class Player {
         this.normalSummonUsed = false;
         this.normalSummonTurn = null;
         this.additionalNormalSummon = 0;
+        this.pendingRuleSummonCredit = 0;
+        this.ruleFutureDrawDebt = 0;
         this.skipBattlePhase = false;
 
         // ---- 新增：回合级限制追踪 ----
@@ -115,11 +126,21 @@ export class Player {
     }
 
     drawCard() {
-        if (this.deck.length === 0) {
+        if (this.ruleFutureDrawDebt > 0) {
+            this.ruleFutureDrawDebt--;
+            const result = { success: true, skipped: true, message: `预支登台：${this.name}偿还1次抽牌，尚欠${this.ruleFutureDrawDebt}次` };
+            this._onRuleDrawSkipped?.(result);
+            return result;
+        }
+        const source = this._onRuleDrawSource?.() || this;
+        if (source === this && source.deck.length === 0) this._onRuleEmptyDeck?.();
+        if (source.deck.length === 0) {
             this.deckOut = true;
             return { success: false, message: `${this.name} 无牌可抽，决斗失败`, deckOut: true };
         }
-        const card = this.deck.shift();
+        const card = this._onRuleDrawPick?.(source) || source.deck.shift();
+        const routed = this._onRuleDrawn?.(card);
+        if (routed) return { success: true, ...routed, card };
         this.hand.push(card);
         return { success: true, message: `${this.name} 抽到了 ${card.name}`, card };
     }
@@ -153,6 +174,7 @@ export class Player {
     heal(amount) {
         const poisoned = this.monsterZone.some(card => Number(card?.themedState?.statuses?.venom) > 0);
         const heal = Math.max(0, Math.floor((Number(amount) || 0) / (poisoned ? 2 : 1)));
+        if (this._onRuleHealing?.(heal)) return;
         this.lp = Math.min(this.maxLp, this.lp + heal);
     }
 
@@ -214,6 +236,7 @@ export class Player {
     }
 
     _recalcCardStats(card) {
+        if (card.type === "rule") return;
         let atkBonus = 0;
         let defBonus = 0;
         for (const buff of (card.permanentBuffs || [])) {

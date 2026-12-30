@@ -35,12 +35,12 @@ export const listWords = (category, limit = 300) => request.get('/words/list', {
 export const listWordCategories = () => request.get('/words/categories')
 export const getWordStats = () => request.get('/words/stats')
 
-export const listWrongWords = () => request.get('/wrong-words')
+export const listWrongWords = (page = 0, size = 200) => request.get('/wrong-words', { params: { page, size } })
 export const addWrongWord = data => request.post('/wrong-words', data)
 export const deleteWrongWord = id => request.delete(`/wrong-words/${id}`)
 export const clearWrongWords = () => request.delete('/wrong-words/clear')
 
-export const listFavoriteWords = () => request.get('/favorite-words')
+export const listFavoriteWords = (page = 0, size = 200) => request.get('/favorite-words', { params: { page, size } })
 export const addFavoriteWord = data => request.post('/favorite-words', data)
 export const deleteFavoriteWord = id => request.delete(`/favorite-words/${id}`)
 export const clearFavoriteWords = () => request.delete('/favorite-words/clear')
@@ -51,7 +51,7 @@ export const deleteMasteredWord = (wordId, wordType) => request.delete('/mastere
 export const recordLearningStatus = data => request.post('/learning-status', data)
 export const getLearningStatusSummary = () => request.get('/learning-status/summary')
 
-export const listUserWords = keyword => request.get('/user-words', { params: { keyword } })
+export const listUserWords = (keyword, page = 0, size = 200) => request.get('/user-words', { params: { keyword, page, size } })
 export const addUserWord = data => request.post('/user-words', data)
 export const updateUserWord = (id, data) => request.put(`/user-words/${id}`, data)
 export const deleteUserWord = id => request.delete(`/user-words/${id}`)

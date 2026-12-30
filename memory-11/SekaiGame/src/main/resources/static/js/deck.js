@@ -44,7 +44,14 @@ export function validateDeck(deck, cardDatabase, collection) {
     if ((deck.side || []).length > DECK_RULES.MAX_SIDE) result.errors.push(`副卡组最多${DECK_RULES.MAX_SIDE}张`);
 
     const counts = {};
-    for (const id of deck.main) { counts[id] = (counts[id] || 0) + 1; }
+    for (const [slot, ids] of [["main", deck.main], ["extra", deck.extra || []], ["side", deck.side || []]]) {
+        for (const id of ids) {
+            const card = dbMap.get(id);
+            const extra = ["fusion", "synchro", "xyz", "link"].includes(card?.type);
+            if (card && slot !== "side" && extra !== (slot === "extra")) result.errors.push(card.name + "不属于此卡组区域");
+            counts[id] = (counts[id] || 0) + 1;
+        }
+    }
     for (const [id, count] of Object.entries(counts)) {
         const card = dbMap.get(id);
         if (!card) { result.errors.push(`${id} 不存在于卡牌数据库`); continue; }
@@ -56,7 +63,7 @@ export function validateDeck(deck, cardDatabase, collection) {
         }
     }
 
-    let monsters = 0, spells = 0, traps = 0;
+    let monsters = 0, spells = 0, traps = 0, rules = 0;
     let totalAtk = 0, totalDef = 0, monsterCount = 0;
     const attrDist = {}, levelDist = {}, rarityDist = {};
     for (const id of deck.main) {
@@ -65,12 +72,13 @@ export function validateDeck(deck, cardDatabase, collection) {
         if (c.type === "monster") { monsters++; totalAtk += c.attack || 0; totalDef += c.defense || 0; monsterCount++; }
         else if (c.type === "spell") spells++;
         else if (c.type === "trap") traps++;
-        attrDist[c.attribute] = (attrDist[c.attribute] || 0) + 1;
+        else if (c.type === "rule") rules++;
+        if (c.attribute) attrDist[c.attribute] = (attrDist[c.attribute] || 0) + 1;
         if (c.level) levelDist[c.level] = (levelDist[c.level] || 0) + 1;
         rarityDist[c.rarity] = (rarityDist[c.rarity] || 0) + 1;
     }
     result.stats = {
-        total: deck.main.length, monsters, spells, traps,
+        total: deck.main.length, monsters, spells, traps, rules,
         attributeDistribution: attrDist, levelDistribution: levelDist, rarityDistribution: rarityDist,
         averageMonsterAttack: monsterCount > 0 ? Math.round(totalAtk / monsterCount) : 0,
         averageMonsterDefense: monsterCount > 0 ? Math.round(totalDef / monsterCount) : 0,
@@ -89,7 +97,7 @@ export function createRuntimeDeck(deckDefinition, cardDatabase) {
     const runtime = [];
     for (const id of deckDefinition.main) {
         const card = dbMap.get(id);
-        if (card && card.enabled !== false) {
+        if (card && (card.enabled !== false || card.testOnly)) {
             runtime.push(createCardInstance(card));
         }
     }
@@ -99,7 +107,7 @@ export function createRuntimeDeck(deckDefinition, cardDatabase) {
 export function buildSuggestedDeck({ collection, cardDatabase, attribute = null, strategy = "balanced", size = 40 }) {
     const dbMap = buildMap(cardDatabase);
     const available = cardDatabase.filter(c => {
-        if (c.enabled === false) return false;
+        if (c.enabled === false && !c.testOnly) return false;
         if (attribute && c.attribute !== attribute && c.type === "monster") return false;
         return (collection.cards[c.id] || 0) > 0;
     });

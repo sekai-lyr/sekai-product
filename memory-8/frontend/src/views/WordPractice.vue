@@ -328,13 +328,13 @@ async function setRound(size) {
     if (sourceMode.value === 'smart') {
       queue.value = await getSmartQueue(roundSize.value)
     } else if (sourceMode.value === 'wrong') {
-      const wrongs = await listWrongWords()
+      const wrongs = await listWrongWords(0, 500)
       queue.value = shuffle(wrongs)
         .filter(item => !isMastered(item.wordId, item.wordType || 'public'))
         .slice(0, roundSize.value)
-        .map(item => ({ ...item, id: item.wordId, wordId: item.wordId, wordType: item.wordType || 'public' }))
+        .map(item => ({ id: item.wordId, wordId: item.wordId, english: item.english, wordType: item.wordType || 'public' }))
     } else if (sourceMode.value === 'user') {
-      const userWords = await listUserWords('')
+      const userWords = await listUserWords('', 0, 500)
       queue.value = shuffle(userWords)
         .filter(item => !isMastered(item.id, 'user'))
         .slice(0, roundSize.value)

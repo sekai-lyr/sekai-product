@@ -73,12 +73,15 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public List<Lesson> getLessonsByCourseId(Long courseId, Long userId) {
         List<SekaiLearnLessonDO> lessons = lessonMapper.findByCourseId(courseId);
+        Map<Long, String> statusByLesson = new HashMap<>();
+        if (userId != null) {
+            for (SekaiLearnUserProgressDO progress : progressMapper.findByUserIdAndCourseId(userId, courseId)) {
+                statusByLesson.put(progress.getLessonId(), progress.getStatus());
+            }
+        }
         return lessons.stream().map(l -> {
             Lesson lesson = toModel(l);
-            if (userId != null) {
-                SekaiLearnUserProgressDO progress = progressMapper.findByUserAndLesson(userId, l.getId());
-                lesson.setProgressStatus(progress != null ? progress.getStatus() : "not_started");
-            }
+            lesson.setProgressStatus(statusByLesson.getOrDefault(l.getId(), "not_started"));
             return lesson;
         }).collect(Collectors.toList());
     }
@@ -98,20 +101,11 @@ public class CourseServiceImpl implements CourseService {
     }
 
     private void fillResourceCount(Course course) {
-        List<SekaiLearnResourceDO> resources = resourceMapper.findByCourseId(course.getId());
-        course.setResourceCount(resources.size());
+        course.setResourceCount(resourceMapper.countByCourseId(course.getId()));
     }
 
     private void fillCourseProgress(Course course, Long userId) {
-        List<SekaiLearnLessonDO> lessons = lessonMapper.findByCourseId(course.getId());
-        int completed = 0;
-        for (SekaiLearnLessonDO lesson : lessons) {
-            SekaiLearnUserProgressDO progress = progressMapper.findByUserAndLesson(userId, lesson.getId());
-            if (progress != null && "completed".equals(progress.getStatus())) {
-                completed++;
-            }
-        }
-        course.setCompletedLessons(completed);
+        course.setCompletedLessons(progressMapper.countCompletedByUserIdAndCourseId(userId, course.getId()));
     }
 
     private Subject toModel(SekaiLearnSubjectDO subjectDO) {

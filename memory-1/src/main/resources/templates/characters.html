@@ -1,45 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>二次元数据锡通 - 人物</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <meta name="theme-color" content="#0b0c0e">
-</head>
+<head th:replace="~{fragments/common :: head('二次元数据锡通 - 人物')}"></head>
 <body>
 <!-- THESIS: 人物图鉴不把角色压缩成头像墙，而是让姓名、原名、声优和所属番剧成为可检索的档案字段。 OWN-WORLD: 深色档案室、幽灵段码、暖橙红强调色、软角边框和真实本地素材。 STORY: 用户先按关键词或作品筛选，再从立绘进入角色记录和编辑状态。 FIRST VIEWPORT: 入口标题、双条件检索和新增动作占据上方，下面以大图立绘和紧凑元数据形成索引。 FORM: 候选 5，七段数码显示器家族，seed 35146822。 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
-<nav class="top-nav" aria-label="主导航">
-    <a class="nav-brand" href="/home">
-        <span class="nav-logo">SDO</span>
-        <span>
-            <span class="nav-title">二次元数据锡通</span>
-            <span class="nav-subtitle">Sekai Data Object</span>
-        </span>
-    </a>
-    <div class="nav-links">
-        <a href="/home">首页</a>
-        <a href="/series">番剧</a>
-        <a href="/characters" class="active">人物</a>
-        <a href="/quotes">台词</a>
-    </div>
-    <div class="nav-user">
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题">浅色</button>
-        <span class="user-nick" th:text="${loginUser.nickName != null and !loginUser.nickName.isEmpty() ? loginUser.nickName : loginUser.userName}">成员</span>
-        <a href="/logout" class="logout-link">退出</a>
-        <button class="mobile-menu-toggle" type="button" data-mobile-menu aria-expanded="false" aria-controls="mobileNavPanel">菜单</button>
-    </div>
-</nav>
-<nav id="mobileNavPanel" class="mobile-nav-panel" aria-label="移动端导航" hidden>
-    <a href="/home">首页</a>
-    <a href="/series">番剧</a>
-    <a href="/characters" class="active">人物</a>
-    <a href="/quotes">台词</a>
-</nav>
+<th:block th:replace="~{fragments/common :: nav('characters')}"></th:block>
 
 <main class="container">
-    <div class="flash-message success" th:if="${message}" th:text="${message}" role="status" aria-live="polite"></div>
-    <div class="flash-message error" th:if="${error}" th:text="${error}" role="alert"></div>
+    <th:block th:replace="~{fragments/common :: flash}"></th:block>
 
     <header class="page-head">
         <h1>人物图鉴</h1>
@@ -71,7 +38,7 @@
             <h2 id="add-character-title">新增人物</h2>
             <span>姓名和所属关系是必填之外的核心信息</span>
         </div>
-        <form method="post" action="/characters/add" enctype="multipart/form-data">
+        <form method="post" th:action="@{/characters/add}" enctype="multipart/form-data">
             <div class="form-grid">
                 <div class="field">
                     <label for="seriesId">所属番剧</label>
@@ -162,6 +129,10 @@
                                 <label th:for="${'editImageUrl__' + character.id}">立绘图片 URL</label>
                                 <input th:id="${'editImageUrl__' + character.id}" type="url" name="imageUrl" th:value="${character.imageUrl}">
                             </div>
+                            <div class="field">
+                                <label th:for="${'editImageFile__' + character.id}">或上传新立绘</label>
+                                <input th:id="${'editImageFile__' + character.id}" type="file" name="imageFile" accept="image/*">
+                            </div>
                             <div class="field wide">
                                 <label th:for="${'editDescription__' + character.id}">人物简介</label>
                                 <textarea th:id="${'editDescription__' + character.id}" name="description" rows="3" th:text="${character.description}"></textarea>
@@ -182,7 +153,7 @@
     </nav>
 </main>
 
-<footer class="page-footer">© 2026 Sekai Data Object / 二次元数据锡通</footer>
-<script th:src="@{/js/app.js}" src="/js/app.js"></script>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
 </body>
 </html>

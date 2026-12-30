@@ -1,3 +1,4 @@
+import { hasRule, ruleAllowsEffect } from "./rule-cards.js";
 import { createCardInstance } from "./model.js";
 import { GAME_CONFIG, MONSTER_POSITION } from "./constants.js";
 import { AILMENTS, DOMAIN_DEFS, applyAilment, ailmentStacks, ailmentValue, removeAilment, cleanseAilments, tickAilments, activeDomain } from "./status-effects.js";
@@ -193,11 +194,14 @@ function move(card, from, to) {
  * （攻守修正、已受伤数值、表示形式），否则它会带着旧战斗数据"复活"。
  */
 function moveReset(ctx, card, from, to) {
+    if (hasRule(ctx.gameState, "closed_grave") && ctx.gameState.players.some(p => from === p.graveyard)
+        && ctx.gameState.players.some(p => to === p.hand)) return false;
     if (!card) return false;
     ctx.engine.resetFieldCard(card);
     return move(card, from, to);
 }
 function summon(ctx, card, from, { seal = true } = {}) {
+    if (hasRule(ctx.gameState, "closed_grave") && ctx.gameState.players.some(p => from === p.graveyard)) return;
     from.splice(from.indexOf(card), 1);
     ctx.engine.resetFieldCard(card);
     card.position = MONSTER_POSITION.DEFENSE;
@@ -248,13 +252,15 @@ function forgoAttack(card) {
 
 export function canResolveThemedEffect(ctx) {
     const { effect: e, player: p, card: c } = ctx;
+    if (!ruleAllowsEffect(ctx.gameState, e)) return false;
     if (e.type !== "themedAction") return true;
     const par = themedActionParams(e);
     const space = p.monsterZone.length < GAME_CONFIG.MAX_MONSTER_ZONE && !p.cannotSpecialSummonThisTurn;
+    const drawsAvailable = () => p.deck.length + (p.ruleFutureDrawDebt || 0);
     switch (e.action) {
         case "ensemble": return p.monsterZone.includes(c) && c.faceUp && !c.hasAttackedThisTurn
             && new Set(p.monsterZone.filter(x => x.faceUp).map(x => x.attribute)).size >= par.count
-            && p.graveyard.some(x => x !== c && x.type === "monster") && p.deck.length + 1 >= par.draw;
+            && p.graveyard.some(x => x !== c && x.type === "monster") && drawsAvailable() + 1 >= par.draw;
         case "tempoStrike": return p.monsterZone.includes(c) && c.faceUp && !c.hasAttackedThisTurn
             && c.position === MONSTER_POSITION.ATTACK && !c.cannotAttack
             && !(c.themedState?.frozenUntil >= ctx.gameState.turn) && !(c.themedState?.paralyzedUntil >= ctx.gameState.turn)
@@ -285,7 +291,7 @@ export function canResolveThemedEffect(ctx) {
         case "dice": return true;
         case "scry": return p.deck.length > 0;
         case "mindgame": return ctx.opponent.hand.length > 0;
-        case "emotion": return p.monsterZone.includes(c) && p.deck.length >= Math.max(1, par.draw || 0);
+        case "emotion": return p.monsterZone.includes(c) && drawsAvailable() >= Math.max(1, par.draw || 0);
         case "infinity": return p.monsterZone.includes(c);
         case "burst": return p.lp > par.cost && !!enemy(ctx);
         case "charge": return p.monsterZone.includes(c) && (c.themedState?.charges || 0) < 3;
@@ -294,7 +300,7 @@ export function canResolveThemedEffect(ctx) {
         case "ambush": return p.spellTrapZone.length < GAME_CONFIG.MAX_SPELL_TRAP_ZONE && !!last(p.graveyard, x => x.type === "trap" && x !== c);
         case "token": return space;
         case "exchange": return !p.cannotSpecialSummonThisTurn && !!ally(ctx) && p.hand.some(x => lowMonster(x, par.limit));
-        case "chorus": return new Set(p.monsterZone.filter(x => x.faceUp).map(x => x.attribute)).size >= par.count && p.deck.length >= Math.max(1, par.draw || 0);
+        case "chorus": return new Set(p.monsterZone.filter(x => x.faceUp).map(x => x.attribute)).size >= par.count && drawsAvailable() >= Math.max(1, par.draw || 0);
         case "sanctuary": return p.graveyard.some(x => x !== c);
         case "purify": return ctx.opponent.graveyard.length > 0 || p.monsterZone.some(hasAilments);
         case "disarm": return ctx.opponent.spellTrapZone.some(x => x.faceDown);
@@ -304,7 +310,7 @@ export function canResolveThemedEffect(ctx) {
             ? (p.monsterZone.includes(c) || p.graveyard.includes(c)) && p.lp > 800
             : !!enemy(ctx);
         case "inherit": return p.graveyard.includes(c) && p.deck.some(x => lowMonster(x, par.limit) && x.attribute === c.attribute);
-        case "devour": return p.lp > par.cost && p.deck.length >= 2;
+        case "devour": return p.lp > par.cost && drawsAvailable() >= 2;
         case "timeStop": return p.lp > par.cost && ctx.opponent.monsterZone.some(x => x.faceUp);
         case "domain": return p.monsterZone.includes(c) && p.lp > (par.cost || DOMAIN_DEFS[par.field]?.cost || 0);
         case "intercept": case "mirror": case "rescue": case "reversal": case "retreat": case "reprisal": return !!ctx.battle;
@@ -601,7 +607,7 @@ export const themedEffectHandlers = {
                 if (par.heal) p.heal(par.heal);
                 break;
             }
-            case "returnSelf": p.takeDamage(800); ctx.engine.resetFieldCard(c); move(c, p.graveyard, p.hand); break;
+            case "returnSelf": if (hasRule(game, "closed_grave")) break; p.takeDamage(800); ctx.engine.resetFieldCard(c); move(c, p.graveyard, p.hand); break;
             case "exile": {
                 if (par.self) {
                     p.takeDamage(800);
@@ -712,11 +718,11 @@ export function resolveThemedTurnEnd(engine, endingPlayer) {
     for (const p of engine.state.players) {
         for (const c of [...p.monsterZone]) {
             const s = c.themedState || {};
-            if (s.poisonTurn === turn) { delete s.poisonTurn; const damage = Number(s.poisonDamage) || 600; delete s.poisonDamage; p.takeDamage(damage); engine.emit("onPoisonDamage", { card: c, damage }); }
+            if (s.poisonTurn === turn) { delete s.poisonTurn; const damage = Number(s.poisonDamage) || 600; delete s.poisonDamage; p.takeDamage(damage); engine.emit("onPoisonDamage", { card: c, damage, owner: p, status: "venom" }); }
             if (s.bombTurn === turn) {
                 delete s.bombTurn;
                 const damage = Number(s.bombDamage) || 0; delete s.bombDamage;
-                if (damage) { p.takeDamage(damage); engine.emit("onPoisonDamage", { card: c, damage }); }
+                if (damage) { p.takeDamage(damage); engine.emit("onPoisonDamage", { card: c, damage, owner: p, status: "detonate" }); }
                 engine.destroyFieldMonster(p, c);
             }
             for (const key of ["sealedUntil", "frozenUntil", "paralyzedUntil", "shelterUntil", "piercingUntil", "wardUntil", "infinityUntil"]) {

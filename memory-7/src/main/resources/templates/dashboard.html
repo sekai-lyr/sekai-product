@@ -23,7 +23,7 @@
         </nav>
         <div class="sidebar-foot">
             <div class="account-chip"><span class="account-avatar" aria-hidden="true">S</span><span th:text="${loginUser.nickName != null ? loginUser.nickName : loginUser.userName}">sekai</span></div>
-            <a class="logout-link" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
+            <a class="logout-link" th:href="@{/logout(_csrf=${_csrf})}" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
         </div>
     </aside>
 

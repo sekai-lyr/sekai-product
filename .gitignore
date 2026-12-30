@@ -67,3 +67,32 @@ memory-5/qa-output/
 memory-5/.easyclaw/
 memory-5/.workbuddy/
 memory-5/logs/
+
+# local tooling / browser profiles / sensitive config (2026-12)
+**/.impeccable/
+**/.easyclaw/
+**/application-local.properties
+memory-12/SekaiLearning/seed/seed_8_lessons.sql
+
+# staging bundles, archives, caches & fetched 3D city tiles (2026-12)
+deployment-staging-*/
+data/*.db
+memory-17/*.tar.gz
+memory-17/.sekai-landing-stage/
+memory-17/.sekai-stage/
+memory-17/sekai-compact-stage-*/
+memory-17/sekai-shibuya-staging/
+memory-17/stage-characters-*/
+memory-17/tokyo-stage-*/
+memory-17/sekai/city/
+sekai-shibuya/.deploy-build/
+sekai-shibuya/.npm-cache/
+sekai-shibuya/.qa/
+sekai-shibuya/preview-data/
+sekai-shibuya/district-preview/
+sekai-shibuya/district-candidates/
+sekai-shibuya/public/city/
+sekai-shibuya/python-runtime/
+sekai-shibuya/temp/
+sekai-shibuya/*.tar.gz
+sekai-shibuya/*.zip

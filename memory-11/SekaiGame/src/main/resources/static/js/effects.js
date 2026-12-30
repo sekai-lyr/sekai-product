@@ -1,4 +1,6 @@
+import { statusVisualQueue } from "./status-visual-timing.js";
 import { playCardTransfer } from "./card-transfer.js";
+import { getEffectVisualReceipt, effectPerformanceTarget } from "./effect-visual-receipts.js";
 import { getDuelMotion, motionGeneration, createEffectElement, scheduleVisual as setTimeout, scheduleVisualFrame as requestAnimationFrame } from "./duel-motion.js";
 /**
  * effects.js
@@ -9,10 +11,10 @@ import { getDuelMotion, motionGeneration, createEffectElement, scheduleVisual as
 import { getMonsterCinematicProfile } from "./monster-cinematics.js?v=1.1.1";
 import { themedActionParams } from "./themed-effects.js";
 import { playSound } from "./audio.js?v=1.0.0";
-import { sekaiCardBackHtml } from "./card-view.js?v=1.2.0-bca";
+import { sekaiCardBackHtml, statusVisualHtml } from "./card-view.js?v=1.2.0-bca";
 import { getAttackProfile } from "./attack-fx-profiles.js?v=1.0.0";
 import { playCardAttack } from "./attack-fx.js?v=1.0.0";
-import { playCardPerformance } from "./card-performance-fx.js?v=18-independent-atlases";
+import { playCardPerformance, SHAPES } from "./card-performance-fx.js?v=18-independent-atlases";
 import { getCardPerformance } from "./card-performance.js?v=15-independent-atlases";
 import { getAuthoredScene } from "./authored-card-scenes.js?v=26-independent-atlases";
 
@@ -96,6 +98,11 @@ const RULE_VISUALS = {
 };
 
 export const THEMED_ACTION_VISUALS = {
+    freeze:   { label: "冻结", motion: "shield", color: "#a6edff", accent: "#e4ffff" },
+    seal:     { label: "封印", motion: "shield", color: "#c2abc9", accent: "#43334e" },
+    shelter:  { label: "庇护", motion: "shield", color: "#b4f5ef", accent: "#4cabb2" },
+    ward:     { label: "防护", motion: "shield", color: "#ccfffa", accent: "#60a8cd" },
+    pierce:   { label: "贯穿", motion: "sweep", color: "#ffedb6", accent: "#bb9258" },
     ignite:   { label: "IGNITE", motion: "rise", color: "#ff7a3c", accent: "#ffd36b" },
     venom:    { label: "VENOM", motion: "fall", color: "#9d6bff", accent: "#7dffa8" },
     bleed:    { label: "BLEED", motion: "sweep", color: "#ff4f70", accent: "#ff9b8a" },
@@ -272,7 +279,7 @@ function showStatusMark(target, key, effect) {
     removeAfter(mark, 1250);
 }
 
-function resolveRuleTargets(effect, origin, ownerIndex = 0) {
+function resolveRuleTargets(effect, origin, ownerIndex = 0, explicitTarget = null) {
     const key = themedVisualKey(effect);
     const effectType = String(effect.type || "").toLowerCase();
     const ownPrefix = ownerIndex === 1 ? "#opponent-area" : "#player-area";
@@ -287,14 +294,20 @@ function resolveRuleTargets(effect, origin, ownerIndex = 0) {
     const ownHp = document.querySelector(`${ownPrefix} .hp-bar-wrap`);
     const enemyHp = document.querySelector(`${enemyPrefix} .hp-bar-wrap`);
     const enemyMonsterTarget = document.querySelector(`${enemyMonster}[data-instance-id]`);
+    const allMonsters = selector => [...document.querySelectorAll(`${selector}[data-instance-id]`)].map(target => ({ target, key }));
+    if (effectType === "damageandheal") return [{ target: explicitTarget || enemyMonsterTarget || enemyHp, key: "damage" }, { target: ownHp, key: "heal" }];
+    if (explicitTarget) return [{ target: explicitTarget, key }];
+    if (["damageallenemymonsters", "destroyallenemymonsters", "debuffallenemyattack", "freezeall"].includes(effectType)) return allMonsters(enemyMonster);
+    if (["buffallalliesattack", "groupbuff", "protectallies"].includes(effectType)) return allMonsters(ownMonster);
     // 主题动作按"打在目标卡上"落点：指向敌方的动作锚定 data-atk 最高的敌方怪兽槽
     if (effectType === "themedaction" && THEMED_ACTION_VISUALS[effect.action]) {
         const enemySlots = typeof document.querySelectorAll === "function"
             ? [...document.querySelectorAll(`${enemyMonster}[data-instance-id]`)]
             : [document.querySelector(`${enemyMonster}[data-instance-id]`)].filter(Boolean);
-        const strongest = () => enemySlots.slice()
+        const strongest = () => enemySlots.filter(slot => !slot.classList?.contains("face-down-set") && slot.dataset?.cannotBeTargeted !== "true")
             .sort((a, b) => (Number(b.dataset?.atk) || 0) - (Number(a.dataset?.atk) || 0))[0];
-        if (effect.action === "infinity") return origin ? [{ target: origin, key }] : [];
+        if (["infinity", "ensemble", "tempoStrike"].includes(effect.action)) return origin ? [{ target: origin, key }] : [];
+        if (effect.action === "combust") return [{ target: enemyHp, key }];
         if (effect.action === "exile" && effect.params?.self) return origin ? [{ target: origin, key }] : [];
         if (effect.action === "paralyze") {
             if (effect.params?.count === "all") {
@@ -307,7 +320,7 @@ function resolveRuleTargets(effect, origin, ownerIndex = 0) {
             const target = strongest();
             return target ? [{ target, key }] : [];
         }
-        if (["ignite", "venom", "bleed", "curse", "exile", "detonate"].includes(effect.action)) {
+        if (["ignite", "venom", "bleed", "curse", "exile", "detonate", "railgun"].includes(effect.action)) {
             const target = strongest();
             return target ? [{ target, key }] : [];
         }
@@ -326,7 +339,6 @@ function resolveRuleTargets(effect, origin, ownerIndex = 0) {
     if (effectType === "banishenemygraveyard") {
         return [{ target: document.querySelector(enemyGraveyard), key: "banish" }];
     }
-    if (effectType === "damageandheal") return [{ target: enemyMonsterTarget || enemyHp, key: "damage" }, { target: ownHp, key: "heal" }];
     if (effectType === "damagebothplayers") return [{ target: ownHp, key: "damage" }, { target: enemyHp, key: "damage" }];
     if (effectType === "reducedamage") return [{ target: ownHp, key: "guard" }];
     if (effectType === "discardcards") return [{ target: document.querySelector(enemyHand), key: "weaken" }];
@@ -344,81 +356,130 @@ function resolveRuleTargets(effect, origin, ownerIndex = 0) {
     return [{ target: document.getElementById("battlefield"), key }];
 }
 
-export function playRuleDrivenEffect(cardOrEffect, origin = null, ownerIndex = 0, explicitTarget = null) {
+export function playRuleDrivenEffect(cardOrEffect, origin = null, ownerIndex = 0, explicitTarget = null, resolvedReceipt = null) {
     if (!isBrowser) return false;
     const effect = cardOrEffect?.effects?.[0] || cardOrEffect?.effect || cardOrEffect || {};
     const battleScreen = document.getElementById("battle-screen");
     if (!battleScreen) return;
 
-    const targets = (explicitTarget
-        ? [{ target: explicitTarget, key: themedVisualKey(effect) }]
-        : resolveRuleTargets(effect, origin, ownerIndex)).filter(item => item.target);
+    const receipt = resolvedReceipt || getEffectVisualReceipt(cardOrEffect, effect);
+    if (cardOrEffect?.instanceId && !receipt) return false;
+    if (receipt?.played) return receipt.targets.length > 0;
+    if (receipt) { receipt.played = true; origin = receipt.origin || origin; ownerIndex = receipt.ownerIndex; }
+    const targets = (receipt ? receipt.targets : resolveRuleTargets(effect, origin, ownerIndex, explicitTarget)).filter(item => item.target);
     if (!targets.length) return false;
-    if (effect.type === "themedAction" && effect.skillName) showSkillBanner(effect.skillName, effect.skillLabel, effect.action);
-    // 主题动作音效：赌运麻痹的结果已由 coin 音覆盖，跳过规避双重发声
-    if (effect.type === "themedAction" && !(effect.action === "paralyze" && effect.params?.gamble === true)) {
-        const actionSound = THEMED_ACTION_SOUNDS[effect.action];
-        if (actionSound) playSound(actionSound);
-    }
-    if (effect.type === "themedAction" && effect.action === "domain") {
-        playDomainCinematic(effect.params?.field, cardOrEffect?.name, ownerIndex);
-    }
-    for (const { target, key } of targets) {
-        const visual = THEMED_ACTION_VISUALS[key] || RULE_VISUALS[key];
-        const rect = getRect(target);
-        const centerX = rect.width ? rect.left + rect.width / 2 : window.innerWidth / 2;
-        const centerY = rect.height ? rect.top + rect.height / 2 : window.innerHeight / 2;
-        const sourceRect = getRect(origin);
-        const sourceX = sourceRect.width ? sourceRect.left + sourceRect.width / 2 : centerX;
-        const sourceY = sourceRect.height ? sourceRect.top + sourceRect.height / 2 : centerY;
-        const layer = createEffectElement("div");
-        layer.className = `rule-fx rule-fx-${visual.motion} rule-fx-local`;
-        layer.style.cssText = `--rule-x:${centerX}px;--rule-y:${centerY}px;--rule-color:${visual.color};--rule-accent:${visual.accent};--rule-width:${Math.max(80, rect.width)}px;`;
-        const routeDx = centerX - sourceX;
-        const routeDy = centerY - sourceY;
-        const routeLength = Math.hypot(routeDx, routeDy);
-        layer.style.setProperty("--rule-source-x", `${sourceX}px`);
-        layer.style.setProperty("--rule-source-y", `${sourceY}px`);
-        layer.style.setProperty("--rule-route-length", `${routeLength}px`);
-        layer.style.setProperty("--rule-route-angle", `${Math.atan2(routeDy, routeDx) * 180 / Math.PI}deg`);
-        battleScreen.dataset.lastRuleRouteLength = String(Math.round(routeLength));
-        battleScreen.dataset.lastRuleRouteDirection = `${Math.round(sourceX)},${Math.round(sourceY)}->${Math.round(centerX)},${Math.round(centerY)}`;
-        layer.innerHTML = `${routeLength > 16 ? '<div class="rule-fx-route"><i></i></div><div class="rule-fx-source"></div>' : ""}<div class="rule-fx-core"></div><div class="rule-fx-ring"></div><div class="rule-fx-title"><strong>${visual.label}</strong></div>`;
-        for (let i = 0; i < Math.ceil(12 * getDuelMotion().particleRatio); i++) {
-            const particle = createEffectElement("i");
-            const angle = Math.random() * Math.PI * 2;
-            const distance = 55 + Math.random() * 150;
-            particle.style.cssText = `--px:${Math.cos(angle) * distance}px;--py:${Math.sin(angle) * distance}px;--delay:${Math.random() * .18}s;--size:${2 + Math.random() * 5}px;`;
-            layer.appendChild(particle);
+    const statusMaterials = new Map(targets.map(item => [item.key, statusVisualHtml(item.key)]));
+    const render = () => {
+        if (effect.status) playSound("statusTick");
+        if (!effect.status && effect.skillName && (effect.type === "themedAction" || cardOrEffect.type === "monster")) showSkillBanner(effect.skillName, effect.skillLabel, effect.action, cardOrEffect);
+        // 主题动作音效：赌运麻痹的结果已由 coin 音覆盖，跳过规避双重发声
+        if (effect.type === "themedAction" && !(effect.action === "paralyze" && effect.params?.gamble === true)) {
+            const actionSound = THEMED_ACTION_SOUNDS[effect.action];
+            if (actionSound) playSound(actionSound);
         }
-        // 坐标来自视口；挂在 body 上，避免战场运镜 transform 改写 fixed 的参考系。
-        document.body.appendChild(layer);
-        showStatusMark(target, key, effect);
-        target.classList?.add("rule-target-pulse");
-        if (visual.motion === "impact" && getDuelMotion().quality !== "low" && !getDuelMotion().reduced) {
-            battleScreen.classList.remove("rule-camera-impact");
-            void battleScreen.offsetWidth;
-            battleScreen.classList.add("rule-camera-impact");
+        if (effect.type === "themedAction" && effect.action === "domain") {
+            playDomainCinematic(effect.params?.field, cardOrEffect?.name, ownerIndex);
         }
-        removeAfter(layer, 1250);
-        setTimeout(() => {
-            target.classList?.remove("rule-target-pulse");
-            battleScreen.classList.remove("rule-camera-impact");
-        }, 850);
-    }
+        for (const { target, key, recipient } of targets) {
+            if (effect.status && key === "damage") showDamageNumber(target, effect.value, "damage");
+            const material = statusMaterials.get(key);
+            if (material) {
+                const bounds = getRect(target);
+                const impact = createEffectElement("div");
+                impact.className = `status-material-impact${key === "ignite" ? " burn-impact" : ""}`;
+                impact.dataset.statusVisual = key;
+                impact.style.cssText = `left:${bounds.left}px;top:${bounds.top}px;width:${bounds.width}px;height:${bounds.height}px;`;
+                impact.innerHTML = material;
+                document.body.appendChild(impact);
+                removeAfter(impact, 1500);
+            }
+            const visual = THEMED_ACTION_VISUALS[key] || RULE_VISUALS[key];
+            const rect = getRect(target);
+            const centerX = rect.width ? rect.left + rect.width / 2 : window.innerWidth / 2;
+            const centerY = rect.height ? rect.top + rect.height / 2 : window.innerHeight / 2;
+            const sourceRect = getRect(origin);
+            const sourceX = sourceRect.width ? sourceRect.left + sourceRect.width / 2 : centerX;
+            const sourceY = sourceRect.height ? sourceRect.top + sourceRect.height / 2 : centerY;
+            const layer = createEffectElement("div");
+            layer.className = `rule-fx rule-fx-${visual.motion} rule-fx-local${material ? " rule-fx-material" : ""}`;
+            layer.dataset.effectTarget = recipient?.instanceId || target.dataset?.instanceId || (recipient ? `${recipient.kind}:${recipient.ownerIndex}:${recipient.zone || "lp"}` : "");
+            layer.dataset.effectVisualKey = key;
+            layer.style.cssText = `--rule-x:${centerX}px;--rule-y:${centerY}px;--rule-color:${visual.color};--rule-accent:${visual.accent};--rule-width:${Math.max(80, rect.width)}px;`;
+            const routeDx = centerX - sourceX;
+            const routeDy = centerY - sourceY;
+            const routeLength = Math.hypot(routeDx, routeDy);
+            layer.style.setProperty("--rule-source-x", `${sourceX}px`);
+            layer.style.setProperty("--rule-source-y", `${sourceY}px`);
+            layer.style.setProperty("--rule-route-length", `${routeLength}px`);
+            layer.style.setProperty("--rule-route-angle", `${Math.atan2(routeDy, routeDx) * 180 / Math.PI}deg`);
+            battleScreen.dataset.lastRuleRouteLength = String(Math.round(routeLength));
+            battleScreen.dataset.lastRuleRouteDirection = `${Math.round(sourceX)},${Math.round(sourceY)}->${Math.round(centerX)},${Math.round(centerY)}`;
+            layer.innerHTML = `${routeLength > 16 ? '<div class="rule-fx-route"><i></i></div><div class="rule-fx-source"></div>' : ""}<div class="rule-fx-core"></div><div class="rule-fx-ring"></div><div class="rule-fx-title"><strong>${visual.label}</strong></div>`;
+            for (let i = 0; i < Math.ceil(12 * getDuelMotion().particleRatio); i++) {
+                const particle = createEffectElement("i");
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 55 + Math.random() * 150;
+                particle.style.cssText = `--px:${Math.cos(angle) * distance}px;--py:${Math.sin(angle) * distance}px;--delay:${Math.random() * .18}s;--size:${2 + Math.random() * 5}px;`;
+                layer.appendChild(particle);
+            }
+            // 坐标来自视口；挂在 body 上，避免战场运镜 transform 改写 fixed 的参考系。
+            document.body.appendChild(layer);
+            showStatusMark(target, key, effect);
+            target.classList?.add("rule-target-pulse");
+            if (visual.motion === "impact" && getDuelMotion().quality !== "low" && !getDuelMotion().reduced) {
+                battleScreen.classList.remove("rule-camera-impact");
+                void battleScreen.offsetWidth;
+                battleScreen.classList.add("rule-camera-impact");
+            }
+            removeAfter(layer, 1250);
+            setTimeout(() => {
+                target.classList?.remove("rule-target-pulse");
+                battleScreen.classList.remove("rule-camera-impact");
+            }, 850);
+        }
+    };
+    const statusTargets = targets.filter(item => statusMaterials.get(item.key));
+    const keys = statusTargets.map(item => item.recipient?.instanceId || item.target.dataset?.instanceId || cardOrEffect?.instanceId).filter(Boolean);
+    if (!keys.length && effect.status && (effect.statusCardId || cardOrEffect?.instanceId)) keys.push(effect.statusCardId || cardOrEffect.instanceId);
+    if (keys.length) statusVisualQueue.enqueue(keys, render);
+    else render();
     return true;
 }
 
 /**
  * 技能横幅：主题行动结算时展示「主动技」名称
  */
-export function showSkillBanner(skillName, label = "主动技", action = "") {
+export function showSkillBanner(skillName, label = "主动技", action = "", card = null) {
     if (!isBrowser || !skillName) return;
     const banner = createEffectElement("div");
     banner.className = "skill-banner";
-    banner.innerHTML = `<small>【${label}】</small><strong>${skillName}</strong>`;
+    const profile = getCardPerformance(card) || card;
+    const character = profile?.type === "monster" && profile.name && (card.image || profile.image);
+    const caption = document.createElement("small");
+    const title = document.createElement("strong");
+    caption.textContent = character ? profile.name : `【${label}】`;
+    title.textContent = skillName;
+    banner.append(caption, title);
+    if (character) {
+        banner.classList.add("character-skill");
+        banner.style.setProperty("--skill-ink", profile.colors?.[1] || "#ffe4ae");
+        const portrait = document.createElement("img");
+        portrait.alt = "";
+        portrait.src = new URL(card.image || profile.image, new URL("../", import.meta.url)).href;
+        portrait.style.objectPosition = card.objectPosition || "50% 28%";
+        portrait.onerror = () => portrait.remove();
+        banner.prepend(portrait);
+        const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        mark.setAttribute("viewBox", "-30 -30 60 60");
+        mark.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS(mark.namespaceURI, "path");
+        path.setAttribute("d", SHAPES[profile.motif]);
+        path.setAttribute("pathLength", "1");
+        mark.append(path);
+        if (SHAPES[profile.motif]) banner.append(mark);
+    }
     (document.querySelector(".battle-screen") || document.body).appendChild(banner);
-    removeAfter(banner, 950);
+    removeAfter(banner, character ? 1500 : 950);
 }
 
 /**
@@ -488,7 +549,7 @@ export function createCardBackHtml(card) {
  */
 export function animatePlayToZone(card, fromEl, targetSlot, htmlFn, options = {}) {
     if (!isBrowser || !card) return Promise.resolve();
-    return playCardTransfer(card, options.isCardBack ? createCardBackHtml(card) : htmlFn(card), fromEl, targetSlot || fromEl);
+    return playCardTransfer(card, options.isCardBack ? createCardBackHtml(card) : htmlFn(card), fromEl, targetSlot || fromEl, "play", options);
 }
 
 
@@ -1626,7 +1687,12 @@ export function showDamageNumber(container, value, type = "damage") {
     const el = createEffectElement("div");
     el.className = `damage-number ${type}`;
     el.textContent = type === "damage" ? `-${value}` : `+${value}`;
-    container.appendChild(el);
+    if (typeof container.appendChild === "function") container.appendChild(el);
+    else {
+        const rect = getRect(container);
+        el.style.cssText = `position:fixed;left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 2}px;z-index:230;`;
+        document.body.appendChild(el);
+    }
     removeAfter(el, 900);
 }
 
@@ -2141,7 +2207,7 @@ export function playCounterTrapV3(trapSlot, trapCard, attackerSlot = null, attac
  */
 export function playTrapActivationV5(trapSlot, trapCard) {
     if (!isBrowser || !trapSlot || !trapCard) return Promise.resolve();
-    const performance = playCardPerformance(trapCard, "trap", trapSlot);
+    const performance = playCardPerformance(trapCard, "trap", trapSlot, effectPerformanceTarget(trapCard) || trapSlot);
     if (authoredScene(trapCard, "trap")) {
         showAnnounceBanner("trap", "trap", trapCard.name || "陷阱");
         return performance;
@@ -2379,6 +2445,10 @@ export function playMonsterEffect(fieldSlot, attribute = "none", effectType = "n
     fieldSlot.appendChild(ring);
     removeAfter(ring, 750);
 
+    // In a live duel the receipt already plays on every actual recipient.
+    // Keep the activation aura here; legacy particles below guess from the source slot.
+    if (card?.instanceId) return;
+
     const battlefield = document.querySelector(".battlefield");
 
     // 根据效果类型添加额外粒子 + 镜头效果
@@ -2577,20 +2647,24 @@ export function playMonsterEffect(fieldSlot, attribute = "none", effectType = "n
 /**
  * 魔法卡发动特效（在屏幕中央播放，不依赖特定DOM元素）
  */
-export function playSpellEffectV2(fieldSlot, attribute = "none", cardName = "", effectType = "none", card = null, ownerIndex = 0) {
+export function playSpellEffectV2(fieldSlot, attribute = "none", cardName = "", effectType = "none", card = null, ownerIndex = 0, explicitTarget = null) {
     if (!isBrowser) return;
+    const effect = card?.effects?.[0] || card?.effect || { type: effectType };
+    const performanceSource = fieldSlot || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area");
+    const receipt = getEffectVisualReceipt(card, effect);
+    const performanceTarget = effectPerformanceTarget(card) || (receipt ? receipt.targets : card?.instanceId ? [] : resolveRuleTargets(effect, fieldSlot, ownerIndex, explicitTarget)).find(item => item.target)?.target || performanceSource;
     if (authoredScene(card || cardName, "spell")) {
         showAnnounceBanner("spell", attribute, cardName);
-        playRuleDrivenEffect(card || { name:cardName,type:effectType },fieldSlot,ownerIndex);
-        return playCardPerformance(card || cardName, "spell", fieldSlot || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area"));
+        playRuleDrivenEffect(card || { name:cardName,type:effectType },fieldSlot,ownerIndex,explicitTarget);
+        return playCardPerformance(card || cardName, "spell", performanceSource, performanceTarget);
     }
-    playCardPerformance(card || cardName, "spell", fieldSlot || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area"));
-    const effect = card?.effects?.[0] || card?.effect || { type: effectType };
+    playCardPerformance(card || cardName, "spell", performanceSource, performanceTarget);
     playCardThemeAccent(card || { name: cardName, type: "spell", attribute }, fieldSlot);
-    const hasRuleTarget = playRuleDrivenEffect(card || { name: cardName, type: effectType }, fieldSlot, ownerIndex);
+    const hasRuleTarget = playRuleDrivenEffect(card || { name: cardName, type: effectType }, fieldSlot, ownerIndex, explicitTarget);
 
     // 全屏通告
     showAnnounceBanner("spell", attribute, cardName);
+    if (card?.instanceId) return;
 
     const visualKey = ruleVisualKey(effect.type);
     const effectName = String(effect.type || "").toLowerCase();
@@ -3225,15 +3299,18 @@ export function playTrapEffectV2(fieldSlot, subtype = "counter", cardName = "", 
         return Promise.resolve();
     }
     if (!isBrowser) return;
+    const performanceSource = fieldSlot || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area");
+    const performanceTarget = effectPerformanceTarget(card) || performanceSource;
     if (authoredScene(card || cardName, "trap")) {
         showAnnounceBanner("trap", subtype, cardName);
         playRuleDrivenEffect(card || { name:cardName,type:effectType },fieldSlot,ownerIndex);
-        return playCardPerformance(card || cardName, "trap", fieldSlot || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area"));
+        return playCardPerformance(card || cardName, "trap", performanceSource, performanceTarget);
     }
-    playCardPerformance(card || cardName, "trap", fieldSlot || document.getElementById(ownerIndex === 0 ? "player-area" : "opponent-area"));
+    playCardPerformance(card || cardName, "trap", performanceSource, performanceTarget);
     playRuleDrivenEffect(card || { name: cardName, type: effectType }, fieldSlot, ownerIndex);
 
     showAnnounceBanner("trap", subtype, cardName);
+    if (card?.instanceId) return;
 
     const container = document.querySelector(".battle-screen") || document.body;
     const battlefield = document.querySelector(".battlefield");

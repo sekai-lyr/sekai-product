@@ -1,0 +1,37 @@
+# 构建上下文瘦身：仓库总量约 970MB，排除后只剩 jar + 少量资源，构建几秒完成
+# 注意：target/ 必须保留，Dockerfile 要从里面 COPY fat jar
+
+# 版本控制与 IDE
+.git
+.gitignore
+.idea
+.vscode
+.easyclaw
+.workbuddy
+
+# 本地密钥，绝对不能进镜像
+local-secret.properties
+
+# 大体积运行时目录
+/integrations
+/knowledge
+/outputs
+/uploads
+/data
+/.venv-clip
+
+# 运行时产生的数据库/日志文件
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+
+# 文档与素材
+/docs
+*.pptx
+*.mp4
+
+# 容器配置本身不需要进镜像
+docker-compose.yml
+.dockerignore
+Dockerfile

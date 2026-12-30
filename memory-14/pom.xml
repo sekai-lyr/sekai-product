@@ -29,6 +29,12 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- 与 Spring AI 1.0.9 的 schema 模块对齐，避免 DashScope 的旧传递版本抢占 -->
+			<dependency>
+				<groupId>com.github.victools</groupId>
+				<artifactId>jsonschema-generator</artifactId>
+				<version>4.37.0</version>
+			</dependency>
 			<dependency>
 				<groupId>org.springframework.ai</groupId>
 				<artifactId>spring-ai-bom</artifactId>

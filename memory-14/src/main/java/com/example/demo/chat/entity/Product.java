@@ -36,11 +36,14 @@ public class Product {
     @Column(name = "category_ids", length = 2000)
     private String categoryIds;
 
+    // 不要给 price/stock 设 Java 默认值：Jackson 反序列化缺字段时会保留默认值 0，
+    // 使 ProductController 的「null 即未填」校验永远失效，脏数据能直接入库。
+    // 需要补 0 的场景由 ProductService.save 统一兜底。
     @Column(name = "price")
-    private Double price = 0.00;
+    private Double price;
 
     @Column(name = "stock")
-    private Integer stock = 0;
+    private Integer stock;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

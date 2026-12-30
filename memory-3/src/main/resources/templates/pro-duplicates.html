@@ -54,7 +54,7 @@
                     </div>
                     <span th:text="${group.typeLabel}">类型</span>
                 </div>
-                <form method="post" action="/pro/duplicates/delete">
+                <form method="post" th:action="@{/pro/duplicates/delete}">
                     <input type="hidden" name="type" th:value="${group.type}">
                     <div class="duplicate-item-list">
                         <label th:each="item, iter : ${group.items}">

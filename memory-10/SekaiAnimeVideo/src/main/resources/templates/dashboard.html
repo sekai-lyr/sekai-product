@@ -29,7 +29,10 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
         <a href="/anime-hub">聚合</a>
         <a href="/dashboard" class="active">数据看板</a>
         <span class="nav-user" th:text="${loginUser.nickName}">Sekai</span>
-        <a href="/logout" class="nav-logout">退出</a>
+        <form action="/logout" method="post" class="nav-logout-form">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button type="submit" class="nav-logout">退出</button>
+        </form>
     </nav>
 </header>
 

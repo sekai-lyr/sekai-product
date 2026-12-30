@@ -1,4 +1,5 @@
 (() => {
+    const base = new URL("../", document.currentScript.src);
     const page=document.querySelector('[data-website-page]');if(!page)return;
     const admin=page.dataset.websitePage==='overview',status=document.querySelector('#website-status');
     let csrf='',offset=0;
@@ -7,7 +8,7 @@
     const element=(tag,text,className)=>{const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;};
     const duration=ms=>{const seconds=Math.floor(Number(ms || 0)/1000);return seconds>=3600?`${(seconds/3600).toFixed(1)}小时`:seconds>=60?`${(seconds/60).toFixed(1)}分钟`:`${seconds}秒`;};
     async function request(url,body){
-        const response=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Feedback-CSRF':csrf},body:JSON.stringify(body)});
+        const response=await fetch(new URL(url,base),body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Feedback-CSRF':csrf},body:JSON.stringify(body)});
         if(!response.ok)throw new Error(({401:'请先登录。',403:'没有权限或登录已过期，请刷新后重试。',429:'评论发布过于频繁，请一分钟后重试。',400:'请写2～1000个字符的评论。'}[response.status]) || '加载或保存失败，请稍后重试。');
         return response.json();
     }
@@ -24,14 +25,14 @@
             if(moderate){const actions=element('div','', 'website-review-actions');for(const [value,label] of [['approved','通过并公开'],['rejected','不公开／撤下']]){
                 if(item.status===value)continue;const button=element('button',label);button.type='button';button.addEventListener('click',async()=>{
                     if(!confirm(`${label}这条评论？`))return;button.disabled=true;
-                    try{await request(`/api/admin/feedback/${item.id}`,{status:value});await loadOverview();await loadReviews();status.textContent='审核状态已保存。';}catch(error){status.textContent=error.message;button.disabled=false;}
+                    try{await request(`api/admin/feedback/${item.id}`,{status:value});await loadOverview();await loadReviews();status.textContent='审核状态已保存。';}catch(error){status.textContent=error.message;button.disabled=false;}
                 });actions.append(button);}card.append(actions);}
             container.append(card);
         }
     }
     function pagination(items){document.querySelector('#review-prev').disabled=offset===0;document.querySelector('#review-next').disabled=items.length<20;document.querySelector('#review-page').textContent=`第${offset+1}页`;}
     async function loadReviews(){
-        const response=await request(admin?`/api/admin/feedback?status=${document.querySelector('#moderation-status').value}&page=${offset}`:`/api/feedback?page=${offset}`);
+        const response=await request(admin?`api/admin/feedback?status=${document.querySelector('#moderation-status').value}&page=${offset}`:`api/feedback?page=${offset}`);
         if(admin)reviews(document.querySelector('#moderation-reviews'),response.reviews,true);
         else{
             csrf=response.csrf;document.querySelector('#website-review-form').hidden=!response.loggedIn;document.querySelector('#feedback-login').hidden=response.loggedIn;
@@ -43,7 +44,7 @@
         for(const row of rows){const column=element('div','', 'website-trend-column'),bar=element('div','', 'website-trend-bar');bar.style.height=`${Number(row[field])/max*130}px`;column.append(element('span',format(row[field])),bar,element('span',row.day.slice(5)));container.append(column);}
     }
     async function loadOverview(){
-        const response=await request('/api/admin/overview');csrf=response.csrf;const data=response.data;
+        const response=await request('api/admin/overview');csrf=response.csrf;const data=response.data;
         const cards=document.querySelector('#overview-cards');cards.replaceChildren();
         for(const [label,value] of [['注册用户',data.registeredUsers],['今日登录用户',data.todayLogins],['近7天活跃用户',data.active7Days],['近5分钟活跃',data.recentActive],['播放次数（≥5秒）',data.plays],['听过的歌曲数',data.songsHeard],['累计听歌时长',duration(data.playedMs)],['今日听歌时长',duration(data.todayPlayedMs)],['评论总数',data.comments],['待审核评论',data.pending],['已公开评论',data.approved],['未公开评论',data.rejected]]){
             const card=element('article','', 'website-stat');card.append(element('span',label),element('strong',String(value)));cards.append(card);
@@ -57,7 +58,7 @@
     if(admin){document.querySelector('#moderation-status').addEventListener('change',async()=>{offset=0;try{await loadReviews();}catch(error){status.textContent=error.message;}});document.querySelector('#overview-refresh').addEventListener('click',()=>loadOverview().catch(error=>status.textContent=error.message));}
     else document.querySelector('#website-review-form').addEventListener('submit',async event=>{
         event.preventDefault();const button=event.target.querySelector('button');button.disabled=true;
-        try{await request('/api/feedback',{content:document.querySelector('#review-content').value.trim()});event.target.reset();await loadReviews();status.textContent='留言已收到，审核后就会出现在评论区。';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+        try{await request('api/feedback',{content:document.querySelector('#review-content').value.trim()});event.target.reset();await loadReviews();status.textContent='留言已收到，审核后就会出现在评论区。';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}
     });
     (async()=>{if(admin)await loadOverview();await loadReviews();if(!admin)status.textContent='欢迎留下你的声音。';})().catch(error=>status.textContent=error.message);
 })();

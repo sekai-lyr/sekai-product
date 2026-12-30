@@ -10,6 +10,8 @@ public class User {
     private Integer level;
     private Integer coins;
     private Integer streakDays;
+    private Integer expIntoLevel;
+    private Integer expForNextLevel;
     private String lastCheckinDate;
     private String favoritesJson;
     private String settingsJson;
@@ -35,6 +37,10 @@ public class User {
     public void setCoins(Integer coins) { this.coins = coins; }
     public Integer getStreakDays() { return streakDays; }
     public void setStreakDays(Integer streakDays) { this.streakDays = streakDays; }
+    public Integer getExpIntoLevel() { return expIntoLevel; }
+    public void setExpIntoLevel(Integer expIntoLevel) { this.expIntoLevel = expIntoLevel; }
+    public Integer getExpForNextLevel() { return expForNextLevel; }
+    public void setExpForNextLevel(Integer expForNextLevel) { this.expForNextLevel = expForNextLevel; }
     public String getLastCheckinDate() { return lastCheckinDate; }
     public void setLastCheckinDate(String lastCheckinDate) { this.lastCheckinDate = lastCheckinDate; }
     public String getFavoritesJson() { return favoritesJson; }

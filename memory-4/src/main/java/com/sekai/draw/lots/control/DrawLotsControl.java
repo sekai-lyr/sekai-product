@@ -20,7 +20,10 @@ public class DrawLotsControl {
 
     @org.springframework.web.bind.annotation.GetMapping("/api/dashboard")
     public java.util.Map<String, Object> dashboard(HttpSession session) {
-        User user = (User) session.getAttribute("loginUser");
+        Object loginUser = session.getAttribute("loginUser");
+        if (!(loginUser instanceof User user)) {
+            return java.util.Map.of("success", false, "message", "请先登录");
+        }
         return java.util.Map.of("stats", drawLotsService.getStats(user), "achievements", drawLotsService.getAchievements(user), "recentRecords", drawLotsService.recentRecords(user, 6));
     }
 

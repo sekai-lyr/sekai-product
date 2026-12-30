@@ -2,6 +2,7 @@
  * profile.js - 新存档初始化与默认收藏
  */
 import { createDefaultCollection } from "./collection.js";
+import { ALL_CARDS } from "./catalog.js?v=1.9.0-art-ratings";
 import { getDefaultDecks } from "./decks.js?v=1.7.1";
 
 export function createNewProfile() {
@@ -36,5 +37,18 @@ export function ensureProfile(collection) {
     data.pityCounters ||= {};
     data.claimedRewards ||= {};
     data.stageProgress ||= {};
+    const validIds = new Set(ALL_CARDS.map(card => card.id));
+    for (const id of Object.keys(data.cards)) if (!validIds.has(id)) delete data.cards[id];
+    for (const deck of data.decks) {
+        for (const slot of ["main", "extra", "side"]) deck[slot] = (deck[slot] || []).filter(id => validIds.has(id));
+        if (!validIds.has(deck.coverCardId)) deck.coverCardId = deck.main[0] || null;
+    }
+    if (data.portraitCatalogVersion !== 1) {
+        ALL_CARDS.forEach(card => { data.cards[card.id] = 3; });
+        const starter = getDefaultDecks()[0];
+        data.decks = [starter, ...data.decks.filter(deck => !deck.id.startsWith("starter") && !["ai_fallback", "nightcord_starter"].includes(deck.id))];
+        data.selectedDeckId = starter.id;
+        data.portraitCatalogVersion = 1;
+    }
     return data;
 }

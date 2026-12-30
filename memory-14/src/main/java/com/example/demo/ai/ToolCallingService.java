@@ -32,24 +32,40 @@ public class ToolCallingService {
     private final LlmService llmService;
     private final ChatMemoryService chatMemoryService;
     private final VectorStoreService vectorStoreService;
+    private final AssistantKnowledgeService knowledgeService;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final Map<String, ToolInfo> toolRegistry = new LinkedHashMap<>();
     private final ExecutorService toolExecutor;
 
     @Autowired
     public ToolCallingService(LlmService llmService, SpringAiTools springAiTools,
+                              TravelTools travelTools, TravelLabTools travelLabTools,
                               ChatMemoryService chatMemoryService,
                               VectorStoreService vectorStoreService,
-                              org.springframework.context.ApplicationEventPublisher eventPublisher) {
+                              org.springframework.context.ApplicationEventPublisher eventPublisher,
+                              AssistantKnowledgeService knowledgeService) {
         this.llmService = llmService;
         this.chatMemoryService = chatMemoryService;
         this.vectorStoreService = vectorStoreService;
+        this.knowledgeService = knowledgeService;
         this.eventPublisher = eventPublisher;
         this.toolExecutor = Executors.newFixedThreadPool(
                 Math.min(Runtime.getRuntime().availableProcessors(), 4),
                 r -> { Thread t = new Thread(r, "tool-executor"); t.setDaemon(true); return t; });
         registerTools(springAiTools);
+        registerTools(travelTools);
+        registerTools(travelLabTools);
         log.info("ToolCallingService initialized with {} tools + memory + RAG", toolRegistry.size());
+    }
+
+    /** 兼容旧测试/旧调用方的简化构造：不注册旅行专用工具。 */
+    public ToolCallingService(LlmService llmService, SpringAiTools springAiTools,
+                              ChatMemoryService chatMemoryService,
+                              VectorStoreService vectorStoreService,
+                              org.springframework.context.ApplicationEventPublisher eventPublisher,
+                              AssistantKnowledgeService knowledgeService) {
+        this(llmService, springAiTools, null, null, chatMemoryService, vectorStoreService,
+                eventPublisher, knowledgeService);
     }
 
     // ============ Public API ============
@@ -92,6 +108,8 @@ public class ToolCallingService {
 
         // 1. System prompt (with optional RAG)
         String effectivePrompt = systemPrompt;
+        String assistant = AssistantProfile.knowledgeDomain(conversationId);
+        effectivePrompt += "\n\n# Independent reference library\n" + knowledgeService.context(assistant, userMessage);
         if (conversationId != null && !conversationId.isBlank()) {
             effectivePrompt += "\n\n# Runtime Context\nCurrent conversationId: " + conversationId
                     + "\nUse this exact conversationId when calling reminder tools.";
@@ -100,11 +118,13 @@ public class ToolCallingService {
             try {
                 List<String> ragResults = vectorStoreService.searchSimilar(userMessage, conversationId);
                 if (ragResults != null && !ragResults.isEmpty()) {
-                    StringBuilder ragCtx = new StringBuilder("\n\n# Relevant Knowledge (RAG)\n");
+                    StringBuilder ragCtx = new StringBuilder("\n\n# Local conversation records (RAG; historical statements, not verified reference sources)\n");
                     for (int i = 0; i < Math.min(ragResults.size(), 3); i++) {
                         ragCtx.append("[").append(i + 1).append("] ").append(ragResults.get(i)).append("\n");
                     }
                     effectivePrompt += ragCtx.toString();
+                } else {
+                    effectivePrompt += "\n本轮自动检索没有找到匹配的本地会话记录，不代表联网搜索无结果。";
                 }
             } catch (Exception e) { log.debug("RAG skipped: {}", e.getMessage()); }
         }
@@ -136,7 +156,13 @@ public class ToolCallingService {
                     histMsg.put("content", msg.getContent());
                     messages.add(histMsg);
                 }
-            } catch (Exception e) { log.debug("History load skipped: {}", e.getMessage()); }
+            } catch (Exception e) {
+                log.warn("History load failed: {}", e.getMessage());
+                JSONObject userMsg = new JSONObject();
+                userMsg.put("role", "user");
+                userMsg.put("content", userMessage);
+                messages.add(userMsg);
+            }
         } else {
             // No history: just add current user message
             JSONObject userMsg = new JSONObject();
@@ -197,6 +223,7 @@ public class ToolCallingService {
     // ============ Internals (unchanged) ============
 
     private void registerTools(Object obj) {
+        if (obj == null) return;
         for (Method m : obj.getClass().getDeclaredMethods()) {
             Tool ann = m.getAnnotation(Tool.class);
             if (ann != null) {
@@ -237,6 +264,9 @@ public class ToolCallingService {
         List<Path> files = new ArrayList<>();
         StringBuilder text = new StringBuilder();
         long tokens = 0;
+        // 工具在线程池里执行，Servlet 线程的 Session 不会自动传过去；先取一次登录态再带进子线程。
+        String userId = UserContextHolder.getUserId();
+        String navigationId = UserContextHolder.getNavigationId();
 
         for (int i = 0; i < MAX_ITERATIONS; i++) {
             log.info("[Trace:{}] Iteration {}/{}", traceId, i + 1, MAX_ITERATIONS);
@@ -255,12 +285,29 @@ public class ToolCallingService {
                                 if (allowedToolNames != null && !allowedToolNames.contains(tc.toolName)) {
                                     throw new IllegalArgumentException("Tool is not available for this assistant: " + tc.toolName);
                                 }
+                                UserContextHolder.setUserId(userId);
+                                UserContextHolder.setNavigationId(navigationId);
                                 UserContextHolder.setConversationId(conversationId);
                                 String r = executeTool(tc.toolName, tc.arguments);
                                 long dur = System.currentTimeMillis() - start;
                                 return ToolCallResult.success(traceId, tc.toolName, tc.arguments, r, dur);
                             } catch (Exception e) {
-                                return ToolCallResult.error(traceId, tc.toolName, tc.arguments, e.getMessage(),
+                                String message;
+                                if (e instanceof com.example.demo.diagnosis.AiDiagnosisException ade) {
+                                    // 工具里的 AI 调用失败（限流/额度/鉴权）要连同归因一起交给模型，
+                                    // 否则模型只能笼统说"工具失败了"，用户看不出是不是额度问题。
+                                    // 后面这句是给模型的写作要求：归因文本里全是错误码，直接转述等于没解释。
+                                    message = ade.getFailure().toPlainText()
+                                            + "\n\n[以下是给你的写作要求，不要原样输出给用户] 用大白话向用户解释："
+                                            + "先说哪一步没做成，再说大概是什么原因，最后说现在能怎么办。"
+                                            + "不要出现错误码、HTTP 状态码和英文术语。";
+                                } else {
+                                    // 异常信息为空时退回类名，避免用户只看到「异常：null」
+                                    message = e.getMessage() == null || e.getMessage().isBlank()
+                                            ? e.getClass().getSimpleName() : e.getMessage();
+                                }
+                                log.warn("[Trace:{}] Tool {} threw {}", traceId, tc.toolName, e.toString());
+                                return ToolCallResult.error(traceId, tc.toolName, tc.arguments, message,
                                         System.currentTimeMillis() - start);
                             } finally {
                                 UserContextHolder.clear();
@@ -268,14 +315,19 @@ public class ToolCallingService {
                         });
                         ToolCallResult cr;
                         try {
-                            cr = future.get(10, TimeUnit.SECONDS);
+                            long timeout = "generateImage".equals(tc.toolName) ? 90
+                                    : "synthesizeSpeech".equals(tc.toolName) ? 30 : 10;
+                            cr = future.get(timeout, TimeUnit.SECONDS);
                         } catch (TimeoutException te) {
                             future.cancel(true);
-                            log.warn("[Trace:{}] Tool {} timed out after 10s, cancelled", traceId, tc.toolName);
+                            log.warn("[Trace:{}] Tool {} timed out, cancelled", traceId, tc.toolName);
                             cr = ToolCallResult.error(traceId, tc.toolName, tc.arguments,
-                                    "Tool execution timed out (10s)", 10_000L);
+                                    "工具执行超时，未能确认操作完成。", 0L);
                         }
                         history.add(cr);
+                        log.info("[Trace:{}] Tool {} {} in {}ms -> {}", traceId, cr.getToolName(),
+                                cr.isSuccess() ? "ok" : "failed", cr.getDurationMs(),
+                                abbreviate(cr.getResult() == null ? cr.getErrorMessage() : cr.getResult(), 300));
                         files.addAll(extractGeneratedFiles(cr.getResult()));
                         JSONObject tm = new JSONObject();
                         tm.put("role", "tool"); tm.put("tool_call_id", tc.id);
@@ -289,17 +341,47 @@ public class ToolCallingService {
                     if (c != null && !c.isBlank()) text.append(c);
                     break;
                 }
+            } catch (com.example.demo.diagnosis.AiDiagnosisException ade) {
+                // 保留归因信息向上冒泡，SSE 层才能把「限流 / 额度 / 超时」原样告诉前端
+                log.error("[Trace:{}] Iteration {} failed: {}", traceId, i, ade.getFailure().getSummary());
+                throw ade;
             } catch (Exception e) {
                 log.error("[Trace:{}] Iteration {} failed: {}", traceId, i, e.getMessage());
                 throw new IllegalStateException("AI 服务调用失败", e);
+            }
+        }
+        // 迭代次数用尽但模型还没给出结论时，关闭工具再请求一次，让它基于已拿到的结果作答。
+        // 否则只能把工具原始输出（典型是搜索结果全文）直接当回答推给用户。
+        if (text.isEmpty() && !history.isEmpty()) {
+            try {
+                JSONArray closingMessages = new JSONArray();
+                closingMessages.addAll(messages);
+                closingMessages.add(JSONObject.of("role", "user", "content",
+                        "请基于以上工具返回的结果，直接回答我最初的问题。不要再调用工具，"
+                                + "也不要原样粘贴工具输出；结果不足就说明缺什么，不要编造。"));
+                JSONObject closing = onDelta == null
+                        ? llmService.chatWithTools(closingMessages, new JSONArray())
+                        : llmService.streamChatWithTools(closingMessages, new JSONArray(), onDelta);
+                String summary = getTextContent(closing);
+                if (summary != null && !summary.isBlank()) {
+                    text.append(summary);
+                    log.info("[Trace:{}] Closing summary produced {} chars after {} tool calls",
+                            traceId, summary.length(), history.size());
+                } else {
+                    log.warn("[Trace:{}] Closing summary returned empty content", traceId);
+                }
+            } catch (Exception e) {
+                log.warn("[Trace:{}] Closing summary failed: {}", traceId, e.getMessage());
             }
         }
         if (text.isEmpty()) {
             for (int index = history.size() - 1; index >= 0; index--) {
                 ToolCallResult result = history.get(index);
                 if (result.isSuccess() && result.getResult() != null && !result.getResult().isBlank()) {
-                    text.append(result.getResult());
-                    if (onDelta != null) onDelta.accept(result.getResult());
+                    // 最后兜底也要标明这是未经整理的原始结果，避免被当成结论
+                    String fallback = "工具已返回结果，但我没能整理成结论。以下是原始内容：\n\n" + result.getResult();
+                    text.append(fallback);
+                    if (onDelta != null) onDelta.accept(fallback);
                     break;
                 }
             }
@@ -364,7 +446,15 @@ public class ToolCallingService {
             argVals[i] = args != null && args.containsKey(pn) ? convertArg(args.get(pn), params[i].getType()) : defaultVal(params[i].getType());
         }
         ti.method.setAccessible(true);
-        return convertResult(ti.method.invoke(ti.target, argVals));
+        try {
+            return convertResult(ti.method.invoke(ti.target, argVals));
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            // 反射调用会把真实异常包一层，且外层 message 常为 null，这里还原成原始异常
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (cause instanceof Exception exception) throw exception;
+            if (cause instanceof Error error) throw error;
+            throw new IllegalStateException(cause.getClass().getSimpleName(), cause);
+        }
     }
 
     private Object convertArg(Object v, Class<?> t) {
@@ -390,6 +480,12 @@ public class ToolCallingService {
         if (r == null) return "";
         if (r instanceof String) return (String) r;
         return JSON.toJSONString(r);
+    }
+
+    private String abbreviate(String value, int max) {
+        if (value == null) return "";
+        String oneLine = value.replaceAll("\\s+", " ").trim();
+        return oneLine.length() > max ? oneLine.substring(0, max) + "..." : oneLine;
     }
 
     private List<Path> extractGeneratedFiles(String r) {

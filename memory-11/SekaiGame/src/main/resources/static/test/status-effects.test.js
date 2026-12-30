@@ -819,3 +819,30 @@ test("Node 环境下新音效是安全空操作", () => {
         assert.doesNotThrow(() => playSound(name));
     }
 });
+
+test("状态周期提示随状态到期和净化清除", () => {
+    const c = fixture();
+    applyAilment(c, "burn", 2, 500);
+    applyAilment(c, "venom", 1, 450);
+    c.themedState.paralyzedUntil = 4;
+    c.themedState.frozenUntil = 4;
+    for (const status of ["burn", "venom", "paralyze", "freeze"]) assert.ok(cardRuleStatusHtml(c, 4).includes(`card-status-${status}`));
+    assert.ok(!cardRuleStatusHtml(c, 5).includes("card-status-paralyze"));
+    assert.ok(!cardRuleStatusHtml(c, 5).includes("card-status-freeze"));
+    cleanseAilments(c);
+    assert.equal(cardRuleStatusHtml(c, 5), "");
+});
+
+test("诅咒实际结算发送对应特效事件", () => {
+    const { p, e } = board();
+    const c = fixture();
+    p.monsterZone.push(c);
+    applyAilment(c, "curse", 2, 700);
+    const events = [];
+    e.eventBus.on("onStatusTick", event => events.push(event));
+    e.destroyFieldMonster(p, c);
+    assert.equal(p.lp, 6600);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].status, "curse");
+    assert.equal(events[0].damage, 1400);
+});

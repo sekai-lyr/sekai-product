@@ -1,9 +1,11 @@
 package com.sekai.game.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDateTime;
 
 @Entity
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Table(name = "sekai_game_cards")
 public class Card {
 
@@ -30,9 +32,21 @@ public class Card {
     private String race;
 
     @Column(nullable = false, length = 20)
-    private String type; // monster, spell, trap
+    private String type; // monster, spell, trap, rule
 
-    @Column(nullable = false, length = 20)
+    @Column(length = 30)
+    private String ruleKind;
+
+    @Column(length = 30)
+    private String ruleCategory;
+
+    @Column(length = 120)
+    private String ruleCore;
+
+    @Column(length = 40)
+    private String ruleDesignStatus;
+
+    @Column(length = 20)
     private String attribute; // dark, light, fire, water, earth, wind
 
     private Integer level;
@@ -91,6 +105,15 @@ public class Card {
 
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
+
+    public String getRuleKind() { return ruleKind; }
+    public void setRuleKind(String ruleKind) { this.ruleKind = ruleKind; }
+    public String getRuleCategory() { return ruleCategory; }
+    public void setRuleCategory(String ruleCategory) { this.ruleCategory = ruleCategory; }
+    public String getRuleCore() { return ruleCore; }
+    public void setRuleCore(String ruleCore) { this.ruleCore = ruleCore; }
+    public String getRuleDesignStatus() { return ruleDesignStatus; }
+    public void setRuleDesignStatus(String ruleDesignStatus) { this.ruleDesignStatus = ruleDesignStatus; }
 
     public String getAttribute() { return attribute; }
     public void setAttribute(String attribute) { this.attribute = attribute; }

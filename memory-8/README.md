@@ -72,14 +72,18 @@ python database/import_ecdict.py --csv /path/to/ecdict.csv
 python database/cleanup_word_meanings.py
 ```
 
-2. 检查数据库连接：
+2. 配置环境变量（默认凭据已移除，必须显式提供）：
 
-```properties
-spring.datasource.url=jdbc:mysql://127.0.0.1:3306/sekai_friend?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true
-spring.datasource.username=root
-spring.datasource.password=123456
-server.port=8088
+```bash
+export DB_URL='jdbc:mysql://127.0.0.1:3306/sekai_friend?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true'
+export DB_USERNAME='your_database_user'
+export DB_PASSWORD='your_database_password'
+export JWT_SECRET='a-random-secret-with-at-least-32-characters'
+export ADMIN_SECRET='a-private-admin-secret'
+export SERVER_PORT=8088
 ```
+
+`JWT_SECRET` 少于 32 个字符时应用会拒绝启动；未配置 `ADMIN_SECRET` 时管理端接口会直接拒绝请求。
 
 3. 打包前端到 Spring Boot 静态目录：
 
@@ -95,7 +99,7 @@ npm run build
 src/main/resources/static
 ```
 
-本项目当前已经完成这一步。
+本项目当前已经完成这一步。开发时运行 `npm run serve`，前端会在 `8080` 启动，并把 `/api` 代理到 `8088` 的 Spring Boot。
 
 4. 启动后端：
 
@@ -109,7 +113,7 @@ mvn spring-boot:run
 http://localhost:8088/login
 ```
 
-说明：本项目当前按你的要求统一使用 `8088`。开发时也可以运行 `npm run serve`，但最终展示和你浏览器访问的项目效果都以 Spring Boot 的 `8088` 为准。
+最终展示和浏览器访问的项目效果以 Spring Boot 的 `8088` 为准。
 
 ## 测试步骤
 

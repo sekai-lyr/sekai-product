@@ -29,6 +29,10 @@ public class RedisChatMemoryRepository implements ChatMemoryRepository {
     private final RedisConnectionFactory connectionFactory;
     private final Map<String, List<ChatMessage>> memoryCache = new ConcurrentHashMap<>();
 
+    /** 连接失败后的静默窗口：期间直接走内存缓存，不再逐次尝试连接。 */
+    private static final long REDIS_SKIP_MILLIS = 30_000L;
+    private volatile long redisSkipUntil = 0L;
+
     public RedisChatMemoryRepository(StringRedisTemplate redisTemplate) {
         this.redisTemplate = redisTemplate;
         this.connectionFactory = redisTemplate.getConnectionFactory();
@@ -38,11 +42,16 @@ public class RedisChatMemoryRepository implements ChatMemoryRepository {
         if (connectionFactory == null) {
             return false;
         }
+        if (System.currentTimeMillis() < redisSkipUntil) {
+            return false;
+        }
         try {
             connectionFactory.getConnection().close();
             return true;
         } catch (Exception e) {
-            logger.warn("Redis connection not available: {}", e.getMessage());
+            redisSkipUntil = System.currentTimeMillis() + REDIS_SKIP_MILLIS;
+            logger.warn("Redis connection not available, falling back to memory cache for {}s: {}",
+                    REDIS_SKIP_MILLIS / 1000, e.getMessage());
             return false;
         }
     }

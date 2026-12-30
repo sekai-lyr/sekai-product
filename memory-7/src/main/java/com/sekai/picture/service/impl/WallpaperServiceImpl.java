@@ -66,8 +66,40 @@ public class WallpaperServiceImpl implements WallpaperService {
                 }
             }
             var duplicate = wallpaperMapper.findHash(wallpaper.getUserId(), hash);
-            if (duplicate != null) return Result.fail(duplicate.getDeletedAt() == null
-                    ? "这张图片已在图库中：" + duplicate.getTitle() : "这张图片已在回收站，请先恢复或彻底删除");
+            if (duplicate != null) {
+                if (duplicate.getDeletedAt() == null) {
+                    return Result.fail("这张图片已在图库中：" + duplicate.getTitle());
+                }
+                Path existingFile;
+                try {
+                    existingFile = storage.resolve(duplicate.getImageUrl());
+                } catch (IOException e) {
+                    existingFile = null;
+                }
+                if (existingFile != null && Files.isRegularFile(existingFile)) {
+                    if (wallpaperMapper.restore(duplicate.getId(), wallpaper.getUserId()) != 1) {
+                        return Result.fail("图片状态已变化，请刷新图库后重试");
+                    }
+                    duplicate.setTitle(wallpaper.getTitle().trim());
+                    duplicate.setCategoryId(wallpaper.getCategoryId());
+                    duplicate.setCharacterName(trimToNull(wallpaper.getCharacterName()));
+                    duplicate.setSourceName(trimToNull(wallpaper.getSourceName()));
+                    duplicate.setTags(trimToNull(wallpaper.getTags()));
+                    duplicate.setColorTone(trimToNull(wallpaper.getColorTone()));
+                    duplicate.setOriginal(Boolean.TRUE.equals(wallpaper.getOriginal()));
+                    wallpaperMapper.updateMeta(duplicate);
+                    var restored = wallpaperMapper.selectByIdAndUserId(duplicate.getId(), wallpaper.getUserId());
+                    return Result.ok(restored == null ? duplicate.convertToWallpaper() : restored.convertToWallpaper(),
+                            "这张图片在回收站中，已恢复并更新信息");
+                }
+                // The trashed row points at a missing file: drop the stale row and store this upload.
+                wallpaperMapper.purge(duplicate.getId(), wallpaper.getUserId());
+                try {
+                    Files.deleteIfExists(storage.thumbnailPath(duplicate.getId()));
+                } catch (IOException ignored) {
+                    // The orphaned thumbnail is harmless and can be regenerated.
+                }
+            }
             Path dayDir = storage.root().resolve(LocalDateTime.now().format(DATE_PATH));
             Files.createDirectories(dayDir);
             String storedName = UUID.randomUUID() + "." + decoded.extension();

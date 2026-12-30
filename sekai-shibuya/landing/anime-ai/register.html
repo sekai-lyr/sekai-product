@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061321">
+  <title>SekaiAI · Create your stay</title>
+  <link rel="stylesheet" href="/anime-ai/css/fance-auth.css">
+</head>
+<body>
+  <div class="auth-page" data-page="register">
+    <div class="scene" aria-hidden="true">
+      <img class="scene-backdrop" src="/anime-ai/assets/fance-retreat-video.jpg" alt="" fetchpriority="high">
+      <div class="scene-water-glow"></div>
+      <div class="scene-overlay"></div>
+      <div class="scene-shimmer"></div>
+      <div class="scene-stars"></div>
+      <span class="shooting-star star-one"></span>
+      <span class="shooting-star star-two"></span>
+      <span class="shooting-star star-three"></span>
+      <span class="shooting-star star-four"></span>
+      <span class="shooting-star star-five"></span>
+      <span class="shooting-star star-six"></span>
+      <span class="shooting-star star-seven"></span>
+      <span class="shooting-star star-eight"></span>
+      <span class="shooting-star star-nine"></span>
+      <span class="shooting-star star-ten"></span>
+      <div class="grain"></div>
+    </div>
+
+    <header class="auth-header">
+      <a class="wordmark" href="/anime-ai/" aria-label="SekaiAI home">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span class="wordmark-name">SekaiAI</span>
+      </a>
+
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav class="site-nav" id="siteNav" aria-label="Primary navigation">
+        <a href="/anime-ai/">Home</a>
+        <a href="/anime-ai/">Assistants</a>
+      </nav>
+    </header>
+
+    <main class="auth-content">
+      <section class="experience-copy" aria-labelledby="hero-title">
+        <h1 id="hero-title">
+          <span>SekaiAI,</span>
+          <span>Your AI World Awaits</span>
+        </h1>
+        <button class="explore-link" type="button" aria-controls="accessLayer" aria-expanded="false">Explore the Space</button>
+      </section>
+    </main>
+
+    <div class="access-layer" id="accessLayer" hidden>
+      <div class="access-backdrop" data-close-access="true"></div>
+      <section class="auth-card" id="access" role="dialog" aria-modal="true" aria-labelledby="access-title" aria-hidden="true">
+        <button class="access-close" type="button" aria-label="Close account access">Close</button>
+        <div class="card-head">
+          <span class="card-kicker">Begin your stay</span>
+          <h2 id="access-title">Create your account</h2>
+          <p>Make the quiet part of your world your own.</p>
+        </div>
+
+        <nav class="auth-switch" aria-label="Account access">
+          <a href="/anime-ai/login.html">Sign in</a>
+          <a class="active" href="/anime-ai/register.html" aria-current="page">Create account</a>
+        </nav>
+
+        <div class="form-message" id="serverMsg" role="alert" aria-live="polite" hidden></div>
+
+        <form class="auth-form" id="regForm">
+          <label class="field" for="userName">
+            <span class="field-label">Username</span>
+            <input id="userName" name="userName" type="text" minlength="3" maxlength="20" autocomplete="username" placeholder="3 to 20 characters" required>
+          </label>
+
+          <label class="field" for="pw">
+            <span class="field-label">Password</span>
+            <span class="password-wrap">
+              <input id="pw" name="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" required>
+              <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">
+                <span class="eye-icon" aria-hidden="true"></span>
+              </button>
+            </span>
+          </label>
+
+          <label class="field" for="email">
+            <span class="field-label">Email · optional</span>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="For a more personal welcome">
+          </label>
+
+          <button class="submit-button" type="submit">Create account</button>
+        </form>
+
+        <p class="form-legal">A slower pace begins here.</p>
+      </section>
+    </div>
+
+    <div class="pool-ripples" aria-hidden="true"></div>
+    <span class="sky-sprite" aria-hidden="true"></span>
+    <button class="access-fab" type="button" aria-controls="accessLayer" aria-expanded="false" aria-label="Open account access">
+      <span aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <script src="/anime-ai/js/fance-auth.js"></script>
+</body>
+</html>

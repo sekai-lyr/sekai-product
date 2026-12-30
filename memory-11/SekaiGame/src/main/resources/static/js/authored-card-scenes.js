@@ -771,6 +771,25 @@ export function getAuthoredScene(cardId, phase) {
 
 // All geometry uses viewport pixels and the existing animation owner handles cleanup.
 let sceneSequence=0;
+// [time, scale, rotation, opacity] around the resolved anchor. Keep the atlas upright at impact.
+function spriteBeats(mode, motif) {
+    if (mode === "destroy") return [[0,.95,0,0],[.16,1,0,.9],[.68,1.08,3,.8],[1,.52,7,0]];
+    if (mode === "trap") {
+        if (motif === "shield") return [[0,.5,0,0],[.12,1.05,0,1],[.24,.96,0,.95],[.8,1,0,.85],[1,1.04,0,0]];
+        if (motif === "thread" || motif === "claw") return [[0,1.22,15,0],[.2,.84,0,1],[.32,.96,0,.9],[.78,.92,0,.85],[1,.72,0,0]];
+        return [[0,.48,-9,0],[.12,1,0,1],[.3,.85,0,.8],[.48,1.06,4,.95],[1,1.12,6,0]];
+    }
+    if (mode === "spell") {
+        if (motif === "orbit" || motif === "thread") return [[0,1.12,-32,0],[.28,1,-14,.9],[.78,.84,0,.95],[1,.36,12,0]];
+        if (motif === "petal" || motif === "leaf" || motif === "shield") return [[0,.48,0,0],[.36,.88,0,.86],[.7,1,0,.92],[1,1.08,0,0]];
+        return [[0,.42,-18,0],[.24,.84,-6,.88],[.68,1,0,.95],[1,1.14,8,0]];
+    }
+    if (motif === "note") return [[0,.6,0,0],[.2,.98,0,.92],[.4,.86,0,.76],[.6,1,0,.96],[.8,.91,0,.78],[1,1.04,0,0]];
+    if (["wave","butterfly","petal","leaf","thread"].includes(motif)) return [[0,.62,-14,0],[.32,.92,5,.9],[.7,1,-4,.88],[1,1.06,4,0]];
+    if (mode === "attack" && ["fist","claw","blade","bolt","bullet","spark"].includes(motif)) return [[0,.5,-6,0],[.12,1.05,0,1],[.25,.9,0,.88],[.58,1,0,.92],[1,1.08,0,0]];
+    return [[0,.68,-12,0],[.18,.94,0,.92],[.78,1,4,.86],[1,.88,7,0]];
+}
+
 export function drawAuthoredScene(spec, layer, animations, from, to, reduced, options={}) {
     const NS="http://www.w3.org/2000/svg";
     const svg=document.createElementNS(NS,"svg");
@@ -983,11 +1002,15 @@ export function drawAuthoredScene(spec, layer, animations, from, to, reduced, op
         // 未登记逐帧素材的卡走通用程序化演出；禁止回退到任何其他角色（尤其炭治郎）的素材。
         if(!vfx)return false;
         spritePlayed=true;
-        const node=document.createElement("div"),attack=mode==="attack",cardWidth=Math.max(72,Math.min(132,Math.hypot(b.x-a.x)*.16)),size=Math.min(cardWidth*(attack?vfx.size.attack:vfx.size.other),innerWidth*.64),angle=attack&&vfx.rotate==="travel"?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:0,x=attack?b.x:a.x,y=attack?b.y:a.y,glow=vfx.glow;
+        const node=document.createElement("div"),attack=mode==="attack",targeted=attack||mode==="spell"||mode==="trap",cardWidth=Math.max(72,Math.min(132,Math.hypot(b.x-a.x)*.16)),size=Math.min(cardWidth*(attack?vfx.size.attack:vfx.size.other),innerWidth*.64),angle=attack&&vfx.rotate==="travel"?Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI:0,x=targeted?b.x:a.x,y=targeted?b.y:a.y,glow=vfx.glow;
         node.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:url('${getCardAtlasUrl(vfx.id)}') 0 0/400% 400% no-repeat;transform:translate(-50%,-50%) rotate(${angle}deg);filter:drop-shadow(0 0 ${options.quality==="low"?3:9}px ${glow});opacity:0;mask-image:${vfx.mask};-webkit-mask-image:${vfx.mask}`;
         layer.insertBefore(node,svg);spriteNode=node;const [first,last]=vfx.ranges[mode]||vfx.ranges.attack,started=performance.now()+delay;
         const render=now=>{if(!node.isConnected)return;const p=Math.max(0,Math.min(1,(now-started)/duration)),frame=Math.min(last,first+Math.floor(p*(last-first+1))),column=frame%4,row=Math.floor(frame/4);node.style.backgroundPosition=`${column*100/3}% ${row*100/3}%`;if(p<1)requestAnimationFrame(render)};requestAnimationFrame(render);
-        animate(node,[{opacity:0,transform:`translate(-50%,-50%) rotate(${angle-12}deg) scale(.68)`},{opacity:.92,transform:`translate(-50%,-50%) rotate(${angle}deg) scale(.94)`,offset:.18},{opacity:.86,transform:`translate(-50%,-50%) rotate(${angle+4}deg) scale(1)`,offset:.78},{opacity:0,transform:`translate(-50%,-50%) rotate(${angle+7}deg) scale(.88)`}],delay,duration);return true;
+        const frames = reduced ? [{opacity:0},{opacity:.88,offset:.2},{opacity:.88,offset:.72},{opacity:0}]
+            : spriteBeats(mode, options.profile?.motif).map(([offset,size,turn,opacity]) => ({
+                offset, opacity, transform:`translate(-50%,-50%) rotate(${angle+turn}deg) scale(${size})`,
+            }));
+        animate(node,frames,delay,duration);return true;
     };
     const fireDance=(a,b,delay,duration,mode="attack")=>{
         if(spriteFire(a,b,delay,duration,mode))return;

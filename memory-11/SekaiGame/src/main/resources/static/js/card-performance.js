@@ -23,6 +23,18 @@ const ATTRIBUTE_MOTIFS = { fire:"flame", water:"wave", wind:"leaf", earth:"stone
 const ACTION_MOTIFS = { token:"claw", bomb:"spark", ignite:"flame", venom:"butterfly", bleed:"blade", curse:"eye", scry:"star", freeze:"crystal", sleep:"moon", charge:"orbit", chorus:"note", shelter:"shield", ward:"shield", exile:"orbit", disarm:"blade", recon:"eye", recover:"petal", recycle:"leaf", domain:"orbit" };
 const MOTIF_NAMES = { fist:"拳影", note:"音符", wave:"水纹", clock:"时钟", claw:"爪痕", butterfly:"蝶翼", bolt:"雷线", eye:"眼纹", orbit:"双环", bullet:"弹道", spark:"火星", petal:"花瓣", crystal:"冰晶", thread:"丝线", flame:"火焰", star:"星芒", blade:"刀弧", leaf:"叶片", stone:"岩片", moon:"月弧", shield:"护盾" };
 const MOTIFS = Object.keys(MOTIF_NAMES);
+const skillMotifs = new Map();
+for (const [motif, skills] of Object.entries({
+    petal: ["recoverMonster","healPlayer","revive","recover","rescue","purify"],
+    leaf: ["drawCards","recycle","recall","retreat","exchange"],
+    shield: ["buffSelfDefense","reduceDamage","sanctuary","shelter","intercept"],
+    crystal: ["freeze","reflectDamage","mirror","destroyAllAttackers"],
+    thread: ["lockAttack","cannotAttack","seal","debuffEnemyAttack","debuffEnemyDefense"],
+    eye: ["study","scout","scry","mindgame"], spark: ["bomb","gamble","dice"],
+    orbit: ["destroyTarget","reversal","prepare"], claw: ["destroyAttacker","ambush","token"],
+    bolt: ["counterAndDamage","reprisal"], flame: ["directDamage"], butterfly: ["venom","poison"],
+    blade: ["destroySpellTrap","disarm"], fist: ["buffSelfAttack","deploy"], moon: ["sleep"], note: ["chorus"],
+})) for (const skill of skills) skillMotifs.set(skill, motif);
 const profiles = new Map();
 const byName = new Map();
 const groupCounts = new Map();
@@ -30,7 +42,8 @@ for (const card of ALL_CARDS) {
     const attack = getAttackProfile(card);
     const direction = CHARACTER_DIRECTIONS.find(([pattern]) => pattern.test(card.name));
     const action = card.effects?.find(effect => effect.action)?.action;
-    const motif = direction?.[1] || ACTION_MOTIFS[action] || FAMILY_MOTIFS[attack.family] || ATTRIBUTE_MOTIFS[card.attribute] || "star";
+    const skill = card.type === "spell" || card.type === "trap" ? skillMotifs.get(action || card.effects?.[0]?.type) : null;
+    const motif = direction?.[1] || skill || ACTION_MOTIFS[action] || FAMILY_MOTIFS[attack.family] || ATTRIBUTE_MOTIFS[card.attribute] || "star";
     const accent = ACTION_MOTIFS[action] || ATTRIBUTE_MOTIFS[card.attribute] || motif;
     const groupKey = `${motif}:${accent}`;
     const variation = groupCounts.get(groupKey) || 0;

@@ -12,6 +12,12 @@ public interface AnimeService {
 
     List<Anime> listByUserId(Long userId, String keyword, int page, int pageSize);
 
+    /**
+     * Database-backed pagination. {@code sortOrder} is one of default,
+     * release-asc, release-desc, added-asc, added-desc.
+     */
+    List<Anime> listByUserId(Long userId, String keyword, int page, int pageSize, String sortOrder);
+
     int countByUserId(Long userId, String keyword);
 
     Anime getByIdAndUserId(Long id, Long userId);

@@ -6,10 +6,9 @@
 import { rng } from "./rng.js";
 import { ANIME_CARDS } from "./nightcord-cards.js";
 
-// 概率与卡池构成对齐：旧表 62% 落在 N，而卡池里非入门 N 只有 1 张，
-// 实际等于 62% 的抽卡必然转为碎片。新表把主要出率让给 SR/SSR/UR。
+// 与 Spring Boot 抽取服务的基础概率保持一致；缺失稀有度按比例重分配。
 export const PACK_RATES = {
-    N: 0.05, R: 0.1, SR: 0.45, SSR: 0.3, UR: 0.1,
+    N: 0.62, R: 0.25, SR: 0.09, SSR: 0.035, UR: 0.005,
 };
 
 export const PACK_GUARANTEE = {
@@ -43,7 +42,7 @@ export function getPackPool(packDef, cardDatabase) {
     return pool;
 }
 
-const RARITY_ORDER = ["N", "R", "SR", "SSR", "UR"];
+const RARITY_ORDER = ["N", "R", "SR", "SSR", "PR", "UR"];
 
 /**
  * 从池中抽取一张"至少 minRarity"的卡；该稀有度没有卡时向上取最近的可抽取稀有度。
@@ -83,9 +82,15 @@ export function openPack(packDef, cardDatabase, randomSource = rng, pityCount = 
 
     const results = [];
     const cardsPerPack = packDef.cardsPerPack || 1;
-    const rates = getEffectiveRates(pityCount);
+    const hasUr = pool.some(card => card.rarity === "UR");
+    const rates = getEffectiveRates(hasUr ? pityCount : 0);
+    const available = new Set(pool.map(card => card.rarity));
+    if (available.has("PR")) rates.PR = .035;
+    for (const rarity of Object.keys(rates)) if (!available.has(rarity)) rates[rarity] = 0;
+    const total = Object.values(rates).reduce((sum, rate) => sum + rate, 0);
+    for (const rarity of Object.keys(rates)) rates[rarity] /= total;
     // 已连续 49 抽未中时，本次（第 50 抽）直接保底 UR。
-    const guaranteedURIndex = shouldGuaranteeUR(pityCount) ? randomSource.integer(0, cardsPerPack - 1) : -1;
+    const guaranteedURIndex = hasUr && shouldGuaranteeUR(pityCount) ? randomSource.integer(0, cardsPerPack - 1) : -1;
 
     for (let i = 0; i < cardsPerPack; i++) {
         let rarity;
@@ -98,6 +103,7 @@ export function openPack(packDef, cardDatabase, randomSource = rng, pityCount = 
                 { value: "SR", weight: rates.SR },
                 { value: "SSR", weight: rates.SSR },
                 { value: "UR", weight: rates.UR },
+                { value: "PR", weight: rates.PR || 0 },
             ]);
         }
         const rarityPool = pool.filter(c => c.rarity === rarity);
@@ -125,7 +131,7 @@ export function openTenPacks(packDef, cardDatabase, randomSource = rng, pityCoun
         const hasUR = result.cards.some(c => c.rarity === "UR");
         if (hasUR) {
             packsSinceUR = 0;
-        } else {
+        } else if (getPackPool(packDef, cardDatabase).some(card => card.rarity === "UR")) {
             packsSinceUR++;
         }
 

@@ -29,7 +29,10 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
         <a href="/anime-hub">聚合</a>
         <a href="/dashboard">数据看板</a>
         <span class="nav-user" th:text="${loginUser.nickName}">Sekai</span>
-        <a href="/logout" class="nav-logout">退出</a>
+        <form action="/logout" method="post" class="nav-logout-form">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button type="submit" class="nav-logout">退出</button>
+        </form>
     </nav>
 </header>
 
@@ -93,6 +96,20 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
         </div>
     </section>
 
+    <section class="hot-section reveal" th:if="${not #lists.isEmpty(favoriteSites)}" aria-labelledby="favorite-title">
+        <div class="section-line">
+            <h2 id="favorite-title">我的收藏</h2>
+            <p>已收藏的站点</p>
+        </div>
+        <div class="hot-grid">
+            <a th:each="site : ${favoriteSites}" th:href="@{/redirect(id=${site.id})}" target="_blank" rel="noopener" class="hot-card">
+                <span class="hot-rank">★</span>
+                <span class="hot-name" th:text="${site.siteName}">站点名</span>
+                <span class="hot-clicks" th:text="${site.clickCount + ' 次点击'}">0 次点击</span>
+            </a>
+        </div>
+    </section>
+
     <section aria-labelledby="sites-title">
         <div class="section-line">
             <h2 id="sites-title">全部站点</h2>
@@ -111,11 +128,16 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
                 </div>
                 <div class="card-actions">
                     <a th:href="@{/redirect(id=${site.id})}" target="_blank" rel="noopener" class="card-btn primary">打开站点</a>
+                    <a th:href="@{/site/edit(id=${site.id})}" class="card-btn">编辑</a>
                     <form action="/favorite/toggle" method="post">
+                        <input type="hidden" name="_csrf" th:value="${csrfToken}">
                         <input type="hidden" name="siteId" th:value="${site.id}">
-                        <button type="submit" class="card-btn fav">收藏</button>
+                        <button type="submit" class="card-btn fav"
+                                th:classappend="${favoriteSiteIds.contains(site.id)} ? ' active' : ''"
+                                th:text="${favoriteSiteIds.contains(site.id)} ? '取消收藏' : '收藏'">收藏</button>
                     </form>
                     <form action="/site/delete" method="post" onsubmit="return confirm('确定删除这个站点吗？')">
+                        <input type="hidden" name="_csrf" th:value="${csrfToken}">
                         <input type="hidden" name="id" th:value="${site.id}">
                         <button type="submit" class="card-btn danger">删除</button>
                     </form>
@@ -138,6 +160,7 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
     <div class="modal-content">
         <h2 id="add-site-title">添加站点</h2>
         <form action="/site/add" method="post">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
             <label for="siteName">站点名称</label>
             <input id="siteName" type="text" name="siteName" placeholder="例如：囧次元" required>
             <label for="siteUrl">站点网址</label>
@@ -163,6 +186,7 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
     <div class="modal-content">
         <h2 id="add-category-title">添加分类</h2>
         <form action="/category/add" method="post">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
             <label for="categoryName">分类名称</label>
             <input id="categoryName" type="text" name="name" placeholder="例如：在线看番" required>
             <label for="categoryDescription">描述</label>

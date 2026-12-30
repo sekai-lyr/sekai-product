@@ -1,0 +1,17 @@
+{
+  "status": "blocked_by_native_training_crash",
+  "checkpoints_created": 0,
+  "attempts": [
+    {
+      "workflow": "workflow_train_pilot_api.json",
+      "error": "Fatal Python error: Aborted during gradient checkpoint recomputation",
+      "log": ".tools/comfy-card-generation-error.log"
+    },
+    {
+      "workflow": "workflow_train_safe_pilot_api.json",
+      "error": "Windows fatal exception: access violation with dynamic VRAM and async offload disabled",
+      "log": ".tools/comfy-training-safe-error.log"
+    }
+  ],
+  "reference_generation_is_training": false
+}

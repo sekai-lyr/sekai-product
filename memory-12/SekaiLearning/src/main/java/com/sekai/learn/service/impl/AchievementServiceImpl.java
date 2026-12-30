@@ -1,10 +1,9 @@
 package com.sekai.learn.service.impl;
 
+import com.sekai.learn.dataobject.SekaiLearnCoinLogDO;
 import com.sekai.learn.dataobject.SekaiLearnUserAchievementDO;
 import com.sekai.learn.dataobject.SekaiLearnUserDO;
-import com.sekai.learn.mapper.SekaiLearnAchievementMapper;
-import com.sekai.learn.mapper.SekaiLearnStudyRecordMapper;
-import com.sekai.learn.mapper.SekaiLearnUserMapper;
+import com.sekai.learn.mapper.*;
 import com.sekai.learn.model.Achievement;
 import com.sekai.learn.service.AchievementService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +24,18 @@ public class AchievementServiceImpl implements AchievementService {
 
     @Autowired
     private SekaiLearnUserMapper userMapper;
+
+    @Autowired
+    private SekaiLearnUserProgressMapper progressMapper;
+
+    @Autowired
+    private SekaiLearnCreationMapper creationMapper;
+
+    @Autowired
+    private SekaiLearnLikeMapper likeMapper;
+
+    @Autowired
+    private SekaiLearnCoinLogMapper coinLogMapper;
 
     @Override
     public List<Achievement> getAllAchievements() {
@@ -57,33 +68,51 @@ public class AchievementServiceImpl implements AchievementService {
     @Transactional
     public void checkAndUnlock(Long userId) {
         List<Achievement> allAchievements = achievementMapper.findAllEnabled();
+        SekaiLearnUserDO user = userMapper.findById(userId);
+        if (user == null) {
+            return;
+        }
+
+        int completedLessons = progressMapper.countCompletedByUserId(userId);
+        int streakDays = user.getStreakDays() == null ? 0 : user.getStreakDays();
+        int creationCount = creationMapper.countByUserId(userId);
+        int likesReceived = likeMapper.countReceivedByUserId(userId);
 
         for (Achievement ach : allAchievements) {
             if (achievementMapper.existsByUserIdAndAchievementId(userId, ach.getId()) > 0) {
                 continue;
             }
 
-            boolean shouldUnlock = false;
-            switch (ach.getCategory()) {
-                case "reading":
-                    int readCount = studyRecordMapper.countByUserIdAndType(userId, "paper_read");
-                    shouldUnlock = readCount >= ach.getRequiredValue();
-                    break;
-                case "streak":
-                    SekaiLearnUserDO user = userMapper.findById(userId);
-                    if (user != null) {
-                        shouldUnlock = user.getStreakDays() >= ach.getRequiredValue();
-                    }
-                    break;
-                default:
-                    break;
+            String category = ach.getCategory() == null ? "" : ach.getCategory();
+            int required = ach.getRequiredValue() == null ? 0 : ach.getRequiredValue();
+            boolean shouldUnlock = switch (category) {
+                case "reading" -> completedLessons >= required;
+                case "streak" -> streakDays >= required;
+                case "creation" -> creationCount >= required;
+                case "social" -> likesReceived >= required;
+                default -> false;
+            };
+
+            if (!shouldUnlock) {
+                continue;
             }
 
-            if (shouldUnlock) {
-                SekaiLearnUserAchievementDO uaDO = new SekaiLearnUserAchievementDO();
-                uaDO.setUserId(userId);
-                uaDO.setAchievementId(ach.getId());
-                achievementMapper.insertUserAchievement(uaDO);
+            SekaiLearnUserAchievementDO uaDO = new SekaiLearnUserAchievementDO();
+            uaDO.setUserId(userId);
+            uaDO.setAchievementId(ach.getId());
+            achievementMapper.insertUserAchievement(uaDO);
+
+            int reward = ach.getRewardCoins() == null ? 0 : ach.getRewardCoins();
+            if (reward > 0) {
+                int newCoins = (user.getCoins() == null ? 0 : user.getCoins()) + reward;
+                userMapper.updateCoins(userId, newCoins);
+                user.setCoins(newCoins);
+
+                SekaiLearnCoinLogDO log = new SekaiLearnCoinLogDO();
+                log.setUserId(userId);
+                log.setAmount(reward);
+                log.setReason("解锁成就：" + ach.getName());
+                coinLogMapper.insert(log);
             }
         }
     }

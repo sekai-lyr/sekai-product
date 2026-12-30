@@ -1,0 +1,49 @@
+/* 历史对话：紧凑标题行与独立操作浮层，兼容手机触摸。 */
+.history-archive-toggle{display:block;border:0;background:transparent;color:rgba(214,223,232,.72);font:inherit;font-size:12px;padding:8px 10px;cursor:pointer;text-align:left}
+.history-archive-toggle:hover{color:#fff}
+.history-row{display:flex;align-items:center;gap:4px;border-radius:9px;min-width:0;padding:2px 4px;margin:2px 0;transition:background .15s}
+.history-row:hover{background:rgba(255,255,255,.06)}
+.history-row.is-current{background:rgba(111,179,184,.17)}
+.history-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;border:0;background:transparent;color:rgba(226,234,242,.86);font:inherit;font-size:13px;line-height:1.5;padding:10px 8px;cursor:pointer}
+.history-more{flex:0 0 32px;width:32px;height:34px;border:0;border-radius:7px;background:transparent;color:rgba(226,234,242,.65);font-size:23px;line-height:1;cursor:pointer}
+.history-more:hover,.history-more[aria-expanded=true]{background:rgba(255,255,255,.1);color:#fff}
+.history-menu{position:fixed;z-index:2000;width:176px;max-width:calc(100vw - 16px);padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#16283d;color:#edf2f7;box-shadow:0 12px 35px rgba(0,0,0,.35)}
+.history-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;border:0;border-radius:7px;padding:10px 12px;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.history-menu-item::before{content:'✎';width:18px;text-align:center;font-size:17px;color:#aebdce}
+.history-menu-item:nth-child(2)::before{content:'↥'}
+.history-menu-item:hover,.history-menu-item:focus-visible{background:rgba(255,255,255,.09)}
+.history-menu-item.is-danger{margin-top:5px;border-top:1px solid rgba(255,255,255,.1);border-radius:0 0 7px 7px;color:#ff9b9b}
+.history-menu-item.is-danger::before{content:'×';color:inherit}
+.history-title:focus-visible,.history-more:focus-visible,.history-archive-toggle:focus-visible,.history-menu-item:focus-visible{outline:2px solid #8ac8d1;outline-offset:1px}
+@media(max-width:850px){.history-more{flex-basis:44px;width:44px;min-height:44px}.history-title{min-height:44px}.history-menu-item{min-height:46px}}
+/* 弹窗位于浏览器顶层，中心跟随可见视口，手机软键盘弹出时仍可操作。 */
+.history-dialog{box-sizing:border-box;position:fixed;margin:0;inset:auto;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:420px;padding:26px;border:1px solid rgba(180,205,230,.18);border-radius:18px;background:#152438;color:#eaf0f7;box-shadow:0 24px 80px rgba(0,0,0,.45);overflow:auto;font-family:inherit}
+.history-dialog::backdrop{background:rgba(3,10,20,.62);backdrop-filter:blur(5px)}
+.history-dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.history-dialog h2{font-size:19px;font-weight:600;line-height:1.4;margin:0;color:#f3f6fa}
+.history-dialog-close{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#aebfd1;font-size:24px;cursor:pointer}
+.history-dialog-close:hover{background:rgba(255,255,255,.08);color:#fff}
+.history-dialog p{font-size:13px;line-height:1.7;color:#aebfd1;margin:0 0 20px;overflow-wrap:anywhere}
+.history-dialog-label{display:block;font-size:12px;color:#bbcad9;margin-bottom:8px}
+.history-dialog-input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #52657d;border-radius:10px;background:#0e1b2c;color:#f0f5fa;padding:12px;font:inherit;font-size:16px;outline:none}
+.history-dialog-input:focus{border-color:#83c6cf;box-shadow:0 0 0 3px rgba(131,198,207,.12)}
+.history-dialog-input[aria-invalid=true]{border-color:#ed9494}
+.history-dialog .history-dialog-error{color:#ffadad;margin:10px 0 0}
+.history-dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.history-dialog footer button{min-height:40px;min-width:76px;padding:9px 18px;border:1px solid transparent;border-radius:9px;font:inherit;font-size:14px;cursor:pointer}
+.history-dialog-cancel{background:transparent;border-color:#4b5e74!important;color:#d4deea}
+.history-dialog-submit{background:#a9d5db;color:#102b35;font-weight:600!important}
+.history-dialog-submit.is-danger{background:#d65c65;color:#fff}
+.history-dialog button:focus-visible{outline:2px solid #9fd1dc;outline-offset:3px}
+.history-dialog button:disabled,.history-dialog input:disabled{opacity:.6;cursor:wait}
+.history-dialog [hidden]{display:none!important}
+@media(max-width:480px){.history-dialog{padding:22px;max-width:calc(100% - 32px)}.history-dialog footer button{min-height:44px}.history-dialog-close{width:40px;height:40px}}
+/* 侧栏滚动条沿用深色面板，避免系统白色轨道割裂背景。 */
+.chat-sidebar .prompt-list{scrollbar-width:thin;scrollbar-color:rgba(174,199,222,.38) transparent;overscroll-behavior-y:contain}
+.chat-sidebar .prompt-list::-webkit-scrollbar{width:5px;height:5px}
+.chat-sidebar .prompt-list::-webkit-scrollbar-track{background:transparent}
+.chat-sidebar .prompt-list::-webkit-scrollbar-thumb{background:rgba(174,199,222,.32);border-radius:8px}
+.chat-sidebar .prompt-list::-webkit-scrollbar-thumb:hover{background:rgba(174,199,222,.58)}
+.chat-sidebar .prompt-list::-webkit-scrollbar-button{display:none;width:0;height:0}
+.chat-sidebar .prompt-list::-webkit-scrollbar-corner{background:transparent}
+#conversationHistory{overflow-x:hidden!important;gap:3px;padding-right:10px}

@@ -8,6 +8,7 @@ import com.example.wordlearning.service.WrongWordService;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,10 +20,14 @@ public class WrongWordServiceImpl implements WrongWordService {
     }
 
     @Override
-    public List<WordResponse> list(Long userId) {
-        return wrongWordRepository.findByUserIdOrderByLastWrongTimeDesc(userId).stream()
+    public List<WordResponse> list(Long userId, int page, int size) {
+        return wrongWordRepository.findByUserIdOrderByLastWrongTimeDesc(userId, pageRequest(page, size)).stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    private PageRequest pageRequest(int page, int size) {
+        return PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 500)));
     }
 
     @Override

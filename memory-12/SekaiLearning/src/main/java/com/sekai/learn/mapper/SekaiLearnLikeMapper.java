@@ -10,4 +10,5 @@ public interface SekaiLearnLikeMapper {
     int insert(SekaiLearnLikeDO like);
     int deleteByUserAndCreation(@Param("userId") Long userId, @Param("creationId") Long creationId);
     int countByCreationId(@Param("creationId") Long creationId);
+    int countReceivedByUserId(@Param("userId") Long userId);
 }

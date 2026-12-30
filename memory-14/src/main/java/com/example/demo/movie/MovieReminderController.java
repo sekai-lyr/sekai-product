@@ -36,11 +36,11 @@ public class MovieReminderController {
         String calendar = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//AnimeAI//Movie Reminder//CN\r\n"
                 + "BEGIN:VEVENT\r\nUID:" + day + "-" + Math.abs(title.hashCode()) + "@animeai\r\n"
                 + "DTSTART:" + day + "T" + compactTime + "\r\nDURATION:PT2H\r\n"
-                + "SUMMARY:" + escape(title + " 涓婃槧/瑙傚奖鎻愰啋") + "\r\n"
-                + "DESCRIPTION:鐢?AnimeAI 鍒涘缓銆傝鍦ㄧ尗鐪兼垨娣樼エ绁ㄧ‘璁ゅ綋鍦板奖闄㈡帓鐗囥€俓r\n"
-                + "BEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:鏄庡ぉ璁板緱纭鐢靛奖鎺掔墖\r\nEND:VALARM\r\n"
+                + "SUMMARY:" + escape(title + " 上映/观影提醒") + "\r\n"
+                + "DESCRIPTION:由 AnimeAI 创建。请在猫眼或淘票票确认当地影院排片。\r\n"
+                + "BEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:明天记得确认电影排片\r\nEND:VALARM\r\n"
                 + "END:VEVENT\r\nEND:VCALENDAR\r\n";
-        String filename = URLEncoder.encode(title + "-鎻愰啋.ics", StandardCharsets.UTF_8).replace("+", "%20");
+        String filename = URLEncoder.encode(title + "-提醒.ics", StandardCharsets.UTF_8).replace("+", "%20");
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + filename)
                 .contentType(MediaType.parseMediaType("text/calendar;charset=UTF-8"))

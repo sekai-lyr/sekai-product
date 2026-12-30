@@ -33,3 +33,6 @@ src/main/resources/static/js/vendor/*.zip
 # 系统杂项
 Thumbs.db
 .DS_Store
+
+# 静态资源预压缩产物（由 tools/optimize-static-assets.ps1 生成）
+src/main/resources/static/**/*.gz

@@ -19,6 +19,7 @@ import com.example.wordlearning.repository.UserWordRepository;
 import com.example.wordlearning.repository.WordRepository;
 import com.example.wordlearning.repository.WrongWordRepository;
 import com.example.wordlearning.service.impl.ProExamServiceImpl;
+import com.example.wordlearning.service.RandomWordPicker;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +49,9 @@ class ProExamServiceImplTest {
     @Mock
     private StudyRecordRepository studyRecordRepository;
 
+    @Mock
+    private RandomWordPicker randomWordPicker;
+
     private ProExamService proExamService;
 
     @BeforeEach
@@ -58,7 +62,8 @@ class ProExamServiceImplTest {
                 wrongWordRepository,
                 userWordRepository,
                 wordRepository,
-                studyRecordRepository
+                studyRecordRepository,
+                randomWordPicker
         );
     }
 
@@ -71,8 +76,8 @@ class ProExamServiceImplTest {
         when(wordRepository.findById(1L)).thenReturn(Optional.of(target));
         when(wrongWordRepository.findByUserIdOrderByLastWrongTimeDesc(userId)).thenReturn(List.of());
         when(userWordRepository.findByUserIdOrderByIdDesc(userId)).thenReturn(List.of());
-        when(wordRepository.findRandomList(4)).thenReturn(List.of());
-        when(wordRepository.findRandomList(18)).thenReturn(List.of(
+        when(randomWordPicker.pick(4, null)).thenReturn(List.of());
+        when(randomWordPicker.pick(18, null)).thenReturn(List.of(
                 word(2L, "benefit", "好处"),
                 word(3L, "challenge", "挑战"),
                 word(4L, "wisdom", "智慧")

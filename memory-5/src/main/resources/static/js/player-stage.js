@@ -23,9 +23,18 @@
     const lyricsBox = document.querySelector("[data-stage-lyrics]");
     const canvas = document.querySelector("[data-visualizer]");
     const disc = stage.querySelector(".stage-disc");
-    const discGlow = stage.querySelector(".stage-disc-glow");
-    const particles = Array.from(stage.querySelectorAll(".stage-particles i"));
     const bgImg = document.querySelector(".stage-bg-img"); // 全屏背景是固定层，不在舞台内部
+    let water;
+    if (bgImg && !stage.closest('.player-bg')?.dataset.localCoverBg) {
+        if(window.SekaiWeather){
+            water=document.createElement('canvas');
+            water.className='stage-bg-img';
+            water.style.cssText='position:absolute;inset:0;transform:none';
+            bgImg.after(water);
+        }
+        bgImg.removeAttribute('data-local-cover');
+        bgImg.src = new URL('../images/stage-nature/disc.webp', document.currentScript.src).href;
+    }
     const seek = stage.querySelector("[data-stage-seek]");
     const timeCurrent = stage.querySelector("[data-stage-time-current]");
     const timeTotal = stage.querySelector("[data-stage-time-total]");
@@ -86,10 +95,7 @@
 
     // ---------- 时间线状态 ----------
     let renderT = 0;       // 渲染模式下的确定时间（帧号 / fps）
-    let lastNow = performance.now();
     let raf = 0;
-    let scrollPos = 0;
-    let scrollTarget = 0;
     let seekDragging = false;
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
 
@@ -137,28 +143,30 @@
         if (!w) {
             return;
         }
-        const gap = Math.max(2, Math.floor(w / BAR_COUNT / 7));
-        const barW = Math.max(2, (w - gap * (BAR_COUNT - 1)) / BAR_COUNT);
-        const base = h - 18;
-        for (let i = 0; i < BAR_COUNT; i++) {
-            const k = barHeight(i, t);
-            const bh = Math.max(3, k * (h - 28));
-            const x = i * (barW + gap);
-            const y = base - bh;
-            const grad = ctx.createLinearGradient(0, y, 0, base);
-            grad.addColorStop(0, "#fff3c4");
-            grad.addColorStop(0.45, "#ffd166");
-            grad.addColorStop(1, "#ff8bb8");
-            ctx.fillStyle = grad;
-            ctx.globalAlpha = 0.5 + 0.5 * k;
+        const ink = ctx.createLinearGradient(0,0,w,0);
+        ink.addColorStop(0,'#87e7ea');
+        ink.addColorStop(.48,'#ffe6a9');
+        ink.addColorStop(1,'#ff92bb');
+        ctx.strokeStyle = ctx.fillStyle = ink;
+        const heights = Array.from({length: BAR_COUNT},(_,i) =>
+            barHeight(i,t) * Math.sin(Math.PI*(i+.5)/BAR_COUNT) * h*.44);
+        for (let band=-3;band<=3;band++) {
             ctx.beginPath();
-            ctx.roundRect(x, y, barW, bh, Math.min(6, barW / 2));
-            ctx.fill();
+            heights.forEach((amp,i) => {
+                const x = i*w/(BAR_COUNT-1);
+                const y = h*.5 + amp*Math.sin(i*.21+t*1.8+band*.23) + band*3*h/132;
+                ctx.lineTo(x,y);
+                if (!band && i%3===0) ctx.fillRect(x-1.5,y-1.5,3,3);
+            });
+            ctx.lineWidth = (band ? 1.2 : 2.5)*h/132;
+            ctx.globalAlpha = band ? .46-.1*Math.abs(band) : .98;
+            ctx.stroke();
         }
         ctx.globalAlpha = 1;
     }
 
     // ---------- 歌词：当前句金色放大高亮 + 缓慢上滚 ----------
+    let inBreak = false;
     function highlightLyric(seconds) {
         let active = null;
         for (const row of rows) {
@@ -166,30 +174,83 @@
                 active = row;
             }
         }
-        if (active !== activeRow) {
+        const stop = active?.sekaiCue?.end;
+        const until = Number(active?.nextElementSibling?.dataset.time) || stageDuration();
+        const pause = stop!=null && seconds>=stop && until-stop>2.5;
+        if (active !== activeRow || pause !== inBreak) {
+            inBreak = pause;
+            activeRow?.querySelector("b")?.style.removeProperty("background");
+            activeRow?.querySelector("b")?.style.removeProperty("background-clip");
+            activeRow?.querySelector("b")?.style.removeProperty("color");
+            activeRow?.querySelector("b")?.style.removeProperty("text-shadow");
+            if (activeRow) {
+                const last = rows.indexOf(activeRow);
+                for(let k=Math.max(0,last-3); k<=Math.min(last+3,rows.length-1); k++)rows[k].style.removeProperty('translate');
+            }
             activeRow = active;
-            rows.forEach((row) => row.classList.toggle("active", row === active));
+            rows.forEach((row) => row.classList.toggle("active", row === active && !inBreak));
             centerActiveRow = true;
         }
     }
 
-    function scrollLyrics(t, dt) {
-        if (!lyricsBox || !activeRow) {
+    // 用相邻时间戳估算句内进度，扫光跟随暂停与跳转。
+    const ruler = document.createElement("canvas").getContext("2d");
+    const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : null;
+    let measuredTitle, advances;
+    function illuminate(t) {
+        if (!activeRow || reducedMotion || inBreak) return;
+        const title = activeRow.querySelector("b");
+        if (!title) return;
+        const start = Number(activeRow.dataset.time);
+        const end = Number(activeRow.nextElementSibling?.dataset.time) || start + 4;
+        const phase = activeRow.sekaiCue?.position?.(t,end)?.fill ?? Math.min(1, Math.max(0, (t-start)/Math.max(.01,end-start)));
+        if (title !== measuredTitle) {
+            measuredTitle = title;
+            const style = getComputedStyle(title);
+            ruler.font = style.fontWeight+" "+style.fontSize+" "+style.fontFamily;
+            const spacing = parseFloat(style.letterSpacing) || 0;
+            const chars = segmenter ? Array.from(segmenter.segment(title.textContent),v=>v.segment) : Array.from(title.textContent);
+            advances = [0];
+            for (const c of chars) advances.push(advances.at(-1)+ruler.measureText(c).width+spacing);
+        }
+        const cursor = phase*(advances.length-1);
+        const i = Math.floor(cursor);
+        const width = advances[i]+(cursor-i)*((advances[i+1] ?? advances[i])-advances[i]);
+        const edge = width/Math.max(1,advances.at(-1))*100;
+        title.style.background = `linear-gradient(90deg,#ffdfa9 ${edge-2}%,#fff9eb ${edge+2}%)`;
+        title.style.backgroundClip = "text";
+        title.style.color = "transparent";
+    }
+
+    function scrollLyrics(t) {
+        centerActiveRow = false;
+        if (!lyricsBox) return;
+        if (!activeRow) {
+            lyricsBox.scrollTop = 0;
             return;
         }
-        const rowHeight = activeRow.getBoundingClientRect().height || 50;
-        const target = Math.max(0, activeRow.offsetTop - (lyricsBox.clientHeight - rowHeight) / 2);
-        scrollTarget = target;
-        if (centerActiveRow) {
-            scrollPos = scrollTarget;
-            centerActiveRow = false;
-        } else {
-            scrollPos += (scrollTarget - scrollPos) * (1 - Math.exp(-dt * 5));
+        const height = lyricsBox.clientHeight;
+        const center = row => Math.max(0, row.offsetTop - (height - row.offsetHeight) / 2);
+        const i = rows.indexOf(activeRow);
+        const previous = rows[i-1], next = rows[i+1];
+        const start = Number(activeRow.dataset.time);
+        // Travel starts just before the change. The baseline reaches its rest point after it.
+        function advance(at, before, after) {
+            const span = Math.min(.54, (at-before)*.42, (after-at)*.42);
+            if (span<=0 || reducedMotion) return t>=at ? 1 : 0;
+            const q = Math.max(0,Math.min(1,(t-at)/span+.34));
+            return q*q*(3-2*q);
         }
-        if (Math.abs(scrollTarget - scrollPos) < 0.2) {
-            scrollPos = scrollTarget;
+        const end = next ? Number(next.dataset.time) : start+4;
+        const enter = previous ? advance(start,Number(previous.dataset.time),end) : 1;
+        const exit = next ? advance(end,start,Number(rows[i+2]?.dataset.time ?? end+4)) : 0;
+        const origin = center(activeRow);
+        lyricsBox.scrollTop = origin+(previous?(center(previous)-origin)*(1-enter):0)
+            +(next?(center(next)-origin)*exit:0);
+        for(let j=Math.max(0,i-3);j<=Math.min(i+3,rows.length-1);j++){
+            const distance = Math.min(1,Math.abs(j-i+1-enter-exit));
+            rows[j].style.translate = reducedMotion ? '' : (distance*12)+'px 0';
         }
-        lyricsBox.scrollTop = scrollPos;
     }
 
     // ---------- 进度与时间 ----------
@@ -211,7 +272,7 @@
     }
 
     // ---------- 单条主时间线：所有动画都在这里 ----------
-    function applyStage(t, dt) {
+    function applyStage(t) {
         // L3 碟片与封面圆盘匀速旋转：30°/s（12 秒一圈）——变量设在舞台，两层碟片共同继承
         const motionT = reducedMotion ? 0 : t;
         if (disc) {
@@ -221,20 +282,18 @@
         if (disc) {
             disc.style.setProperty("--cover-float", (reducedMotion ? 0 : Math.sin(motionT * 0.9) * 7).toFixed(2) + "px");
         }
-        // 圆盘光晕呼吸
-        if (discGlow) {
-            discGlow.style.setProperty("--glow-opacity", (0.55 + 0.25 * Math.sin(motionT * 1.3)).toFixed(3));
-            discGlow.style.setProperty("--glow-scale", (1 + 0.035 * Math.sin(motionT * 1.3)).toFixed(4));
+        if(water && bgImg.naturalWidth && !reducedMotion){
+            const w=water.clientWidth,h=water.clientHeight;
+            const ratio=Math.max(w/bgImg.naturalWidth,h/bgImg.naturalHeight)*1.06;
+            const a=w/(ratio*bgImg.naturalWidth),b=h/(ratio*bgImg.naturalHeight);
+            const frame=w && h && window.SekaiWeather(bgImg,'disc',motionT,w,h,[(1-a)/2,(1-b)/2,a,b],0);
+            if(frame){
+                if(water.width!==frame.width || water.height!==frame.height){
+                    water.width=frame.width;water.height=frame.height;
+                }
+                water.getContext('2d').drawImage(frame,0,0);
+            }
         }
-        // 环绕光效粒子：沿圆盘外圈轨道旋转 + 呼吸
-        for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            const ang = motionT * (0.9 + i * 0.07) + i * 1.15;
-            const r = discRadius + 18 + (i % 3) * 14;
-            p.style.transform = `translate(${(Math.cos(ang) * r).toFixed(2)}px, ${(Math.sin(ang) * r).toFixed(2)}px)`;
-            p.style.opacity = reducedMotion ? "0" : (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(motionT * 2.1 + i * 1.7))).toFixed(3);
-        }
-        // L1 背景缓慢漂移
         if (bgImg) {
             bgImg.style.setProperty("--bg-drift", (reducedMotion ? 0 : Math.sin(motionT * 0.12) * 10).toFixed(2) + "px");
         }
@@ -242,16 +301,26 @@
         drawSpectrum(reducedMotion ? 0 : t);
         // L4 歌词高亮 + 缓慢上滚
         highlightLyric(t);
-        scrollLyrics(t, dt);
+        if (lyricsBox) {
+            const until = Number(activeRow?.nextElementSibling?.dataset.time) || stageDuration();
+            const depth = inBreak && !reducedMotion
+                ? Math.min(1,(t-activeRow.sekaiCue.end)/.6,(until-t)/.7) : 0;
+            lyricsBox.style.opacity = depth>0 ? String(1-.72*depth) : '';
+        }
+        illuminate(t);
+        scrollLyrics(t);
         // L5 进度同步
         updateProgress(t);
     }
 
-    function tick(now) {
-        const dt = Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000));
-        lastNow = now;
+    let lastFrame = -1;
+    function tick() {
         const timelineRunning = Boolean(audio && !audio.paused && !audio.ended);
-        applyStage(stageTime(), timelineRunning ? dt : 0);
+        const time = stageTime();
+        if (!document.hidden && (timelineRunning || time !== lastFrame || centerActiveRow)) {
+            applyStage(time);
+            lastFrame = time;
+        }
         raf = requestAnimationFrame(tick);
     }
 
@@ -323,15 +392,18 @@
         });
     }
 
+    audio?.addEventListener("loadedmetadata", () => { lastFrame=-1; });
+    window.addEventListener("resize", () => { measuredTitle=null;lastFrame=-1;centerActiveRow=true; });
     // 画布按实际宽度保持清晰
     function resizeCanvas() {
         if (!canvas) {
             return;
         }
-        const width = Math.max(320, Math.floor(canvas.clientWidth));
+        const ratio = Math.min(2,window.devicePixelRatio || 1);
+        const width = Math.max(320,Math.round(canvas.clientWidth*ratio));
         if (canvas.width !== width) {
             canvas.width = width;
-            canvas.height = 132;
+            canvas.height = Math.round(132*ratio);
             drawSpectrum(stageTime());
         }
     }
@@ -340,16 +412,8 @@
         ro.observe(canvas);
     }
 
-    // 粒子轨道半径：跟随圆盘实际尺寸
-    let discRadius = 180;
-    function measureDisc() {
-        discRadius = Math.max(90, (disc.offsetWidth || 300) / 2);
-    }
-    if (disc && typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(measureDisc);
-        ro.observe(disc);
-    }
-    measureDisc();
+
+
 
     // ---------- 启动 ----------
     if (RENDER_MODE) {
@@ -361,7 +425,7 @@
         }
         window.__stageSetFrame = (i, fps = FPS) => {
             renderT = i / fps;
-            applyStage(renderT, 1 / fps);
+            applyStage(renderT);
             return i;
         };
         window.__stageState = () => ({
@@ -373,7 +437,7 @@
             canvasPixels: canvas ? `${canvas.width}x${canvas.height}` : null
         });
         window.__stageReady = true;
-        applyStage(0, 1 / FPS);
+        applyStage(0);
     } else {
         raf = requestAnimationFrame(tick);
     }

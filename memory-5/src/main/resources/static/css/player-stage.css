@@ -2832,3 +2832,17 @@ html.sekai-local-stage .stage-bg-veil {
             rgba(6, 11, 22, 0.08) 68%,
             rgba(6, 11, 22, 0.52) 100%);
 }
+
+/* Fixed line boxes keep adjacent lyrics centred when emphasis changes. */
+.player-stage .stage-disc-glow,.player-stage .stage-particles{display:none}
+.player-stage .lyrics p,.player-stage .lyrics p.active{
+    background:none;box-shadow:none;text-shadow:none;transform:none;transition:none;
+    padding-inline:22px 30px;line-height:1.48;font-size:clamp(17px,1.8vw,32px);
+    color:rgba(248,246,237,.48);text-wrap:balance;overflow-wrap:anywhere;
+    font-family:"STSong","Songti SC","SimSun",serif;
+}
+.player-stage .lyrics p b,.player-stage .lyrics p.active b{font-size:1em;font-weight:600}
+.player-stage .lyrics p.active{position:relative;color:#ffdfa9}
+.player-stage .lyrics p.active::before{content:"";position:absolute;left:1px;top:25%;height:50%;width:2px;background:#ffcf89}
+@media(max-width:680px){.player-stage .lyrics p,.player-stage .lyrics p.active{font-size:18px;padding-block:8px}}
+

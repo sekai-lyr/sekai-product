@@ -3,7 +3,7 @@ import { getCardPerformance } from "./card-performance.js?v=15-independent-atlas
 import { getAuthoredScene, drawAuthoredScene, getCardAtlasUrl } from "./authored-card-scenes.js?v=26-independent-atlases";
 
 const NS = "http://www.w3.org/2000/svg";
-const SHAPES = {
+export const SHAPES = {
     fist:"M-14 10V-5L-9-10-4-6 0-14 5-12 7-5 13-8 17-3 13 12 0 16Z M-8 0L8 3",
     note:"M-7 9V-14L12-18V5 M-7-8L12-12 M-7 9C-20 3-21 21-7 16Z M12 5C0-1-1 17 12 12Z",
     wave:"M-20 8Q-9-17 1 0T22-3 M-20 17Q-5-1 7 8T22 5",
@@ -50,9 +50,9 @@ const center = node => {
 export async function playCardPerformance(card, phase, source, target = source, materials = []) {
     const profile = getCardPerformance(card);
     if (!profile || typeof document === "undefined") return Promise.resolve();
-    await prepareAtlas(profile.id);
     const from = center(source), to = center(target);
     if (!from || !to) return Promise.resolve();
+    await prepareAtlas(profile.id);
     const motion = getDuelMotion();
     while (active.size >= motion.maxLayers) active.values().next().value();
     const layer = document.createElement("div");
@@ -124,7 +124,7 @@ export async function playCardPerformance(card, phase, source, target = source, 
                 start = { x:from.x+Math.cos(angle)*radius, y:from.y+Math.sin(angle)*radius };
                 const turn = phase === "trap" ? -.7 : 1.6;
                 middle = { x:from.x+Math.cos(angle+turn)*radius, y:from.y+Math.sin(angle+turn)*radius };
-                end = phase === "trap" ? from : { x:middle.x, y:middle.y-radius };
+                end = to;
             } else {
                 start = { x:from.x+Math.cos(angle)*radius, y:from.y+Math.sin(angle)*radius };
                 middle = { x:from.x+Math.cos(angle+.8)*radius*.6, y:from.y+Math.sin(angle+.8)*radius*.6 };

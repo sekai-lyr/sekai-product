@@ -18,6 +18,7 @@ import com.example.wordlearning.repository.WordRepository;
 import com.example.wordlearning.repository.WrongWordRepository;
 import com.example.wordlearning.service.MembershipService;
 import com.example.wordlearning.service.ProExamService;
+import com.example.wordlearning.service.RandomWordPicker;
 import com.example.wordlearning.util.AnswerJudgeUtil;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -45,19 +46,22 @@ public class ProExamServiceImpl implements ProExamService {
     private final UserWordRepository userWordRepository;
     private final WordRepository wordRepository;
     private final StudyRecordRepository studyRecordRepository;
+    private final RandomWordPicker randomWordPicker;
 
     public ProExamServiceImpl(MembershipService membershipService,
                               LearningStatusRepository learningStatusRepository,
                               WrongWordRepository wrongWordRepository,
                               UserWordRepository userWordRepository,
                               WordRepository wordRepository,
-                              StudyRecordRepository studyRecordRepository) {
+                              StudyRecordRepository studyRecordRepository,
+                              RandomWordPicker randomWordPicker) {
         this.membershipService = membershipService;
         this.learningStatusRepository = learningStatusRepository;
         this.wrongWordRepository = wrongWordRepository;
         this.userWordRepository = userWordRepository;
         this.wordRepository = wordRepository;
         this.studyRecordRepository = studyRecordRepository;
+        this.randomWordPicker = randomWordPicker;
     }
 
     @Override
@@ -93,7 +97,7 @@ public class ProExamServiceImpl implements ProExamService {
         List<ProExamQuestionResultResponse> results = new ArrayList<>();
         int correct = 0;
         for (ProExamAnswerRequest answer : request.answers()) {
-            ExamWord word = resolve(answer.wordId(), answer.wordType())
+            ExamWord word = resolve(userId, answer.wordId(), answer.wordType())
                     .orElseThrow(() -> new IllegalArgumentException("单词不存在：" + answer.wordId()));
             boolean right = AnswerJudgeUtil.isCorrect(answer.selectedAnswer(), word.chinese());
             if (right) {
@@ -139,7 +143,7 @@ public class ProExamServiceImpl implements ProExamService {
         learningStatusRepository.findByUserIdOrderByUpdatedTimeDesc(userId).stream()
                 .filter(item -> !STATUS_MASTERED.equals(item.getStatus()))
                 .sorted(Comparator.comparingInt(this::priority).reversed())
-                .forEach(item -> resolve(item.getWordId(), item.getWordType())
+                .forEach(item -> resolve(userId, item.getWordId(), item.getWordType())
                         .map(word -> word.withStatus(item.getStatus(), value(item.getWrongCount()),
                                 value(item.getUnknownCount()), sourceReason(item)))
                         .ifPresent(word -> addWord(result, keys, word, safeCount)));
@@ -157,7 +161,7 @@ public class ProExamServiceImpl implements ProExamService {
                     .forEach(item -> addWord(result, keys, item, safeCount));
         }
         if (result.size() < safeCount) {
-            wordRepository.findRandomList(safeCount - result.size()).stream()
+            randomWordPicker.pick(safeCount - result.size(), null).stream()
                     .map(item -> new ExamWord(item.getId(), "public", item.getEnglish(), item.getChinese(),
                             null, 0, 0, "公共词库补充"))
                     .forEach(item -> addWord(result, keys, item, safeCount));
@@ -175,9 +179,9 @@ public class ProExamServiceImpl implements ProExamService {
         }
     }
 
-    private Optional<ExamWord> resolve(Long wordId, String wordType) {
+    private Optional<ExamWord> resolve(Long userId, Long wordId, String wordType) {
         if ("user".equalsIgnoreCase(wordType)) {
-            return userWordRepository.findById(wordId)
+            return userWordRepository.findByIdAndUserId(wordId, userId)
                     .map(this::fromUserWord);
         }
         return wordRepository.findById(wordId)
@@ -195,7 +199,7 @@ public class ProExamServiceImpl implements ProExamService {
     private List<String> options(ExamWord word) {
         List<String> options = new ArrayList<>();
         options.add(word.chinese());
-        wordRepository.findRandomList(18).stream()
+        randomWordPicker.pick(18, null).stream()
                 .map(WordDO::getChinese)
                 .filter(item -> item != null && !item.equals(word.chinese()))
                 .distinct()

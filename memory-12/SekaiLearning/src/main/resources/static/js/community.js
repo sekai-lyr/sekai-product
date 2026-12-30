@@ -1,25 +1,38 @@
 ﻿(function() {
-    const userId = sessionStorage.getItem('userId');
-    if (!userId) {
-        window.location.href = '/login';
-        return;
-    }
-
     let currentCreationId = null;
     let allCreations = [];
-    const draftKey = `creationDraft:${userId}`;
+    let draftKey = 'creationDraft';
     let draftTimer = null;
 
-    loadCreations();
-    restoreDraft();
+    init();
 
-    ['creationTitle', 'creationContent', 'creationType', 'creationTags'].forEach(id => {
-        const element = document.getElementById(id);
-        element.addEventListener('input', scheduleDraftSave);
-        element.addEventListener('change', scheduleDraftSave);
-    });
-    document.getElementById('creationSearch').addEventListener('input', applyFilters);
-    document.getElementById('creationTypeFilter').addEventListener('change', applyFilters);
+    async function init() {
+        try {
+            const res = await fetch('/api/auth/me');
+            if (res.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
+            const data = await res.json();
+            if (data.success && data.data) {
+                draftKey = `creationDraft:${data.data.id}`;
+            }
+        } catch (e) {
+            window.location.href = '/login';
+            return;
+        }
+
+        loadCreations();
+        restoreDraft();
+
+        ['creationTitle', 'creationContent', 'creationType', 'creationTags'].forEach(id => {
+            const element = document.getElementById(id);
+            element.addEventListener('input', scheduleDraftSave);
+            element.addEventListener('change', scheduleDraftSave);
+        });
+        document.getElementById('creationSearch').addEventListener('input', applyFilters);
+        document.getElementById('creationTypeFilter').addEventListener('change', applyFilters);
+    }
 
     async function loadCreations() {
         const list = document.getElementById('creationsList');
@@ -137,11 +150,10 @@
         const tagsArray = tags ? tags.split(',').map(t => t.trim()) : [];
 
         try {
-            const res = await fetch('/api/creation/create', {
+            const res = await fetch('/api/creation', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    userId: parseInt(userId),
                     title,
                     content,
                     creationType: type,
@@ -195,9 +207,7 @@
         if (!currentCreationId) return;
         try {
             const res = await fetch(`/api/creation/${currentCreationId}/like`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ userId: parseInt(userId) })
+                method: 'POST'
             });
             const data = await res.json();
             if (data.success) {
@@ -242,10 +252,7 @@
             const res = await fetch(`/api/creation/${currentCreationId}/comment`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    userId: parseInt(userId),
-                    content
-                })
+                body: JSON.stringify({ content })
             });
             const data = await res.json();
             if (data.success) {

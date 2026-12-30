@@ -43,6 +43,14 @@
         WHERE user_id = #{userId} AND status = 'ACTIVE'
         ORDER BY click_count DESC LIMIT #{limit}
     </select>
+    <select id="listFavoriteSitesByUserId" resultMap="BaseResultMap">
+        SELECT s.id, s.user_id, s.category_id, s.site_name, s.site_url, s.description,
+               s.tags, s.click_count, s.status, s.create_time, s.update_time
+        FROM sekai_anime_mode_site s
+        INNER JOIN sekai_anime_mode_favorite f ON f.site_id = s.id
+        WHERE f.user_id = #{userId} AND s.status = 'ACTIVE'
+        ORDER BY f.create_time DESC
+    </select>
     <select id="countTotalClicksByUserId" resultType="int">
         SELECT COALESCE(SUM(click_count), 0) FROM sekai_anime_mode_site WHERE user_id = #{userId}
     </select>
@@ -52,7 +60,7 @@
     <update id="updateByPrimaryKeySelective" parameterType="com.sekai.animevideo.dataobject.SekaiAnimeSiteDO">
         UPDATE sekai_anime_mode_site
         <set>
-            <if test="categoryId != null">category_id = #{categoryId},</if>
+            category_id = #{categoryId},
             <if test="siteName != null">site_name = #{siteName},</if>
             <if test="siteUrl != null">site_url = #{siteUrl},</if>
             <if test="description != null">description = #{description},</if>

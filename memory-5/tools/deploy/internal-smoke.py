@@ -62,7 +62,7 @@ for path in ["/", "/home", "/songs", "/playlists", "/local-player", "/feedback",
         raise RuntimeError("Old local import layout")
 for mode in ["disc", "lyrics", "folia-classic", "folia"]:
     check("/local-stage?mode=" + mode, authenticated=True)
-for path in ["/js/community-comments.js", "/js/listening-stats.js", "/js/local-player.js", "/css/website-feedback.css", "/js/vendor/folia-sekai-source.zip"]:
+for path in ["/js/community-comments.js", "/js/listening-stats.js", "/js/local-player.js", "/css/website-feedback.css", "/js/sekai-scene.js"]:
     check(path)
 _, data = check("/api/local-player/library", 404, authenticated=True)
 _, data = check("/local-player/library", authenticated=True)

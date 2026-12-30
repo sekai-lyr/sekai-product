@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${song.title + ' · 查找素材'}">查找素材</title>
     <link rel="stylesheet" href="/css/app.css?v=20261010m">
-    <script src="/js/site-theme.js?v=20261028"></script>
+    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <style>
         .asset-content{max-width:960px;margin:0 auto;padding:32px 24px 64px}
@@ -47,7 +47,7 @@
             <tr><th>PNG 封面</th><td th:text="${hasPng ? '已关联' : '待补齐'}">待补齐</td><td></td></tr>
             <tr><th>LRC 歌词</th><td th:text="${hasLrc ? 'LRC 已就绪' : '待补齐'}">待补齐</td>
                 <td><a th:if="${hasLrc}" th:href="@{/songs/{id}/assets/lyrics.lrc(id=${song.id})}">下载 LRC</a>
-                    <span th:unless="${hasLrc}">请在歌曲库导入有使用许可的 LRC</span></td></tr>
+                    <span th:unless="${hasLrc}">请在播放页或歌单导入有使用许可的 LRC</span></td></tr>
             </tbody>
         </table>
         <form th:unless="${hasLrc}" th:action="@{/songs/{id}/assets/lyrics(id=${song.id})}" method="post">

@@ -1,45 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>二次元数据锡通 - 台词</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
-    <meta name="theme-color" content="#0b0c0e">
-</head>
+<head th:replace="~{fragments/common :: head('二次元数据锡通 - 台词')}"></head>
 <body>
 <!-- THESIS: 台词库的核心不是一张长列表，而是让原文、角色、作品、集数和原声音频在同一条记录中可读可听。 OWN-WORLD: 深色档案室、幽灵段码、暖橙红强调色、软角边框和真实本地素材。 STORY: 用户按文字或番剧筛选，播放原声，并在同一处维护台词字段。 FIRST VIEWPORT: 标题和检索先行，新增动作保持在检索结果上方，台词用纵向阅读节奏承载音频。 FORM: 候选 5，七段数码显示器家族，seed 35146822。 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
-<nav class="top-nav" aria-label="主导航">
-    <a class="nav-brand" href="/home">
-        <span class="nav-logo">SDO</span>
-        <span>
-            <span class="nav-title">二次元数据锡通</span>
-            <span class="nav-subtitle">Sekai Data Object</span>
-        </span>
-    </a>
-    <div class="nav-links">
-        <a href="/home">首页</a>
-        <a href="/series">番剧</a>
-        <a href="/characters">人物</a>
-        <a href="/quotes" class="active">台词</a>
-    </div>
-    <div class="nav-user">
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题">浅色</button>
-        <span class="user-nick" th:text="${loginUser.nickName != null and !loginUser.nickName.isEmpty() ? loginUser.nickName : loginUser.userName}">成员</span>
-        <a href="/logout" class="logout-link">退出</a>
-        <button class="mobile-menu-toggle" type="button" data-mobile-menu aria-expanded="false" aria-controls="mobileNavPanel">菜单</button>
-    </div>
-</nav>
-<nav id="mobileNavPanel" class="mobile-nav-panel" aria-label="移动端导航" hidden>
-    <a href="/home">首页</a>
-    <a href="/series">番剧</a>
-    <a href="/characters">人物</a>
-    <a href="/quotes" class="active">台词</a>
-</nav>
+<th:block th:replace="~{fragments/common :: nav('quotes')}"></th:block>
 
 <main class="container">
-    <div class="flash-message success" th:if="${message}" th:text="${message}" role="status" aria-live="polite"></div>
-    <div class="flash-message error" th:if="${error}" th:text="${error}" role="alert"></div>
+    <th:block th:replace="~{fragments/common :: flash}"></th:block>
 
     <header class="page-head">
         <h1>台词原声库</h1>
@@ -71,13 +38,13 @@
             <h2 id="add-quote-title">新增台词</h2>
             <span>可以同时关联作品与原声音频</span>
         </div>
-        <form method="post" action="/quotes/add" enctype="multipart/form-data">
+        <form method="post" th:action="@{/quotes/add}" enctype="multipart/form-data">
             <div class="form-grid">
                 <div class="field">
                     <label for="quoteSeriesId">所属番剧</label>
-                    <select id="quoteSeriesId" name="seriesId">
+                    <select id="quoteSeriesId" name="seriesId" data-character-source data-character-target="quoteCharacterId">
                         <option value="">未选择</option>
-                        <option th:each="option : ${seriesOptions}" th:value="${option.id}" th:text="${option.title}">番剧</option>
+                        <option th:each="option : ${seriesOptions}" th:value="${option.id}" th:selected="${filterSeriesId != null and filterSeriesId == option.id}" th:text="${option.title}">番剧</option>
                     </select>
                 </div>
                 <div class="field wide">
@@ -85,8 +52,10 @@
                     <textarea id="content" name="content" rows="3" required placeholder="官方台词原文"></textarea>
                 </div>
                 <div class="field">
-                    <label for="characterName">角色名</label>
-                    <input id="characterName" type="text" name="characterName" placeholder="如：利威尔">
+                    <label for="quoteCharacterId">角色</label>
+                    <select id="quoteCharacterId" name="characterId">
+                        <option value="">先选择番剧</option>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="episode">集数</label>
@@ -137,14 +106,18 @@
                         </div>
                         <div class="field">
                             <label th:for="${'editSeries__' + quote.id}">所属番剧</label>
-                            <select th:id="${'editSeries__' + quote.id}" name="seriesId">
+                            <select th:id="${'editSeries__' + quote.id}" name="seriesId" data-character-source th:attr="data-character-target=${'editCharacter__' + quote.id}">
                                 <option value="">未选择</option>
                                 <option th:each="option : ${seriesOptions}" th:value="${option.id}" th:selected="${quote.seriesId != null and quote.seriesId == option.id}" th:text="${option.title}">番剧</option>
                             </select>
                         </div>
                         <div class="field">
-                            <label th:for="${'editCharacter__' + quote.id}">角色名</label>
-                            <input th:id="${'editCharacter__' + quote.id}" type="text" name="characterName" th:value="${quote.characterName}">
+                            <label th:for="${'editCharacter__' + quote.id}">角色</label>
+                            <select th:id="${'editCharacter__' + quote.id}" name="characterId" th:attr="data-selected=${quote.characterId}">
+                                <option value="">先选择番剧</option>
+                                <option th:if="${quote.characterId != null}" th:value="${quote.characterId}" th:text="${quote.characterName}" selected></option>
+                            </select>
+                            <input type="hidden" name="characterName" th:value="${quote.characterName}">
                         </div>
                         <div class="field">
                             <label th:for="${'editEpisode__' + quote.id}">集数</label>
@@ -177,7 +150,7 @@
     </nav>
 </main>
 
-<footer class="page-footer">© 2026 Sekai Data Object / 二次元数据锡通</footer>
-<script th:src="@{/js/app.js}" src="/js/app.js"></script>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
 </body>
 </html>

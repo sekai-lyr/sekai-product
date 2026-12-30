@@ -1,5 +1,8 @@
 package com.sekai.game.websocket;
 
+import com.sekai.game.service.DeckService;
+import com.sekai.game.service.DuelRecordService;
+import com.sekai.game.service.RuleResolutionService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -18,9 +21,18 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class PvpWebSocketHandler extends TextWebSocketHandler {
 
+    private final DeckService decks;
+    private final RuleResolutionService rules;
+    private final DuelRecordService records;
+
+    public PvpWebSocketHandler(DeckService decks, RuleResolutionService rules, DuelRecordService records) {
+        this.decks = decks;
+        this.rules = rules;
+        this.records = records;
+    }
+
     private static final Logger logger = LoggerFactory.getLogger(PvpWebSocketHandler.class);
-    // 每条 end_turn/game_action 都会携带双方完整战局快照：实测 60 张卡组约 76 KB，
-    // 55 张起就超过旧的 64 KiB 上限，导致服务器直接关闭连接（PvP 第一回合即软锁）。
+    // 保留旧客户端发送完整战局时所需的消息容量，结算只读取动作字段。
     private static final int MAX_MESSAGE_LENGTH = 512 * 1024;
     private static final int MIN_DECK_SIZE = 40;
     private static final int MAX_DECK_SIZE = 60;
@@ -49,7 +61,7 @@ public class PvpWebSocketHandler extends TextWebSocketHandler {
             if (room != null) {
                 // Notify opponent
                 WebSocketSession opponent = room.getOpponent(session);
-                if (opponent != null && opponent.isOpen()) {
+                if (!room.finished && opponent != null && opponent.isOpen()) {
                     sendJson(opponent, Map.of("type", "opponent_disconnected"));
                 }
                 // 房间销毁时必须同时清掉双方会话记录：只清关闭方会让对手的连接
@@ -77,9 +89,9 @@ public class PvpWebSocketHandler extends TextWebSocketHandler {
                 case "create_room" -> handleCreateRoom(session, msg);
                 case "join_room" -> handleJoinRoom(session, msg);
                 case "set_deck" -> handleSetDeck(session, msg);
-                case "game_action" -> handleGameAction(session, msg);
-                case "end_turn" -> handleEndTurn(session, msg);
-                case "game_over" -> handleGameOver(session, msg);
+                case "game_action" -> play(session, msg, false);
+                case "end_turn" -> play(session, msg, true);
+                case "game_over" -> sendJson(session, Map.of("type", "error", "reason", "胜负由服务器裁定"));
                 case "chat" -> handleChat(session, msg);
                 case "ping" -> sendJson(session, Map.of("type", "pong", "at", msg.path("at").asLong(0)));
                 default -> logger.warn("Unknown message type: {}", type);
@@ -129,28 +141,30 @@ public class PvpWebSocketHandler extends TextWebSocketHandler {
             sendJson(session, Map.of("type", "error", "reason", "房间不存在"));
             return;
         }
-        if (room.guest != null) {
-            sendJson(session, Map.of("type", "error", "reason", "房间已满"));
-            return;
+        synchronized (room) {
+            if (room.guest != null) {
+                sendJson(session, Map.of("type", "error", "reason", "房间已满"));
+                return;
+            }
+
+            String playerName = normalizeName(msg.path("name").asText(null), "Player 2");
+            room.guest = session;
+            room.guestName = playerName;
+
+            PvpPlayer player = new PvpPlayer();
+            player.session = session;
+            player.roomId = roomId;
+            player.playerIndex = 1;
+            player.playerName = playerName;
+            sessionPlayers.put(session.getId(), player);
+
+            // Notify host
+            sendJson(room.host, Map.of("type", "opponent_joined", "name", playerName));
+            // Notify guest
+            sendJson(session, Map.of("type", "room_joined", "roomId", roomId, "opponent", room.hostName));
+
+            logger.info("{} joined room {}", playerName, roomId);
         }
-
-        String playerName = normalizeName(msg.path("name").asText(null), "Player 2");
-        room.guest = session;
-        room.guestName = playerName;
-
-        PvpPlayer player = new PvpPlayer();
-        player.session = session;
-        player.roomId = roomId;
-        player.playerIndex = 1;
-        player.playerName = playerName;
-        sessionPlayers.put(session.getId(), player);
-
-        // Notify host
-        sendJson(room.host, Map.of("type", "opponent_joined", "name", playerName));
-        // Notify guest
-        sendJson(session, Map.of("type", "room_joined", "roomId", roomId, "opponent", room.hostName));
-
-        logger.info("{} joined room {}", playerName, roomId);
     }
 
     private void handleSetDeck(WebSocketSession session, JsonNode msg) throws IOException {
@@ -165,16 +179,28 @@ public class PvpWebSocketHandler extends TextWebSocketHandler {
             sendJson(session, Map.of("type", "error", "reason", "卡组必须为40至60张，且同名卡不超过3张"));
             return;
         }
-        if (player.playerIndex == 0) {
-            room.hostDeck = deck;
-        } else {
-            room.guestDeck = deck;
+        if (session.getPrincipal() == null) {
+            sendJson(session, Map.of("type", "error", "reason", "请登录后再联机"));
+            return;
         }
-
-        // 准备与开局必须加锁：两个 set_deck 并发时可能出现重复 game_start
-        // 或永远等不到开局（room.ready 是非并发集合）。
+        Long userId = Long.valueOf(session.getPrincipal().getName());
+        List<String> ids = new ArrayList<>();
+        deck.forEach(card -> ids.add(card.asText()));
+        try {
+            decks.validateOwnedDeck(userId, ids, List.of(), List.of());
+        } catch (RuntimeException invalid) {
+            sendJson(session, Map.of("type", "error", "reason", "卡组校验失败，请检查持卡数量及可用状态"));
+            return;
+        }
         synchronized (room) {
             if (room.gameStarted) return;
+            if (userId.equals(room.users[1 - player.playerIndex])) {
+                sendJson(session, Map.of("type", "error", "reason", "双方须使用不同账号"));
+                return;
+            }
+            room.users[player.playerIndex] = userId;
+            if (player.playerIndex == 0) room.hostDeck = deck;
+            else room.guestDeck = deck;
             room.ready.add(player.playerIndex);
             if (room.ready.size() < 2 || room.hostDeck == null || room.guestDeck == null) return;
 
@@ -209,110 +235,79 @@ public class PvpWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
-    private void handleGameAction(WebSocketSession session, JsonNode msg) throws IOException {
+    private void play(WebSocketSession session, JsonNode msg, boolean ending) throws IOException {
         PvpPlayer player = sessionPlayers.get(session.getId());
         if (player == null) return;
-
         PvpRoom room = rooms.get(player.roomId);
-        if (room == null || !room.gameStarted) return;
-        if (room.turn != player.playerIndex) {
-            sendJson(session, Map.of("type", "turn_changed", "turn", room.turn));
-            return;
-        }
-
-        JsonNode action = msg.get("action");
-        if (action == null || !action.isObject()) return;
-        String actionType = action.path("type").asText("");
-        if (Set.of("selectTribute", "confirmTribute", "cancelTribute").contains(actionType)) {
-            logger.warn("Ignored intermediate PvP action {} from room {}", actionType, player.roomId);
-            return;
-        }
-
-        WebSocketSession opponent = room.getOpponent(session);
-        if (opponent != null && opponent.isOpen()) {
-            ObjectNode forwardMsg = objectMapper.createObjectNode();
-            forwardMsg.put("type", "game_action");
-            forwardMsg.set("action", action);
-            forwardMsg.put("playerIndex", player.playerIndex);
-            sendJson(opponent, forwardMsg);
-        }
-    }
-
-    private void handleEndTurn(WebSocketSession session, JsonNode msg) throws IOException {
-        PvpPlayer player = sessionPlayers.get(session.getId());
-        if (player == null) return;
-
-        PvpRoom room = rooms.get(player.roomId);
-        if (room == null || !room.gameStarted) return;
+        if (room == null) return;
         synchronized (room) {
+            if (!room.gameStarted || room.finished) return;
+            int seat = player.playerIndex;
             String requestId = msg.path("requestId").asText("");
-            if (room.turn != player.playerIndex) {
-                ObjectNode ack = objectMapper.createObjectNode();
-                ack.put("type", "turn_changed");
-                ack.put("turn", room.turn);
-                if (!requestId.isEmpty()) ack.put("requestId", requestId);
-                sendJson(session, ack);
+            JsonNode source = ending ? msg.path("state") : msg.path("action");
+            int turn = source.path(ending ? "turn" : "turnNumber").asInt(-1);
+            if (room.turn != seat || turn != room.number) {
+                if (ending && room.turn != seat) sendJson(session, Map.of("type", "turn_changed", "turn", room.turn, "requestId", requestId));
                 return;
             }
-            // 重发的结束回合（客户端重试）必须被忽略：否则回合转回来后，迟到的
-            // 重发会被当作新的结束回合，把陈旧快照推给对手并抢走回合。
-            if (!requestId.isEmpty() && requestId.equals(room.lastEndTurnRequestId)) {
-                ObjectNode ack = objectMapper.createObjectNode();
-                ack.put("type", "turn_changed");
-                ack.put("turn", room.turn);
-                ack.put("requestId", requestId);
-                sendJson(session, ack);
+            ObjectNode action = objectMapper.createObjectNode();
+            if (ending) {
+                if (requestId.isBlank() || requestId.length() > 128 || requestId.equals(room.lastEnd[seat])) return;
+                action.put("type", "endTurn");
+            } else {
+                if (!source.isObject() || source.path("type").asText().equals("endTurn")) return;
+                action.setAll((ObjectNode) source);
+                action.remove("state");
+            }
+            Map<String, Object> input = new HashMap<>();
+            input.put("turn", room.number);
+            input.put("seat", seat);
+            input.put("action", action);
+            input.put("state", room.state);
+            input.put("names", seat == 0 ? List.of(room.hostName, room.guestName) : List.of(room.guestName, room.hostName));
+            if (room.state == null) input.put("decks", seat == 0 ? List.of(room.hostDeck, room.guestDeck) : List.of(room.guestDeck, room.hostDeck));
+            var response = rules.playPvp(input);
+            if (!Boolean.TRUE.equals(response.get("success"))) {
+                ObjectNode error = objectMapper.createObjectNode();
+                error.put("type", "action_rejected");
+                error.put("reason", String.valueOf(response.get("error")));
+                if (room.state != null) error.set("state", room.state);
+                error.put("remote", room.lastSeat != seat);
+                sendJson(session, error);
                 return;
             }
-            room.lastEndTurnRequestId = requestId.isEmpty() ? null : requestId;
-
-            JsonNode state = msg.get("state");
-            WebSocketSession opponent = room.getOpponent(session);
-            if (state != null && state.isObject() && opponent != null && opponent.isOpen()) {
-            ObjectNode syncAction = objectMapper.createObjectNode();
-            syncAction.put("type", "syncState");
-            syncAction.set("state", state);
-            ObjectNode forwardMsg = objectMapper.createObjectNode();
-            forwardMsg.put("type", "game_action");
-            forwardMsg.set("action", syncAction);
-            forwardMsg.put("playerIndex", player.playerIndex);
-            sendJson(opponent, forwardMsg);
+            JsonNode next = objectMapper.valueToTree(response.get("state"));
+            boolean finished = next.path("gameOver").asBoolean();
+            int winner = next.path("isDraw").asBoolean() ? -1 : seat ^ next.path("winner").asInt();
+            if (finished) {
+                records.settleRoom(room.users[0], room.users[1], room.hostName, room.guestName, winner, room.number,
+                    next.path("players").path(seat).path("lp").asInt(), next.path("players").path(1-seat).path("lp").asInt());
+                room.finished = true;
             }
-
-            room.turn = 1 - player.playerIndex;
-            ObjectNode turnMessage = objectMapper.createObjectNode();
-            turnMessage.put("type", "turn_changed");
-            turnMessage.put("turn", room.turn);
-            if (!requestId.isEmpty()) turnMessage.put("requestId", requestId);
-            sendJson(room.host, turnMessage);
-            sendJson(room.guest, turnMessage);
-            logger.info("Room {} turn changed to {} ({})", player.roomId, room.turn, requestId);
+            room.state = next;
+            room.lastSeat = seat;
+            if (ending) action.put("type", "syncState");
+            action.set("state", next);
+            if (ending && !finished) {
+                room.lastEnd[seat] = requestId;
+                room.number++;
+                room.turn = 1 - seat;
+            }
+            sendJson(room.getOpponent(session), Map.of("type", "game_action", "action", action, "playerIndex", seat));
+            sendJson(session, Map.of("type", "action_confirmed", "state", next));
+            if (finished) {
+                ObjectNode result = objectMapper.createObjectNode().put("type", "game_over");
+                if (winner < 0) result.putNull("winner");
+                else result.put("winner", winner);
+                result.set("reason", next.path("winReason"));
+                sendJson(room.host, result);
+                sendJson(room.guest, result);
+            } else if (ending) {
+                var changed = Map.of("type", "turn_changed", "turn", room.turn, "requestId", requestId);
+                sendJson(room.host, changed);
+                sendJson(room.guest, changed);
+            }
         }
-    }
-
-    private void handleGameOver(WebSocketSession session, JsonNode msg) throws IOException {
-        PvpPlayer player = sessionPlayers.get(session.getId());
-        if (player == null) return;
-
-        PvpRoom room = rooms.get(player.roomId);
-        if (room == null || !room.gameStarted) return;
-
-        // Broadcast to both players
-        ObjectNode gameOverMsg = objectMapper.createObjectNode();
-        gameOverMsg.put("type", "game_over");
-        // 客户端上报的 winner 是本地视角（0 = 自己获胜）；广播给对手时必须换算成
-        // 绝对玩家序号（0 = 房主），否则对手会把胜负判反。
-        JsonNode declaredWinner = msg.get("winner");
-        if (declaredWinner == null || declaredWinner.isNull()) {
-            gameOverMsg.putNull("winner");
-        } else {
-            int localWinner = declaredWinner.asInt(0);
-            gameOverMsg.put("winner", localWinner == 0 ? player.playerIndex : 1 - player.playerIndex);
-        }
-        gameOverMsg.set("reason", msg.get("reason"));
-
-        sendJson(room.host, gameOverMsg);
-        sendJson(room.guest, gameOverMsg);
     }
 
     private void handleChat(WebSocketSession session, JsonNode msg) throws IOException {
@@ -402,8 +397,12 @@ public class PvpWebSocketHandler extends TextWebSocketHandler {
         String seed;
         int turn;
         boolean gameStarted;
-        // 已处理过的结束回合请求 id：用于忽略客户端重发的同一条 end_turn。
-        String lastEndTurnRequestId;
+        int number = 1;
+        int lastSeat = -1;
+        volatile boolean finished;
+        JsonNode state;
+        final Long[] users = new Long[2];
+        final String[] lastEnd = new String[2];
         Set<Integer> ready = new HashSet<>();
 
         WebSocketSession getOpponent(WebSocketSession session) {

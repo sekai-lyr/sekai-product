@@ -1,7 +1,4 @@
-﻿const userId = sessionStorage.getItem('userId');
-if (!userId) { window.location.href = '/login'; }
-
-const API = '/api';
+﻿const API = '/api';
 const REQUEST_TIMEOUT_MS = 10000;
 
 let currentSubjectId = null;
@@ -27,6 +24,10 @@ async function requestJson(url, options = {}) {
 
     try {
         const response = await fetch(url, { ...fetchOptions, signal: controller.signal });
+        if (response.status === 401) {
+            window.location.href = '/login';
+            throw new Error('未登录');
+        }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
@@ -52,7 +53,7 @@ function renderLoadError(container, message, retryAction, backAction) {
 
 async function fetchUser() {
     try {
-        const d = await requestJson(`${API}/auth/user/${userId}`);
+        const d = await requestJson(`${API}/auth/me`);
         if (d.data) {
             document.getElementById('navCoins').textContent = d.data.coins || 500;
             document.getElementById('navLevel').textContent = d.data.level || 1;
@@ -91,7 +92,7 @@ async function selectSubject(id) {
     const container = document.getElementById('coursesContainer');
     container.innerHTML = '<div class="loading">加载课程...</div>';
     try {
-        const d = await requestJson(`${API}/course/subject/${id}/courses?userId=${encodeURIComponent(userId)}`, {
+        const d = await requestJson(`${API}/course/subject/${id}/courses`, {
             signal: subjectRequestController.signal
         });
         if (requestVersion !== subjectRequestVersion || currentSubjectId !== id) return;
@@ -145,7 +146,7 @@ async function openCourse(courseId) {
     view.innerHTML = '<div class="loading">加载中...</div>';
 
     try {
-        const d = await requestJson(`${API}/course/course/${courseId}?userId=${encodeURIComponent(userId)}`);
+        const d = await requestJson(`${API}/course/course/${courseId}`);
         if (requestVersion !== courseRequestVersion || currentCourseId !== courseId) return;
         renderCourseDetail(d.data);
     } catch(e) {
@@ -284,7 +285,7 @@ async function loadLessons(courseId, requestVersion = courseRequestVersion) {
     const list = document.getElementById('lessonsList');
     if (!list || requestVersion !== courseRequestVersion || currentCourseId !== courseId) return;
     try {
-        const d = await requestJson(`${API}/course/course/${courseId}/lessons?userId=${encodeURIComponent(userId)}`);
+        const d = await requestJson(`${API}/course/course/${courseId}/lessons`);
         if (requestVersion !== courseRequestVersion || currentCourseId !== courseId) return;
         if (d.data && d.data.length > 0) {
             list.innerHTML = d.data.map((l, i) => {
@@ -332,7 +333,7 @@ async function openLesson(lessonId) {
 
     try {
         startLearning(lessonId);
-        const d = await requestJson(`${API}/course/lesson/${lessonId}?userId=${encodeURIComponent(userId)}`);
+        const d = await requestJson(`${API}/course/lesson/${lessonId}`);
         if (requestVersion === lessonRequestVersion && currentLessonId === lessonId) renderLesson(d.data);
     } catch(e) {
         if (requestVersion === lessonRequestVersion && currentLessonId === lessonId) {
@@ -344,9 +345,7 @@ async function openLesson(lessonId) {
 async function startLearning(lessonId) {
     try {
         await requestJson(`${API}/progress/lesson/${lessonId}/start`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: parseInt(userId) })
+            method: 'POST'
         });
     } catch(e) {}
 }
@@ -401,14 +400,7 @@ function backToCourse() {
 async function completeAndBack() {
     try {
         await requestJson(`${API}/progress/lesson/${currentLessonId}/complete`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: parseInt(userId) })
-        });
-        await requestJson(`${API}/user/${userId}/exp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ exp: 10 })
+            method: 'POST'
         });
         await fetchUser();
     } catch(e) {}
@@ -426,7 +418,7 @@ async function openQuiz(lessonId) {
         quizQuestions = currentLessonContent.questions;
     } else {
         try {
-            const d = await requestJson(`${API}/course/lesson/${lessonId}?userId=${encodeURIComponent(userId)}`);
+            const d = await requestJson(`${API}/course/lesson/${lessonId}`);
             if (d.data.questions) quizQuestions = d.data.questions;
         } catch(e) {}
     }
@@ -481,7 +473,7 @@ async function submitQuiz(lessonId) {
         const d = await requestJson(`${API}/progress/lesson/${lessonId}/quiz`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: parseInt(userId), answers: selectedAnswers })
+            body: JSON.stringify({ answers: selectedAnswers })
         });
         container.innerHTML += renderQuizResult(d.data);
     } catch(e) {

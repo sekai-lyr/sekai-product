@@ -3,8 +3,8 @@
  * 支持：卡牌拥有、碎片系统、插画收藏、制作系统
  */
 
-export const SHARD_VALUES = { N: 5, R: 15, SR: 50, SSR: 100, UR: 200 };
-export const CRAFT_COSTS = { N: 20, R: 60, SR: 200, SSR: 400, UR: 800 };
+export const SHARD_VALUES = { N: 5, R: 15, SR: 50, SSR: 100, PR: 120, UR: 200 };
+export const CRAFT_COSTS = { N: 20, R: 60, SR: 200, SSR: 400, PR: 480, UR: 800 };
 export const MAX_COPIES = 3;
 
 export const DEFAULT_COLLECTION = {

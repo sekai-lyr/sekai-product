@@ -1,0 +1,40 @@
+{
+  "importedOn": "2026-11-15",
+  "individualFactsVerified": false,
+  "catalogs": {
+    "knowledge\\anime": {
+      "documents": 41537,
+      "bytes": 63952930,
+      "sha256": "8fb84b34b10e80a2a4b0dad6d1b4108ef2bd98c8fe6333be59b31ea644413037"
+    },
+    "knowledge\\plant": {
+      "documents": 980,
+      "bytes": 1391259,
+      "sha256": "030a91493713de6650e0310e8bba6a0cd0073d30a73735207d9b6c99aec48368"
+    },
+    "integrations\\ykd-7\\knowledge\\travel": {
+      "documents": 4226,
+      "bytes": 26884699,
+      "sha256": "0ed88b684463101db386c2229c5d8aa9d5f5e32f4b34cd5f6150549520db21d8"
+    },
+    "knowledge\\travel": {
+      "documents": 4042,
+      "bytes": 28142997,
+      "sha256": "4411df3d1b6c21480758c98d83b982bf1fe4903275a4c8ccb7f9d69a03331fee"
+    }
+  },
+  "snapshots": {
+    "anime.json": {
+      "url": "https://github.com/manami-project/anime-offline-database/releases/download/2026-27/anime-offline-database-minified.json",
+      "sha256": "395be786fb2f98f1fca9e963911b9332110098a080e7e2569902bbc5641d1a41"
+    },
+    "plants.json": {
+      "url": "https://raw.githubusercontent.com/Luminoid/plantfolio-common-plants/main/dist/common_plants_zh-Hans.json",
+      "sha256": "c4272c975f73ae5b5709992c19f1e38c497c87c4a5236c2e12ed5f504d9771c6"
+    },
+    "zhwikivoyage.xml.bz2": {
+      "url": "https://dumps.wikimedia.org/zhwikivoyage/latest/zhwikivoyage-latest-pages-articles.xml.bz2",
+      "sha256": "5d6e604f8f8f6e571be38b67c8572660e48f3056f0a75721dffbd7f05292cfa1"
+    }
+  }
+}

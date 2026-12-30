@@ -9,6 +9,7 @@ public class CharacterStatsDO {
     private Integer level;
     private Integer exp;
     private Integer freePoints;
+    private Integer affection;
     private java.time.LocalDateTime updateTime;
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -26,6 +27,8 @@ public class CharacterStatsDO {
     public void setExp(Integer exp) { this.exp = exp; }
     public Integer getFreePoints() { return freePoints; }
     public void setFreePoints(Integer freePoints) { this.freePoints = freePoints; }
+    public Integer getAffection() { return affection; }
+    public void setAffection(Integer affection) { this.affection = affection; }
     public java.time.LocalDateTime getUpdateTime() { return updateTime; }
     public void setUpdateTime(java.time.LocalDateTime updateTime) { this.updateTime = updateTime; }
 }

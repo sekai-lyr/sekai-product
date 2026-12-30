@@ -1,0 +1,63 @@
+/* Life points are the primary readout; retain the effect anchors in the HUD. */
+.battle-screen .player-hud {
+    --lp-accent:#70e6ed;
+    position:relative;
+    box-sizing:border-box;
+    width:220px;
+    min-height:100px;
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr);
+    gap:5px 10px;
+    padding:10px 12px 8px;
+    border:1px solid #536579;
+    border-left:3px solid var(--lp-accent);
+    border-radius:0 12px 0 0;
+    background:linear-gradient(115deg,#152334f5,#080e18f5 72%);
+    box-shadow:0 5px 18px #0006;
+    backdrop-filter:none;
+}
+.battle-screen .opponent-hud { --lp-accent:#ff8c96; background:linear-gradient(115deg,#301c2af5,#100e19f5 72%); }
+.battle-screen .player-hud::before { display:none; }
+.battle-screen .player-hud.active-player { border-color:var(--lp-accent); box-shadow:inset 0 1px 0 #ffffff14,0 0 16px #70e6ed15; }
+.battle-screen .player-hud .player-avatar {
+    grid-column:1;
+    grid-row:1 / 3;
+    align-self:center;
+    box-sizing:border-box;
+    width:44px;
+    height:52px;
+    border:1px solid var(--lp-accent);
+    background:linear-gradient(145deg,#ffffff12,#ffffff02);
+    clip-path:polygon(0 0,78% 0,100% 18%,100% 100%,22% 100%,0 82%);
+    color:var(--lp-accent);
+    font-size:20px;
+}
+.battle-screen .player-hud .player-stats { grid-column:2; min-width:0; }
+.battle-screen .hud-identity { display:flex; justify-content:space-between; gap:8px; font-size:8px; letter-spacing:.08em; color:#a7b5c5; }
+.battle-screen .hud-seat { color:var(--lp-accent); }
+.battle-screen .hud-turn { white-space:nowrap; }
+.battle-screen .active-player .hud-turn { color:var(--lp-accent); }
+.battle-screen .player-hud .player-name { margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#e7eff7; font-size:11px; line-height:1.4; }
+.battle-screen .player-hud .hp-bar-wrap { display:flex; flex-direction:column-reverse; align-items:stretch; gap:4px; margin-top:0; }
+.battle-screen .player-hud .hp-text { display:flex; align-items:baseline; gap:6px; min-width:0; color:#f4f9ff; text-align:left; line-height:1; }
+.battle-screen .hp-text small { font:700 10px/1 Arial,sans-serif; color:var(--lp-accent); }
+.battle-screen .hp-text strong { font:italic 800 34px/1.1 Arial,sans-serif; letter-spacing:-1px; font-variant-numeric:tabular-nums; text-shadow:0 2px 8px #0008; }
+.battle-screen .player-hud .hp-bar { width:100%; height:3px; background:#ffffff1a; }
+.battle-screen .player-hud .hp-fill { background:var(--lp-accent); box-shadow:0 0 6px var(--lp-accent); }
+.battle-screen .player-hud .hud-counters { grid-column:2; display:flex; justify-content:space-between; gap:8px; padding-top:3px; }
+.battle-screen .player-hud .hud-counters div { display:flex; align-items:baseline; gap:4px; min-width:0; padding:0; border:0; }
+.battle-screen .player-hud .hud-counters span { font-size:7px; color:#94a3b5; }
+.battle-screen .player-hud .hud-counters strong { margin:0; font-size:10px; color:#dce7f0; font-variant-numeric:tabular-nums; }
+.battle-screen .player-hud[data-lp-low="true"] .hp-text strong { color:#ffb078; }
+.battle-screen .player-hud[data-lp-low="true"] .hp-fill { background:#ff9c63; }
+@media(max-width:720px) {
+    .battle-screen .player-hud { width:100%; min-height:48px; grid-template-columns:32px minmax(0,1fr) auto; gap:6px; padding:5px 8px; }
+    .battle-screen .player-hud .player-avatar { grid-row:1; width:30px; height:38px; font-size:14px; }
+    .battle-screen .player-hud .player-stats { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 8px; align-items:center; }
+    .battle-screen .player-hud .hud-identity { grid-column:1; font-size:7px; }
+    .battle-screen .player-hud .player-name { grid-column:1; grid-row:2; margin:0; font-size:10px; }
+    .battle-screen .player-hud .hp-bar-wrap { grid-column:2; grid-row:1 / 3; min-width:72px; }
+    .battle-screen .hp-text strong { font-size:26px; }
+    .battle-screen .player-hud .hud-counters { grid-column:3; padding:0; gap:5px; }
+    .battle-screen .player-hud .hud-counters div { flex-direction:column; gap:1px; }
+}

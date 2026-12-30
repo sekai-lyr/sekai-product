@@ -1,5 +1,6 @@
 (() => {
     "use strict";
+    if(window.SekaiMobile?.enabled)return;
 
     const roots = Array.from(document.querySelectorAll("[data-circular-selection]"));
     if (!roots.length) {

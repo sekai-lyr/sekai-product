@@ -88,7 +88,7 @@ public class MembershipServiceImpl implements MembershipService {
     @Transactional
     public MembershipResponse redeem(Long userId, String code) {
         String normalizedCode = normalizeCode(code);
-        ActivationCodeDO activationCode = activationCodeRepository.findByCode(normalizedCode)
+        ActivationCodeDO activationCode = activationCodeRepository.findByCodeForUpdate(normalizedCode)
                 .orElseThrow(() -> new IllegalArgumentException("Activation code does not exist"));
         validateCodeForRedeem(activationCode, userId);
 
@@ -275,6 +275,9 @@ public class MembershipServiceImpl implements MembershipService {
     }
 
     private void requireAdmin(String secret) {
+        if (adminSecret == null || adminSecret.isBlank()) {
+            throw new IllegalStateException("ADMIN_SECRET is not configured");
+        }
         if (secret == null || !secret.equals(adminSecret)) {
             throw new IllegalArgumentException("Invalid admin secret");
         }

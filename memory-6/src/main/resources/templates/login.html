@@ -40,6 +40,7 @@
             <div class="server-message error" role="alert" th:if="${error}" th:text="${error}"></div>
 
             <form th:action="@{/user/login}" action="/user/login" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <label class="field">
                     <span>用户名</span>
                     <input id="userName" type="text" name="userName" placeholder="请输入用户名或昵称" autocomplete="username" required>

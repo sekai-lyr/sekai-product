@@ -10,6 +10,7 @@ import com.sekai.sekai_form.service.AgentProgressService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -112,7 +113,9 @@ public class Live2DController {
         Path path = mediaArtifactService.resolve(id);
         if (path == null) return ResponseEntity.notFound().build();
         try {
-            return ResponseEntity.ok().contentType(MediaType.parseMediaType("audio/wav"))
+            MediaType mediaType = MediaTypeFactory.getMediaType(path.getFileName().toString())
+                    .orElse(MediaType.APPLICATION_OCTET_STREAM);
+            return ResponseEntity.ok().contentType(mediaType)
                     .contentLength(Files.size(path)).body(new InputStreamResource(Files.newInputStream(path)));
         } catch (Exception ex) {
             return ResponseEntity.notFound().build();

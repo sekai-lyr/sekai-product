@@ -31,14 +31,17 @@ CREATE DATABASE nightcord_duel CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 ### 2. 配置环境变量
 
-敏感配置不再写入源码。启动前设置：
+敏感配置不再写入源码。复制 `.env.example` 为 `.env`，填写：
 
 ```bash
-set APP_DB_PASSWORD=你的数据库密码
-set APP_JWT_SECRET=至少32位的随机字符串
+APP_DB_PASSWORD=你的数据库密码
+APP_JWT_SECRET=至少32位的随机字符串
 ```
 
-可选变量：`APP_DB_URL`、`APP_DB_USERNAME`、`APP_CORS_ALLOWED_ORIGINS`、`APP_JWT_COOKIE_SECURE`、`APP_ADMIN_USERNAME`。
+`.env` 已被 `.gitignore` 忽略，不会提交。Spring Boot 启动时会自动读取项目根目录的 `.env`。
+
+可选变量：`APP_DB_URL`、`APP_DB_USERNAME`、`APP_DDL_AUTO`、`APP_CORS_ALLOWED_ORIGINS`、`APP_JWT_COOKIE_SECURE`、`APP_ADMIN_USERNAME`。
+生产环境建议设置 `APP_DDL_AUTO=validate`。
 只有配置了 `APP_SEED_ENABLED=true` 和 `APP_SEED_PASSWORD` 才会创建演示账号。
 
 ### 3. 提取卡牌数据

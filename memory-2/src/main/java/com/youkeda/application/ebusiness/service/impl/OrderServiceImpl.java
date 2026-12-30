@@ -9,6 +9,7 @@ import com.youkeda.application.ebusiness.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -34,6 +35,12 @@ public class OrderServiceImpl implements OrderService {
         }
         if (quantity == null || quantity < 1) {
             return fail("400", "购买数量不正确");
+        }
+        if (receiver == null
+                || !StringUtils.hasText(receiver.get("name"))
+                || !StringUtils.hasText(receiver.get("phone"))
+                || !StringUtils.hasText(receiver.get("address"))) {
+            return fail("400", "请填写完整的收货信息");
         }
         ProductDO product = productDAO.selectById(productId);
         if (product == null) {
@@ -192,13 +199,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private void restock(OrderDO order) {
-        ProductDO product = productDAO.selectById(order.getProductId());
-        if (product == null) {
-            return;
-        }
-        int newStock = (product.getStock() == null ? 0 : product.getStock()) + order.getQuantity();
-        product.setStock(newStock);
-        productDAO.updateStock(product);
+        productDAO.increaseStock(order.getProductId(), order.getQuantity());
     }
 
     private String generateOrderNo() {

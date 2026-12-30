@@ -16,4 +16,6 @@ public interface SekaiLearnCreationMapper {
     int incrementLikes(@Param("id") Long id);
     int decrementLikes(@Param("id") Long id);
     int incrementComments(@Param("id") Long id);
+    int countByUserId(@Param("userId") Long userId);
+    int countTodayByUserId(@Param("userId") Long userId);
 }

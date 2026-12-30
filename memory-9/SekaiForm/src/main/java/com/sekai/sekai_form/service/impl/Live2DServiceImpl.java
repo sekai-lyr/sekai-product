@@ -12,7 +12,9 @@ import com.sekai.sekai_form.mapper.Live2DDialogueMapper;
 import com.sekai.sekai_form.mapper.Live2DModelMapper;
 import com.sekai.sekai_form.model.ChatResponse;
 import com.sekai.sekai_form.model.Result;
+import com.sekai.sekai_form.security.SecretCipher;
 import com.sekai.sekai_form.service.AgentProgressService;
+import com.sekai.sekai_form.service.Live2DCharacterBindingService;
 import com.sekai.sekai_form.service.Live2DService;
 import com.sekai.sekai_form.tool.ConstellationTool;
 import com.sekai.sekai_form.tool.CurrentTimeTool;
@@ -47,16 +49,21 @@ public class Live2DServiceImpl implements Live2DService {
     private final AgentService agentService;
     private final ToolRegistry toolRegistry;
     private final AgentProgressService progressService;
+    private final SecretCipher secretCipher;
+    private final Live2DCharacterBindingService characterBindingService;
 
     public Live2DServiceImpl(Live2DModelMapper modelMapper, Live2DDialogueMapper dialogueMapper,
                              Live2DChatConfigMapper chatConfigMapper, AgentService agentService,
-                             ToolRegistry toolRegistry, AgentProgressService progressService) {
+                             ToolRegistry toolRegistry, AgentProgressService progressService,
+                             SecretCipher secretCipher, Live2DCharacterBindingService characterBindingService) {
         this.modelMapper = modelMapper;
         this.dialogueMapper = dialogueMapper;
         this.chatConfigMapper = chatConfigMapper;
         this.agentService = agentService;
         this.toolRegistry = toolRegistry;
         this.progressService = progressService;
+        this.secretCipher = secretCipher;
+        this.characterBindingService = characterBindingService;
         try { Files.createDirectories(MODELS_DIR); } catch (IOException ignored) { }
         toolRegistry.register(new WeatherTool());
         toolRegistry.register(new JokeTool());
@@ -99,6 +106,7 @@ public class Live2DServiceImpl implements Live2DService {
             model.setModelPath(targetDir.toString());
             model.setDisplayName(displayName);
             modelMapper.insert(model);
+            characterBindingService.bind(model);
             return Result.ok("上传成功", model);
         } catch (IOException ex) {
             return Result.fail("上传失败");
@@ -115,6 +123,7 @@ public class Live2DServiceImpl implements Live2DService {
             } catch (IOException ignored) { }
         }
         modelMapper.deleteById(id);
+        characterBindingService.unbind(model);
         return Result.ok("删除成功", null);
     }
 
@@ -161,20 +170,50 @@ public class Live2DServiceImpl implements Live2DService {
 
     @Override public Result<Live2DChatConfigDO> getChatConfig(Long modelId) {
         Live2DChatConfigDO config = chatConfigMapper.getByModelId(modelId);
-        if (config == null) return Result.fail("聊天配置不存在");
+        if (config == null) {
+            Live2DChatConfigDO fallback = chatConfigMapper.getDefault();
+            if (fallback == null) return Result.fail("聊天配置不存在");
+            config = copyForModel(fallback, modelId);
+        }
         config.setApiKey(config.getApiKey() == null || config.getApiKey().isBlank() ? "" : "********");
         return Result.ok(config);
     }
 
     @Override public Result<Void> saveChatConfig(Live2DChatConfigDO config) {
+        if (config == null || config.getModelId() == null) return Result.fail("配置参数无效");
         Live2DChatConfigDO existing = chatConfigMapper.getByModelId(config.getModelId());
-        if (existing == null) chatConfigMapper.insert(config);
-        else {
+        boolean masked = config.getApiKey() == null || config.getApiKey().isBlank()
+                || "********".equals(config.getApiKey());
+        if (existing == null) {
+            if (masked) {
+                Live2DChatConfigDO fallback = chatConfigMapper.getDefault();
+                config.setApiKey(fallback == null ? "" : fallback.getApiKey());
+            } else {
+                config.setApiKey(secretCipher.encrypt(config.getApiKey()));
+            }
+            chatConfigMapper.insert(config);
+        } else {
             if (config.getId() == null) config.setId(existing.getId());
-            if (config.getApiKey() == null || config.getApiKey().isBlank() || config.getApiKey().equals("********")) config.setApiKey(existing.getApiKey());
+            if (masked) config.setApiKey(existing.getApiKey());
+            else config.setApiKey(secretCipher.encrypt(config.getApiKey()));
             chatConfigMapper.update(config);
         }
         return Result.ok("保存成功", null);
+    }
+
+    private static Live2DChatConfigDO copyForModel(Live2DChatConfigDO source, Long modelId) {
+        Live2DChatConfigDO copy = new Live2DChatConfigDO();
+        copy.setModelId(modelId);
+        copy.setApiUrl(source.getApiUrl());
+        copy.setApiKey(source.getApiKey());
+        copy.setModelName(source.getModelName());
+        copy.setSystemPrompt(source.getSystemPrompt());
+        copy.setMaxTokens(source.getMaxTokens());
+        copy.setTemperature(source.getTemperature());
+        copy.setImageModelName(source.getImageModelName());
+        copy.setImageApiUrl(source.getImageApiUrl());
+        copy.setEnabled(source.getEnabled());
+        return copy;
     }
 
     @Override public Result<ChatResponse> analyzeFile(Long modelId, MultipartFile file, String question,

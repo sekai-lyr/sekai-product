@@ -173,8 +173,11 @@ public class WallpaperControl {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setContentType("application/octet-stream");
         response.setContentLengthLong(Files.size(localFile));
-        Files.copy(localFile, response.getOutputStream());
-        response.flushBuffer();
+        try (var output = response.getOutputStream()) {
+            Files.copy(localFile, output);
+            output.flush();
+        }
+        // Only count a download once the response stream has been written successfully.
         wallpaperService.increaseDownloadCount(wallpaperId, user.getId());
     }
 

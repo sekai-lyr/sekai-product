@@ -22,8 +22,8 @@ import java.util.stream.Collectors;
 @Service
 public class CollectionService {
 
-    private static final Map<String, Integer> SHARD_VALUES = Map.of("N", 5, "R", 15, "SR", 50, "SSR", 100, "UR", 200);
-    private static final Map<String, Integer> CRAFT_COSTS = Map.of("N", 20, "R", 60, "SR", 200, "SSR", 400, "UR", 800);
+    private static final Map<String, Integer> SHARD_VALUES = Map.of("N", 5, "R", 15, "SR", 50, "SSR", 100, "PR", 120, "UR", 200);
+    private static final Map<String, Integer> CRAFT_COSTS = Map.of("N", 20, "R", 60, "SR", 200, "SSR", 400, "PR", 480, "UR", 800);
     private final SecureRandom random = new SecureRandom();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -42,6 +42,9 @@ public class CollectionService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private com.sekai.game.repository.RecruitPoolRepository recruitPools;
+
     @Transactional
     public Map<String, Object> saveCollection(Long userId, Map<String, Object> body) {
         if (body == null) throw new IllegalArgumentException("收藏数据不能为空");
@@ -52,6 +55,11 @@ public class CollectionService {
             throw new IllegalArgumentException("收藏数据格式错误");
         }
 
+        List<UserCard> unfinishedRules = userCardRepository.findByUserId(userId).stream()
+            .filter(owned -> "ai_poster".equals(owned.getCard().getSeries())
+                && "redesign-required".equals(owned.getCard().getRuleDesignStatus())
+                && !Boolean.TRUE.equals(owned.getCard().getEnabled()))
+            .toList();
         userCardRepository.deleteByUserId(userId);
         userCardRepository.flush();
         List<UserCard> savedCards = new ArrayList<>();
@@ -67,6 +75,14 @@ public class CollectionService {
             owned.setCard(card);
             owned.setCount(count);
             savedCards.add(owned);
+        }
+        // An ordinary collection save must not erase already-owned IDs awaiting redesign.
+        for (UserCard archived : unfinishedRules) {
+            UserCard retained = new UserCard();
+            retained.setUser(user);
+            retained.setCard(archived.getCard());
+            retained.setCount(archived.getCount());
+            savedCards.add(retained);
         }
         userCardRepository.saveAll(savedCards);
         return Map.of("success", true, "cards", savedCards.size());
@@ -87,22 +103,33 @@ public class CollectionService {
 
     @Transactional
     public Map<String, Object> openPack(Long userId, String packType, int count) {
-        if (!"nightcord".equalsIgnoreCase(packType)) {
-            return Map.of("success", false, "reason", "不支持的卡包类型");
-        }
         if (count != 1 && count != 10) {
             return Map.of("success", false, "reason", "一次只能单抽或十连");
         }
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("用户不存在"));
         int cost = count == 10 ? 2700 : 300;
-        List<Card> pool = cardRepository.findAll().stream()
+        boolean posterPack = packType != null && packType.matches("poster(?::(?:rule|action|battle|resource|cost))?");
+        var customPool = "nightcord".equalsIgnoreCase(packType) || posterPack ? null : recruitPools.findById(packType)
+            .filter(value -> value.userId.equals(userId)).orElse(null);
+        if (!"nightcord".equalsIgnoreCase(packType) && !posterPack && customPool == null)
+            return Map.of("success", false, "reason", "卡池不存在或无权使用");
+        String pityKey = customPool != null ? customPool.id : posterPack ? packType : "nightcord_pack_001";
+        String[] posterParts = posterPack ? packType.split(":") : new String[0];
+        String posterCategory = posterParts.length < 2 ? null : Map.of(
+            "action", "行动限制", "battle", "战斗秩序", "resource", "资源流转", "cost", "发动代价"
+        ).get(posterParts[1]);
+        List<Card> pool = (customPool == null ? cardRepository.findAll() : cardRepository.findAllById(customPool.cardIds)).stream()
             .filter(card -> Boolean.TRUE.equals(card.getEnabled()))
             .filter(card -> !StarterDeckService.STARTER_SERIES.equals(card.getSeries()))
+            .filter(card -> customPool != null || posterPack == "ai_poster".equals(card.getSeries()))
+            .filter(card -> !posterPack || "rule".equals(card.getType()) && "PR".equals(card.getRarity()) && card.getRuleKind() != null)
+            .filter(card -> !posterPack || posterCategory == null || posterCategory.equals(card.getRuleCategory()))
             .toList();
         if (pool.isEmpty()) {
             return Map.of("success", false, "reason", "卡池为空");
         }
+        boolean hasUr = pool.stream().anyMatch(card -> "UR".equals(card.getRarity()));
         // 原子条件扣费：原来的"读余额 → 判断 → 写回"在并发开包时两次请求都会通过
         // 余额检查，导致双花与丢更新。放在卡池校验之后，卡池异常时不会白扣费用。
         if (userRepository.spendDuelCoins(userId, cost) == 0) {
@@ -115,7 +142,7 @@ public class CollectionService {
 
         List<Card> pulledCards = new ArrayList<>();
         Map<String, Map<String, Integer>> pity = readPity(user);
-        Map<String, Integer> packCounter = new HashMap<>(pity.getOrDefault("nightcord_pack_001", Map.of()));
+        Map<String, Integer> packCounter = new HashMap<>(pity.getOrDefault(pityKey, Map.of()));
         int packsSinceUr = Math.max(0, packCounter.getOrDefault("packsSinceUR", 0));
         // 需要在抽卡之前就知道"已拥有"的集合，才能做重复保护
         Map<String, Integer> ownedCounts = new HashMap<>();
@@ -126,16 +153,22 @@ public class CollectionService {
         for (int pack = 0; pack < count; pack++) {
             boolean packHasUr = false;
             for (int slot = 0; slot < 1; slot++) {
-                Map<String, Double> rates = effectiveRates(packsSinceUr);
+                Map<String, Double> rates = new HashMap<>(effectiveRates(hasUr ? packsSinceUr : 0));
+                Set<String> available = pool.stream().map(Card::getRarity).collect(Collectors.toSet());
+                if (available.contains("PR")) rates.put("PR", .035);
+                rates.replaceAll((rarityKey, weight) -> available.contains(rarityKey) ? weight : 0.0);
+                double totalWeight = rates.values().stream().mapToDouble(Double::doubleValue).sum();
+                rates.replaceAll((rarityKey, weight) -> weight / totalWeight);
                 double roll = random.nextDouble();
                 String rarity;
-                if (roll < rates.get("UR")) rarity = "UR";
+                if (roll < rates.getOrDefault("PR", 0.0)) rarity = "PR";
+                else if ((roll -= rates.getOrDefault("PR", 0.0)) < rates.get("UR")) rarity = "UR";
                 else if (roll < rates.get("UR") + rates.get("SSR")) rarity = "SSR";
                 else if (roll < rates.get("UR") + rates.get("SSR") + rates.get("SR")) rarity = "SR";
                 else if (roll < rates.get("UR") + rates.get("SSR") + rates.get("SR") + rates.get("R")) rarity = "R";
                 else rarity = "N";
 
-                if (packsSinceUr >= 49 && !packHasUr) rarity = "UR";
+                if (hasUr && packsSinceUr >= 49 && !packHasUr) rarity = "UR";
 
                 String selectedRarity = rarity;
                 List<Card> rarityPool = pool.stream()
@@ -146,15 +179,15 @@ public class CollectionService {
                 Card pulled = rarityPool.get(random.nextInt(rarityPool.size()));
                 pulledCards.add(pulled);
                 if ("UR".equals(pulled.getRarity())) packHasUr = true;
-                if ("SR".equals(pulled.getRarity()) || "SSR".equals(pulled.getRarity()) || "UR".equals(pulled.getRarity())) {
+                if ("PR".equals(pulled.getRarity()) || "SR".equals(pulled.getRarity()) || "SSR".equals(pulled.getRarity()) || "UR".equals(pulled.getRarity())) {
                     tenPackHasHighRarity = true;
                 }
             }
-            packsSinceUr = packHasUr ? 0 : packsSinceUr + 1;
+            if (hasUr) packsSinceUr = packHasUr ? 0 : packsSinceUr + 1;
         }
         if (count == 10 && !tenPackHasHighRarity) {
             List<Card> highRarityPool = pool.stream()
-                .filter(card -> Set.of("SR", "SSR", "UR").contains(card.getRarity()))
+                .filter(card -> Set.of("SR", "SSR", "PR", "UR").contains(card.getRarity()))
                 .toList();
             if (!highRarityPool.isEmpty()) pulledCards.set(0, highRarityPool.get(random.nextInt(highRarityPool.size())));
         }
@@ -202,7 +235,7 @@ public class CollectionService {
         user.setPacksOpened((user.getPacksOpened() == null ? 0 : user.getPacksOpened()) + count);
         user.setShardsJson(writeJson(shards));
         packCounter.put("packsSinceUR", packsSinceUr);
-        pity.put("nightcord_pack_001", packCounter);
+        pity.put(pityKey, packCounter);
         user.setPityCountersJson(writeJson(pity));
         userRepository.save(user);
 
@@ -316,7 +349,7 @@ public class CollectionService {
             case "N" -> 0;
             case "R" -> 1;
             case "SR" -> 2;
-            case "SSR" -> 3;
+            case "SSR", "PR" -> 3;
             case "UR" -> 4;
             default -> 0;
         };

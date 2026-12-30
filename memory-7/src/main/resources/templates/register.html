@@ -37,6 +37,7 @@
             <p class="auth-lead">从一座干净的私人图库开始。</p>
             <div class="server-message error" th:if="${error}" th:text="${error}"></div>
             <form action="/user/register" method="post" id="registerForm" class="auth-form" data-submit-state data-submitting-label="正在创建...">
+                <input type="hidden" name="_csrf" th:value="${_csrf}">
                 <label for="userName">用户名</label>
                 <input id="userName" name="userName" type="text" placeholder="例如 sekai" autocomplete="username" required>
                 <label for="nickName">昵称</label>

@@ -22,7 +22,7 @@
     <main class="main-wrap">
         <section class="page-title glass-panel"><p class="eyebrow">QUOTE COLLECTION</p><h2>台词摘录</h2><p>一些句子会在很久以后再次击中你。把它们放在这里，随时回来看看。</p></section>
         <div class="content-grid">
-            <form class="form-card" action="/quotes/add" method="post" enctype="multipart/form-data">
+            <form class="form-card" th:action="@{/quotes/add}" method="post" enctype="multipart/form-data">
                 <input type="hidden" name="returnTo" th:value="@{/quotes(page=${currentPage})}">
                 <h3>添加台词</h3>
                 <div class="server-message success" th:if="${message}" th:text="${message}"></div>
@@ -42,7 +42,10 @@
                 <article class="memory-card" th:each="quote : ${quoteList}">
                     <div class="memory-card-inner">
                         <p class="quote-text" th:text="'“' + ${quote.content} + '”'">“台词内容”</p>
-                        <div class="meta-row"><span class="tag" th:if="${quote.characterName}" th:text="${quote.characterName}">角色</span><span class="tag" th:if="${quote.tag}" th:text="${quote.tag}">标签</span><a class="tag tag-link" th:if="${quote.animeId}" th:href="@{'/anime/' + ${quote.animeId}}" th:text="'所属番剧 #' + ${quote.animeId}">所属番剧</a></div>
+                        <div class="meta-row"><span class="tag" th:if="${quote.characterName}" th:text="${quote.characterName}">角色</span><span class="tag" th:if="${quote.tag}" th:text="${quote.tag}">标签</span><th:block th:with="linked=${animeOptions.?[id == #vars.quote.animeId]}">
+                            <a class="tag tag-link" th:if="${!linked.isEmpty()}" th:href="@{'/anime/' + ${quote.animeId}}" th:text="${linked[0].title}">所属番剧</a>
+                            <span class="tag" th:if="${linked.isEmpty()}" th:text="${quote.animeId == null ? '未关联番剧' : '待重新关联 #' + quote.animeId}"></span>
+                        </th:block></div>
                         <p th:if="${quote.feeling}" th:text="${quote.feeling}">感受</p>
                         <div class="quote-video" th:if="${quote.hasVideoUrl()}">
                             <video th:if="${quote.directVideoUrl}" th:src="${quote.videoUrl}" controls preload="metadata"></video>

@@ -1,17 +1,20 @@
 (function() {
-    const userId = sessionStorage.getItem('userId');
-    if (!userId) {
-        window.location.href = '/login';
-        return;
+    async function api(url, options) {
+        const res = await fetch(url, options);
+        if (res.status === 401) {
+            window.location.href = '/login';
+            throw new Error('未登录');
+        }
+        return res.json();
     }
 
     loadProfile();
     loadAchievements();
+    loadCoinLogs();
 
     async function loadProfile() {
         try {
-            const res = await fetch(`/api/auth/user/${userId}`);
-            const data = await res.json();
+            const data = await api('/api/auth/me');
             if (data.success) {
                 const user = data.data;
                 document.getElementById('profileNickname').textContent = user.nickname || user.username;
@@ -23,9 +26,10 @@
                 document.getElementById('pstatCoins').textContent = user.coins || 0;
                 document.getElementById('pstatStreak').textContent = user.streakDays || 0;
 
-                const nextLevelExp = (user.level || 1) * 100;
-                document.getElementById('expText').textContent = `${user.expPoints || 0} / ${nextLevelExp} EXP`;
-                const pct = Math.min(((user.expPoints || 0) / nextLevelExp) * 100, 100);
+                const expIntoLevel = user.expIntoLevel || 0;
+                const expForNext = user.expForNextLevel || 100;
+                document.getElementById('expText').textContent = `${expIntoLevel} / ${expForNext} EXP`;
+                const pct = Math.min((expIntoLevel / expForNext) * 100, 100);
                 document.getElementById('expFill').style.width = pct + '%';
             }
         } catch (e) {
@@ -35,13 +39,32 @@
 
     async function loadAchievements() {
         try {
-            const res = await fetch(`/api/achievement/user/${userId}`);
-            const data = await res.json();
+            const data = await api('/api/achievement/me');
             if (data.success) {
                 renderAchievements(data.data || []);
             }
         } catch (e) {
             console.error('Failed to load achievements:', e);
+        }
+    }
+
+    async function loadCoinLogs() {
+        const list = document.getElementById('coinLogList');
+        try {
+            const data = await api('/api/user/coins');
+            const logs = data.success ? (data.data || []) : [];
+            if (logs.length === 0) {
+                list.innerHTML = '<div class="empty-hint">暂无记录</div>';
+                return;
+            }
+            list.innerHTML = logs.map(log => `
+                <div class="coin-log-item">
+                    <span class="coin-reason">${escapeHtml(log.reason || '金币变动')} · ${(log.createdAt || '').substring(0, 10)}</span>
+                    <span class="coin-amount ${log.amount >= 0 ? 'coin-positive' : 'coin-negative'}">${log.amount >= 0 ? '+' : ''}${log.amount}</span>
+                </div>
+            `).join('');
+        } catch (e) {
+            list.innerHTML = '<div class="empty-hint">流水加载失败</div>';
         }
     }
 
@@ -62,13 +85,18 @@
         `).join('');
     }
 
-    window.logout = function() {
+    window.logout = async function() {
+        try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+        } catch (e) {
+            // 忽略登出异常
+        }
         sessionStorage.clear();
         window.location.href = '/login';
     };
 
     function escapeHtml(str) {
         if (!str) return '';
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 })();

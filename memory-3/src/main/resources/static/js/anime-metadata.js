@@ -1,3 +1,8 @@
+function readCsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
 document.querySelectorAll('[data-match-anime]').forEach(button => {
     const form = button.closest('form');
     const message = form.querySelector('[data-match-message]');
@@ -67,7 +72,10 @@ document.querySelectorAll('[data-match-anime]').forEach(button => {
         message.textContent = '正在搜索名称和别名，网络较慢时会自动重试…';
         try {
             const response = await fetch('/anime/metadata', {
-                method: 'POST', body: new URLSearchParams({title}), signal: controller.signal
+                method: 'POST',
+                headers: {'X-XSRF-TOKEN': readCsrfToken()},
+                body: new URLSearchParams({title}),
+                signal: controller.signal
             });
             const result = await response.json();
             if (requestGeneration !== generation) return;

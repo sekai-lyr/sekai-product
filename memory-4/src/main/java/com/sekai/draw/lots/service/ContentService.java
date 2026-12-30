@@ -2,11 +2,11 @@ package com.sekai.draw.lots.service;
 
 import com.sekai.draw.lots.mapper.ContentMapper;
 import com.sekai.draw.lots.model.*;
+import com.sekai.draw.lots.util.ImageUrlPolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
-import java.net.URI;
 import java.nio.file.*;
 import java.util.*;
 
@@ -35,11 +35,7 @@ public class ContentService {
         optional(c.getElement(), 60, "能量"); optional(c.getQuote(), 240, "标签"); optional(c.getImageUrl(), 500, "图片地址");
         if (c.getPopularity() == null || c.getPopularity() < 0 || c.getPopularity() > 10000000) throw new IllegalArgumentException("热度需在 0–10000000 之间");
         if (c.getImageUrl() != null && !c.getImageUrl().isBlank()) {
-            URI uri;
-            try { uri = URI.create(c.getImageUrl()); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("图片地址格式不正确"); }
-            if (!"https".equals(uri.getScheme()) || !Set.of("myanimelist.net", "cdn.myanimelist.net", "images.unsplash.com").contains(uri.getHost()) || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) {
-                throw new IllegalArgumentException("图片需使用 MyAnimeList 或 Unsplash 的 HTTPS 地址，也可留空使用默认头像");
-            }
+            ImageUrlPolicy.validate(c.getImageUrl());
         }
     }
     public void validate(ContentFortune f) {

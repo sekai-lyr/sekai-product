@@ -8,6 +8,7 @@ import com.sekai.game2048.model.VipCoachReport;
 import com.sekai.game2048.model.VipCoachRequest;
 import com.sekai.game2048.model.VipDailyGift;
 import com.sekai.game2048.model.VipGrowthReport;
+import com.sekai.game2048.security.SessionUserSupport;
 import com.sekai.game2048.service.VipService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpSession;
@@ -26,10 +27,13 @@ public class VipControl {
     @Resource
     private VipService vipService;
 
+    @Resource
+    private SessionUserSupport sessionUserSupport;
+
     @GetMapping("/vip/daily-gift")
     public Result<VipDailyGift> dailyGiftStatus(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.getDailyGiftStatus(user);
@@ -37,8 +41,8 @@ public class VipControl {
 
     @PostMapping("/vip/daily-gift")
     public Result<VipDailyGift> claimDailyGift(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.claimDailyGift(user);
@@ -46,8 +50,8 @@ public class VipControl {
 
     @GetMapping("/vip/cloud-saves")
     public Result<List<VipCloudSave>> cloudSaves(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.listCloudSaves(user);
@@ -56,8 +60,8 @@ public class VipControl {
     @PostMapping("/vip/cloud-saves")
     public Result<VipCloudSave> saveCloudSave(@RequestBody VipCloudSaveRequest request,
                                               HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.saveCloudSave(user, request);
@@ -65,8 +69,8 @@ public class VipControl {
 
     @GetMapping("/vip/cloud-saves/{id}")
     public Result<VipCloudSave> getCloudSave(@PathVariable("id") Long id, HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.getCloudSave(user, id);
@@ -74,8 +78,8 @@ public class VipControl {
 
     @DeleteMapping("/vip/cloud-saves/{id}")
     public Result<Void> deleteCloudSave(@PathVariable("id") Long id, HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.deleteCloudSave(user, id);
@@ -83,8 +87,8 @@ public class VipControl {
 
     @PostMapping("/vip/pro-coach")
     public Result<VipCoachReport> proCoach(@RequestBody VipCoachRequest request, HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.analyzeBoard(user, request);
@@ -92,8 +96,8 @@ public class VipControl {
 
     @GetMapping("/vip/growth-report")
     public Result<VipGrowthReport> growthReport(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        if (!(value instanceof User user)) {
+        User user = sessionUserSupport.current(session);
+        if (user == null) {
             return Result.fail("请先登录");
         }
         return vipService.getGrowthReport(user);

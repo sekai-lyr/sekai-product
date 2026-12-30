@@ -60,6 +60,41 @@
         order by id asc
     </select>
 
+    <select id="selectPageByUserId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List" />
+        from sekai_memory_book_anime
+        where user_id = #{userId}
+        <if test="keyword != null and keyword != ''">
+            and (
+                title like concat('%', #{keyword}, '%')
+                or type like concat('%', #{keyword}, '%')
+                or status like concat('%', #{keyword}, '%')
+                or tags like concat('%', #{keyword}, '%')
+                or memory_text like concat('%', #{keyword}, '%')
+            )
+        </if>
+        <choose>
+            <when test="sortOrder == 'release-asc'">
+                order by (release_date is null) asc, release_date asc, id asc
+            </when>
+            <when test="sortOrder == 'release-desc'">
+                order by (release_date is null) asc, release_date desc, id asc
+            </when>
+            <when test="sortOrder == 'added-asc'">
+                order by create_time asc, id asc
+            </when>
+            <when test="sortOrder == 'added-desc'">
+                order by create_time desc, id asc
+            </when>
+            <otherwise>
+                order by (coalesce(release_date, watch_date, date(create_time)) is null) asc,
+                         coalesce(release_date, watch_date, date(create_time)) asc, id asc
+            </otherwise>
+        </choose>
+        limit #{limit} offset #{offset}
+    </select>
+
     <select id="selectByIdAndUserId" resultMap="BaseResultMap">
         select
         <include refid="Base_Column_List" />

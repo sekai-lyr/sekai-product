@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#263e52"><title>Sekai · 四间小店</title><link rel="stylesheet" href="/sekai/shibuya.css?v=1"></head>
+<body><div id="game"></div><div class="vignette"></div>
+<header class="hud"><div class="wordmark">SEKAI<span>TOKYO INSPIRED / LITTLE QUARTER</span></div><button id="map-toggle" aria-controls="directory" aria-expanded="false">街区地图 ☷</button></header>
+<div class="guide"><span class="dot"></span><span id="guide-text">四间小店 · 靠近店员进入项目</span></div>
+<aside id="directory" hidden><div class="panel-heading"><h2>项目街区</h2><button id="map-close" aria-label="关闭地图">×</button></div><p>四个项目各有一间店。选择店铺查看方向，再到店员身边交谈。外围街区暂未开放。</p><div id="shop-list"></div><div class="direct"><details><summary>直接访问项目</summary><a href="/home">音乐空间</a><a href="/fortune/">灵感伙伴签</a><a href="/anime-ai/">识番 AI</a><a href="/heartlight/">心光</a></details></div></aside>
+<section id="welcome" class="welcome"><div class="intro"><span class="eyebrow">FOUR LITTLE SHOPS · ONE SEKAI</span><h1>在街角，<br>与你相遇。</h1><p>一间唱片店，一次小小的相遇，<br>几步之间，遇见你的 Sekai。</p><button id="start" disabled>进入街区 <span>→</span></button><button id="intro-character">选择同行角色 · 雷姆 / 拉姆</button><span id="load-status">正在布置四间小店…</span><p class="instructions">电脑：WASD 移动，拖动环视，Shift 慢跑，E 交谈。<br>手机：左侧摇杆移动，右侧拖动环视。<br>“街区俯瞰”可看看四间店铺的位置。</p><p class="coverage">当前开放：音乐、伙伴签、识番 AI、心光。<br>后续街区将随新项目加入逐步开放。</p></div></section>
+<section id="nearby" class="nearby" hidden><span id="shop-state"></span><h2 id="shop-name"></h2><p id="shop-desc"></p><button id="walk-in">和角色交谈 <small>E</small></button></section>
+<div id="joystick" aria-label="移动摇杆"><div class="joystick-ring"></div><div id="stick"></div></div><div class="mobile-camera-hint">拖动右侧 · 转动视角</div>
+<footer><span id="coordinates">SEKAI / 街角散步</span><button id="view-toggle">街区俯瞰</button><button id="character-toggle">角色 · 雷姆</button><button id="reset">回到街口</button><button id="quality">省电模式</button></footer>
+<div class="credits"><a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">建筑素材：PLATEAU · 裁切、缩放与重新编排</a></div>
+<dialog id="character-dialog" aria-labelledby="character-title"><div class="panel-heading"><h2 id="character-title">选择同行角色</h2><button id="character-close" aria-label="关闭角色选择">×</button></div><p>以喜欢的角色，在街区散步。</p><div id="character-list"></div></dialog>
+<dialog id="staff-dialog" aria-labelledby="dialog-title"><span class="eyebrow">SEKAI / MEET IN SEKAI</span><h2 id="dialog-title"></h2><p id="dialog-copy"></p><div class="dialog-actions"><button id="dialog-enter">进入项目</button><button id="dialog-close">继续散步</button></div></dialog>
+<div id="transition"><div><span>SEKAI</span><p id="transition-text"></p></div></div>
+<div id="error" hidden><h2>街区暂时无法显示</h2><p>可以刷新重试，或直接进入项目：</p><a href="/home">音乐空间</a><a href="/fortune/">灵感伙伴签</a><a href="/anime-ai/">识番 AI</a><a href="/heartlight/">心光</a></div>
+<noscript><div class="no-script">请开启 JavaScript 体验城市。<a href="/home">音乐</a> · <a href="/fortune/">抽签</a> · <a href="/anime-ai/">识番 AI</a> · <a href="/heartlight/">心光</a></div></noscript>
+<script type="module" src="/sekai/shibuya-app.js?v=district3"></script></body></html>

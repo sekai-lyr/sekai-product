@@ -23,6 +23,13 @@ async function init() {
     await loadStats();
     await loadCategories();
     await loadProducts();
+    openProductFromUrl();
+}
+
+/* 支持 /shop?productId=3 这种来自对话里的直达链接，进页面就弹详情 */
+function openProductFromUrl() {
+    const id = new URLSearchParams(location.search).get('productId');
+    if (id && /^\d+$/.test(id)) showDetail(id);
 }
 
 async function loadStats() {

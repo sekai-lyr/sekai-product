@@ -57,4 +57,24 @@
         </foreach>
     </select>
 
+    <select id="findByUserIdAndCourseId" resultMap="UserProgressResultMap">
+        SELECT up.*
+        FROM sekai_learning_user_progress up
+        JOIN sekai_learning_lessons l ON up.lesson_id = l.id
+        WHERE up.user_id = #{userId} AND l.course_id = #{courseId}
+    </select>
+
+    <select id="countCompletedByUserIdAndCourseId" resultType="int">
+        SELECT COUNT(DISTINCT up.lesson_id)
+        FROM sekai_learning_user_progress up
+        JOIN sekai_learning_lessons l ON up.lesson_id = l.id
+        WHERE up.user_id = #{userId} AND up.status = 'completed' AND l.course_id = #{courseId}
+    </select>
+
+    <select id="countCompletedToday" resultType="int">
+        SELECT COUNT(DISTINCT lesson_id)
+        FROM sekai_learning_user_progress
+        WHERE user_id = #{userId} AND status = 'completed' AND DATE(completed_at) = CURDATE()
+    </select>
+
 </mapper>

@@ -15,10 +15,12 @@ server:
     mime-types: text/html,text/css,text/javascript,application/javascript,text/plain,application/json,image/svg+xml
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: ${APP_DB_URL:jdbc:mysql://localhost:3306/sekai_friend?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true}
-    username: ${APP_DB_USERNAME:root}
-    password: ${APP_DB_PASSWORD:20070831}
+    username: ${APP_DB_USERNAME:sekai}
+    password: ${APP_DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 10
@@ -26,7 +28,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${APP_DDL_AUTO:update}
     show-sql: false
     properties:
       hibernate:

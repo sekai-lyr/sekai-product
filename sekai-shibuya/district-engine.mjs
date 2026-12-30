@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {PLACES,walkAllowed} from './district-layout.mjs';
+import {buildDistrictWorld} from './district-world.mjs';
+
+function makeSign({text,sub,width,height,color,ink}){
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=Math.min(1024,Math.max(128,Math.round(768*height/width)));const c=canvas.getContext('2d');c.fillStyle=color;c.fillRect(0,0,canvas.width,canvas.height);c.strokeStyle=ink+'50';c.lineWidth=3;c.strokeRect(9,9,canvas.width-18,canvas.height-18);c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;c.font=`600 ${Math.round(canvas.height*.43)}px "Yu Gothic","Microsoft YaHei",sans-serif`;c.fillText(text,canvas.width/2,canvas.height*(sub?.37:.5),canvas.width*.88);if(sub){c.font=`${Math.round(canvas.height*.15)}px sans-serif`;c.fillText(sub,canvas.width/2,canvas.height*.77,canvas.width*.88);}const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+}
+function pavementTexture(){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const c=canvas.getContext('2d');c.fillStyle='#b6b8ae';c.fillRect(0,0,256,256);c.strokeStyle='#8d9591';c.lineWidth=2;for(let i=0;i<4;i++){c.strokeRect(i*64,0,64,256);c.beginPath();c.moveTo(0,i*64);c.lineTo(256,i*64);c.stroke();}const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(6,14);return texture;}
+function asphaltTexture(){const pixels=new Uint8Array(64*64*4);let seed=17;for(let i=0;i<pixels.length;i+=4){seed=(seed*1664525+1013904223)>>>0;const c=195+(seed%50);pixels.set([c,c,c,255],i);}const texture=new THREE.DataTexture(pixels,64,64);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(7,35);texture.needsUpdate=true;return texture;}
+export async function createDistrict(scene,camera,renderer,terrain,{mobile,onLoad}){
+ const world=buildDistrictWorld(makeSign),buildings=new THREE.Group(),ray=new THREE.Raycaster(),pavers=pavementTexture(),asphalt=asphaltTexture();scene.add(world,buildings);
+ world.traverse(o=>{if(!o.isMesh)return;if(['969e9b','929b98'].includes(o.material.color.getHexString())){o.material.map=pavers;o.material.color.set('#ffffff');o.material.needsUpdate=true;}else if(o.material.color.getHexString()==='47545c'){o.material.map=asphalt;o.material.needsUpdate=true;}});
+ const loader=new GLTFLoader();let loaded=0;
+ await Promise.all(PLACES.map(async p=>{const result=await loader.loadAsync(`/sekai/district/models/${p.model}.glb?v=1`);const model=result.scene;model.position.set(p.buildingX,.12,p.z);model.rotation.y=p.rotation;model.name=p.name+' · 建筑';model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;for(const material of Array.isArray(o.material)?o.material:[o.material]){material.side=THREE.DoubleSide;if(material.map)material.map.anisotropy=Math.min(mobile?2:8,renderer.capabilities.getMaxAnisotropy());}}});buildings.add(model);loaded++;onLoad('buildings',{coreReady:loaded===PLACES.length,loaded,total:PLACES.length});}));
+ const groundAt=(x,z)=>Math.abs(x)<2.85?.085:.065;
+ return {world,buildings,update(){},floorHeight:groundAt,groundAt,blocked(from,to){return !walkAllowed(to.x,to.z);},cameraLimit(target,desired){world.updateMatrixWorld(true);buildings.updateMatrixWorld(true);const delta=desired.clone().sub(target),length=delta.length();ray.set(target,delta.normalize());ray.far=length;const hits=ray.intersectObjects([world,buildings],true);return hits.length?target.clone().addScaledVector(delta,Math.max(.8,hits[0].distance-.25)):desired;}};
+}

@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-11-14 14:06:53",
+  "project": "动漫 AI 助手平台（memory-14）",
+  "competition": "第十一届华为 ICT 大赛 · 中国创新赛 · 赛题 1",
+  "note": "数据由 tools/benchmark.py 在本机实测生成；云上/生产环境数值会不同，答辩时请注明测试环境。",
+  "environment": {
+    "os": "Windows",
+    "jdk": "JDK 21 (F:/Sekai_Development_Tools/JDK_3)",
+    "app_port": 8094,
+    "mysql": "localhost:3306",
+    "redis": "未启动（健康检查将返回 DEGRADED）",
+    "profile": "默认 profile（native-http）"
+  },
+  "static": {
+    "java_main_files": 104,
+    "java_test_files": 11,
+    "test_methods": 44,
+    "tool_annotations": 32,
+    "controllers": 10,
+    "service_classes": 27,
+    "repository_classes": 13,
+    "static_pages": 9,
+    "spring_profiles": 3,
+    "maven_dependencies": 23
+  },
+  "build": {
+    "command": "-o -DskipTests package",
+    "seconds": 6.73,
+    "returncode": 0,
+    "success": true,
+    "tail": "ition\\ΪICV\\memory-14\\target\\anime-ai-1.0.0-SNAPSHOT.jar.original\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  4.468 s\n[INFO] Finished at: 2026-11-14T14:07:00+08:00\n[INFO] ------------------------------------------------------------------------\n"
+  },
+  "startup_seconds": 10.34,
+  "runtime": {
+    "/": {
+      "requests": 20,
+      "success": 20,
+      "success_rate_pct": 100.0,
+      "p50_ms": 14.75,
+      "p95_ms": 26.03,
+      "avg_ms": 12.02,
+      "max_ms": 27.91,
+      "status_codes": [
+        200
+      ]
+    },
+    "/login.html": {
+      "requests": 20,
+      "success": 20,
+      "success_rate_pct": 100.0,
+      "p50_ms": 15.12,
+      "p95_ms": 16.46,
+      "avg_ms": 13.93,
+      "max_ms": 16.66,
+      "status_codes": [
+        200
+      ]
+    },
+    "/index.html": {
+      "requests": 20,
+      "success": 20,
+      "success_rate_pct": 100.0,
+      "p50_ms": 14.95,
+      "p95_ms": 26.5,
+      "avg_ms": 12.4,
+      "max_ms": 27.69,
+      "status_codes": [
+        200
+      ]
+    },
+    "/api/health": {
+      "requests": 20,
+      "success": 20,
+      "success_rate_pct": 100.0,
+      "p50_ms": 30.54,
+      "p95_ms": 33.24,
+      "avg_ms": 25.9,
+      "max_ms": 46.14,
+      "status_codes": [
+        200
+      ]
+    },
+    "health_snapshot": "{\"status\":\"DEGRADED\",\"app\":\"anime-ai\",\"profiles\":\"native-http\",\"port\":\"8094\",\"time\":\"2026-11-14T06:07:14.084977Z\",\"components\":{\"mysql\":{\"status\":\"UP\",\"database\":\"ykd_anime_ai\",\"latencyMs\":0},\"redis\":{\"status\":\"DOWN\",\"error\":\"RedisConnectionFailureException: Unable to connect to Redis\",\"latencyMs\":4}}}"
+  }
+}

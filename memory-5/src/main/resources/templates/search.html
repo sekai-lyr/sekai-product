@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sekai Song - 搜索</title>
     <link rel="stylesheet" th:href="@{/css/app.css(v=20261010m)}" href="/css/app.css?v=20261010m">
-    <script src="/js/site-theme.js?v=20261028"></script>
+    <script src="/js/site-theme.js?v=20261112p2"></script>
     <link rel="stylesheet" href="/css/site-theme.css?v=20261025">
     <link rel="stylesheet" href="/css/search.css?v=20261028">
     <link rel="stylesheet" href="/css/library-experience.css?v=20261101-stage2">
@@ -44,13 +44,13 @@
         <div class="search-empty" th:if="${!searched && #strings.isEmpty(searchError)}">
             <h2>想听什么？从一个关键词开始。</h2>
             <p>试试一位歌手的名字、一部动漫，或你为歌曲添加的标签。</p>
-            <a href="/songs">浏览歌曲库</a>
+            <a href="/playlists">浏览歌单</a>
         </div>
         <div class="search-empty" th:if="${searched && totalCount == 0}">
             <h2>没有找到匹配的<span th:text="${type == 'song' ? '歌曲' : (type == 'playlist' ? '歌单' : '结果')}">结果</span></h2>
             <p>试试更短的关键词，或检查歌名和歌手是否拼写正确。</p>
             <a th:if="${type != 'all' && allCount > 0}" th:href="@{/search(q=${q})}">查看全部类型的结果</a>
-            <a href="/songs">浏览歌曲库</a>
+            <a href="/playlists">浏览歌单</a>
         </div>
         <nav class="search-pagination" aria-label="搜索结果分页" th:if="${totalPages > 1}">
             <a rel="prev" th:if="${currentPage > 1}" th:href="@{/search(q=${q},type=${type},page=${currentPage - 1})}">上一页</a>

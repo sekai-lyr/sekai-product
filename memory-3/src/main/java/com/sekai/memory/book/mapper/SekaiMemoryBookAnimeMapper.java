@@ -31,6 +31,12 @@ public interface SekaiMemoryBookAnimeMapper {
     List<SekaiMemoryBookAnimeDO> selectFilteredByUserId(@Param("userId") Long userId,
                                                         @Param("keyword") String keyword);
 
+    List<SekaiMemoryBookAnimeDO> selectPageByUserId(@Param("userId") Long userId,
+                                                    @Param("keyword") String keyword,
+                                                    @Param("sortOrder") String sortOrder,
+                                                    @Param("offset") int offset,
+                                                    @Param("limit") int limit);
+
     int countByUserId(@Param("userId") Long userId, @Param("keyword") String keyword);
 
     int deleteByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);

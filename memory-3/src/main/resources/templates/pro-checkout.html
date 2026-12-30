@@ -43,7 +43,7 @@
                 <h3>体验 Pro</h3>
                 <strong>￥3</strong>
                 <p>适合朋友、同学先试用，开通 30 天。</p>
-                <form method="post" action="/pro/activate-demo">
+                <form method="post" th:action="@{/pro/activate-demo}">
                     <input type="hidden" name="planCode" value="PRO_TRIAL">
                     <button class="primary-btn" type="submit">模拟开通 30 天</button>
                 </form>
@@ -53,7 +53,7 @@
                 <h3>早鸟永久</h3>
                 <strong>￥9.9</strong>
                 <p>适合第一批真实用户，价格轻，不给人压力。</p>
-                <form method="post" action="/pro/activate-demo">
+                <form method="post" th:action="@{/pro/activate-demo}">
                     <input type="hidden" name="planCode" value="PRO_EARLY_BIRD">
                     <button class="primary-btn" type="submit">模拟开通永久</button>
                 </form>
@@ -63,7 +63,7 @@
                 <h3>支持者永久</h3>
                 <strong>￥19.9</strong>
                 <p>适合喜欢这个项目、愿意支持继续更新的人。</p>
-                <form method="post" action="/pro/activate-demo">
+                <form method="post" th:action="@{/pro/activate-demo}">
                     <input type="hidden" name="planCode" value="PRO_SUPPORTER">
                     <button class="primary-btn" type="submit">模拟开通永久</button>
                 </form>

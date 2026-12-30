@@ -35,12 +35,12 @@ try {
     if (($header[6] * 256 + $header[7]) -gt 65) { throw 'Artifact requires a newer Java version than server Java 21' }
     # Static assets excluded by .gitignore are still required at runtime; a build copied
     # from a git checkout silently drops them (see docs/mobile-performance-2026-10-25.md).
-    $assets = @('static/images/login-music-room.png', 'static/js/vendor/folia-sekai-source.zip')
+    $assets = @('static/images/login-music-room.png', 'static/js/sekai-scene.js')
     foreach ($asset in $assets) {
         if ($null -eq $archive.GetEntry("BOOT-INF/classes/$asset")) { throw "Artifact is missing required static asset: $asset" }
     }
-    $gallery = @($archive.Entries | Where-Object { $_.FullName -like 'BOOT-INF/classes/static/js/vendor/folia-gallery/*.png' })
-    if ($gallery.Count -eq 0) { throw 'Artifact is missing the FOLIa gallery avatar images' }
+    $legacy = @($archive.Entries | Where-Object { $_.FullName -match '^BOOT-INF/classes/static/js/vendor/(folia-gallery/|folia-sonnet\.js$|folia-sekai-source\.zip$)' })
+    if ($legacy.Count) { throw 'Legacy renderer in release' }
 } finally { $archive.Dispose() }
 foreach ($name in @('feedback-overview.sql','listener-plaza-upgrade.sql','device-sharing.sql')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot "src/main/resources/db/$name") -Destination $releaseDirectory

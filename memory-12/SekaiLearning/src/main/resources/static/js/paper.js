@@ -1,24 +1,37 @@
 ﻿(function() {
-    const userId = sessionStorage.getItem('userId');
-    if (!userId) {
-        window.location.href = '/login';
-        return;
-    }
-
     let currentPaperId = null;
     let currentSceneIndex = 0;
     let scenes = [];
-    const draftKey = `paperDraft:${userId}`;
+    let draftKey = 'paperDraft';
     let draftTimer = null;
 
-    loadCharacters();
-    loadPapers();
-    restoreDraft();
+    init();
 
-    ['paperTitle', 'paperContent', 'characterSelect'].forEach(id => {
-        document.getElementById(id).addEventListener('input', scheduleDraftSave);
-        document.getElementById(id).addEventListener('change', scheduleDraftSave);
-    });
+    async function init() {
+        try {
+            const res = await fetch('/api/auth/me');
+            if (res.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
+            const data = await res.json();
+            if (data.success && data.data) {
+                draftKey = `paperDraft:${data.data.id}`;
+            }
+        } catch (e) {
+            window.location.href = '/login';
+            return;
+        }
+
+        loadCharacters();
+        loadPapers();
+        restoreDraft();
+
+        ['paperTitle', 'paperContent', 'characterSelect'].forEach(id => {
+            document.getElementById(id).addEventListener('input', scheduleDraftSave);
+            document.getElementById(id).addEventListener('change', scheduleDraftSave);
+        });
+    }
 
     function scheduleDraftSave() {
         clearTimeout(draftTimer);
@@ -77,7 +90,7 @@
 
     async function loadPapers() {
         try {
-            const res = await fetch(`/api/paper/user/${userId}`);
+            const res = await fetch('/api/paper/me');
             const data = await res.json();
             if (data.success) {
                 renderPaperList(data.data || []);
@@ -122,7 +135,6 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    userId: parseInt(userId),
                     title,
                     contentText: content,
                     fileType: 'txt',
@@ -163,7 +175,7 @@
         if (!confirm('确定删除这篇论文及其生成的全部场景吗？')) return;
 
         try {
-            const res = await fetch(`/api/paper/${paperId}?userId=${encodeURIComponent(userId)}`, {
+            const res = await fetch(`/api/paper/${paperId}`, {
                 method: 'DELETE'
             });
             const data = await res.json();

@@ -4,13 +4,8 @@
 -- ============================================================
 CREATE DATABASE IF NOT EXISTS sekai_friend DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE sekai_friend;
-DELETE FROM sekai_dataobject_anime_quote;
-DELETE FROM sekai_dataobject_anime_character;
-DELETE FROM sekai_dataobject_anime_series;
-DELETE FROM sekai_dataobject_anime_user WHERE username <> 'admin';
-ALTER TABLE sekai_dataobject_anime_quote AUTO_INCREMENT = 1;
-ALTER TABLE sekai_dataobject_anime_character AUTO_INCREMENT = 1;
-ALTER TABLE sekai_dataobject_anime_series AUTO_INCREMENT = 1;
+
+SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS sekai_dataobject_anime_series (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '番剧ID',
     title VARCHAR(100) NOT NULL COMMENT '番剧官方中文名称',
@@ -25,7 +20,8 @@ CREATE TABLE IF NOT EXISTS sekai_dataobject_anime_series (
     tags VARCHAR(255) DEFAULT NULL COMMENT '标签，用逗号分隔',
     official_url VARCHAR(1000) DEFAULT NULL COMMENT '官网链接',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间'
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
+    KEY idx_series_score (score)
 ) COMMENT='番剧表';
 
 CREATE TABLE IF NOT EXISTS sekai_dataobject_anime_character (
@@ -37,7 +33,8 @@ CREATE TABLE IF NOT EXISTS sekai_dataobject_anime_character (
     voice_actor VARCHAR(100) DEFAULT NULL COMMENT '声优（CV）',
     description TEXT DEFAULT NULL COMMENT '人物官方简介',
     image_url VARCHAR(1000) DEFAULT NULL COMMENT '人物立绘/图片地址',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    KEY idx_character_series (series_id)
 ) COMMENT='人物表';
 
 CREATE TABLE IF NOT EXISTS sekai_dataobject_anime_quote (
@@ -49,8 +46,22 @@ CREATE TABLE IF NOT EXISTS sekai_dataobject_anime_quote (
     episode INT DEFAULT NULL COMMENT '台词所在集数',
     time_point DECIMAL(8,1) DEFAULT NULL COMMENT '台词出现时间点（秒）',
     audio_url VARCHAR(1000) DEFAULT NULL COMMENT '台词原音频地址（上传的原音频）',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    KEY idx_quote_series (series_id),
+    KEY idx_quote_character (character_id)
 ) COMMENT='台词表';
+
+
+
+
+-- 先建表，再清空业务数据（全新库首次导入也能执行）
+DELETE FROM sekai_dataobject_anime_quote;
+DELETE FROM sekai_dataobject_anime_character;
+DELETE FROM sekai_dataobject_anime_series;
+DELETE FROM sekai_dataobject_anime_user WHERE username <> 'admin';
+ALTER TABLE sekai_dataobject_anime_quote AUTO_INCREMENT = 1;
+ALTER TABLE sekai_dataobject_anime_character AUTO_INCREMENT = 1;
+ALTER TABLE sekai_dataobject_anime_series AUTO_INCREMENT = 1;
 
 INSERT INTO sekai_dataobject_anime_series (title, original_title, type, studio, release_date, total_episodes, score, synopsis, cover_url, tags, official_url) VALUES
 ('星际牛仔 天国之扉', 'カウボーイビバップ', 'TV', 'Sunrise', '1998-01-01', '26', '8.6', 'Enter a world in the distant future, where Bounty Hunters roam the solar system. Spike and Jet, bounty hunting partners, set out on journeys in an ever struggling effort to win bounty rewards to survive. While traveling, they meet up with other very interesting people. Could Faye, the beautiful and ridiculously poor gambler, Edward, the computer genius, and Ein, the engineered dog be a good addition to the group?', '/uploads/images/s_1.jpg', 'Space,Crime,Episodic,Ensemble Cast,Primarily Adult Cast,Philosophy,Tragedy,Travel', 'https://anilist.co/anime/1'),
@@ -4497,8 +4508,7 @@ INSERT INTO sekai_dataobject_anime_character (series_id, name, original_name, ro
 (68, 'Death Tagool', 'デスタグール', '配角', '', '__Class:__ Super Class __Abilities:__ Energy Beams, Enhanced Physical Abilities Death Tagool is a giant dinosaur-like Danger Beast species.', '/uploads/images/c_166800.png'),
 (68, 'Logue', 'ローグ', '配角', 'Konomi Tada', 'Bols'' daughter.', '/uploads/images/c_166801.png'),
 (68, 'Guy', 'ガイ', '配角', '', 'Guy was a member of the Empire''s Assassination group (former group of Akame).', '/uploads/images/c_166802.png'),
-(68, 'Jijo', '侍女', '配角', 'Rika
- Mayama', 'The Palace maid was one of the revolutionaries who was tasked with assisting Tatsumi and Lubbock with infiltrating the royal palace.', '/uploads/images/c_166803.png'),
+(68, 'Jijo', '侍女', '配角', 'Rika Mayama', 'The Palace maid was one of the revolutionaries who was tasked with assisting Tatsumi and Lubbock with infiltrating the royal palace.', '/uploads/images/c_166803.png'),
 (68, 'Green', 'グリーン', '配角', '', 'Green is a member of the Empire''s Assassination group (former group of Akame)', '/uploads/images/c_166804.png'),
 (68, 'Tsukushi', 'ツクシ', '配角', '', 'Tsukushi was a member of the Empire''s Assassination group (former group of Akame).', '/uploads/images/c_166805.png'),
 (68, 'Iokal', 'ロラク', '配角', '', 'Iokal was a blood relative of the Prime Minister Honest.', '/uploads/images/c_166806.png'),
@@ -6588,8 +6598,7 @@ INSERT INTO sekai_dataobject_anime_character (series_id, name, original_name, ro
 (114, 'Raphtalia', 'ラフタリア', '主角', 'Asami Seto', '**Race:** Raccoon & Tanuki Raphtalia is a Tanuki-type Demi-Human who was the first real member of the Shield Hero''s party after he purchased her as a slave. ~!Raphtalia later obtain one of the eight vassal weapons from another world granting her the title of Vassal Weapon Wielder and Katana Hero. Due to the passive effects of the Vassal Weapons her slave curse seal was removed.!~', '/uploads/images/c_88889.jpg'),
 (114, 'Filo', 'フィーロ', '主角', 'Rina Hidaka', '**Age:** <1 (mentally), 10 (physically) **Race:** Filolial Filo was originally hatched from a monster egg which Naofumi purchased from the slave trader. Filo grew at an abnormally fast rate and in just a few days grown into a fully grown Filolial later developing into a rare species of Filolial Queen where she was later given the ability to transform into a humanoid form strongly resembling a Angel and the ability to talk due to her association with the Shield Hero and the effects of the Legendary Shield.', '/uploads/images/c_126828.jpg'),
 (114, 'Malty Melromarc', 'マルティ・メルロマルク', '配角', 'Sarah Emi Bridcutt', 'The first princess of Melromarc who betrayed [Naofumi Iwatani](https://anilist.co/character/88817) in the beginning of the series. She is notorious for manipulating other people in order to satisfy her selfish desires.', '/uploads/images/c_129808.jpg'),
-(114, 'Motoyasu Kitamura', '北村元康', '配角', 'Makoto
- Takahashi', 'A university student summoned to another world as the Spear Hero. He is an easy-going and handsome womanizer. ~!After being abandoned by [Malty](https://anilist.co/character/129808), He has developed an obsession for Filolials. After Fio tried to cheer him up, he can now only see women as pigs in the literal sense. He raised three Filolials, called Kuu, Marin and Midori because he couldn''t get Fios attention. He also unlocks the curse series. His sins are Lust (for Fio) and Envy (for Naofumis position of being loved by Fio).!~', '/uploads/images/c_129809.jpg'),
+(114, 'Motoyasu Kitamura', '北村元康', '配角', 'Makoto Takahashi', 'A university student summoned to another world as the Spear Hero. He is an easy-going and handsome womanizer. ~!After being abandoned by [Malty](https://anilist.co/character/129808), He has developed an obsession for Filolials. After Fio tried to cheer him up, he can now only see women as pigs in the literal sense. He raised three Filolials, called Kuu, Marin and Midori because he couldn''t get Fios attention. He also unlocks the curse series. His sins are Lust (for Fio) and Envy (for Naofumis position of being loved by Fio).!~', '/uploads/images/c_129809.jpg'),
 (114, 'Ren Amaki', '天木錬', '配角', 'Yoshitsugu Matsuoka', 'A high school student who was summoned to another world as the Sword Hero. He''s considered a bishounen and tends to stay quiet. ~!After his companions die, he fell into despair, and, thus, he followed [Malty](https://anilist.co/character/129808) when she offered kind words to him. After being abandoned by her, he had a brief stint as a bandit, after which he came under the Female Knight''s tutelage. He also unlocked the curse series after being abandoned by Malty. His sins are Greed (For Power) and Gluttony (For Power).!~', '/uploads/images/c_129812.jpg'),
 (114, 'Melty Q Melromarc', 'メルティ・Q・メルロマルク', '配角', 'Maaya Uchida', 'The second princess of Melromarc. Melty is in many ways the exact opposite of her sister, [Malty](https://anilist.co/character/129808/Melromarc-Malty). This includes their personality, appearance, magic specialty (water vs fire), and color schemes (blue and white against red and brown).', '/uploads/images/c_129813.jpg'),
 (114, 'Itsuki Kawasumi', '川澄樹', '配角', 'Yoshitaka Yamaya', 'A high school student summoned to another world as the Bow Hero. He is usually calm and well-mannered. However, He has a messiah complex, and is pretty much a justice maniac. He vanquishes evildoers without thinking of the consequences of his actions. However, this is just because he is immature. He doesn''t actually have any bad intentions. ~!When the Spirit Turtle revived, Itsuki and the party was forced to challenge it, but the party ran away, leaving him as a sacrifice to the Turtle.!~', '/uploads/images/c_129814.jpg'),
@@ -10603,8 +10612,7 @@ INSERT INTO sekai_dataobject_anime_character (series_id, name, original_name, ro
 (194, 'AI Onsei', 'AI音声', '配角', 'Tomokazu Seki', NULL, '/uploads/images/c_335975.jpg'),
 (194, 'Keibi no Taiin A', '警備の隊員', '配角', 'Katsuyuki Miura', NULL, '/uploads/images/c_335976.jpg'),
 (194, 'Operator B', 'オペレーター', '配角', 'Tomohiro Oono', NULL, '/uploads/images/c_335978.jpg'),
-(194, 'Jukensei A', '受験生', '配角', 'Makoto
- Takahashi', NULL, '/uploads/images/c_335980.jpg'),
+(194, 'Jukensei A', '受験生', '配角', 'Makoto Takahashi', NULL, '/uploads/images/c_335980.jpg'),
 (194, 'Bouei-tai Announcer', '防衛隊アナウンス', '配角', 'Ryousuke Higa', NULL, '/uploads/images/c_335984.jpg'),
 (194, 'Radio Announcer', 'ラジオのアナウンサー', '配角', 'Genta Nakamura', NULL, '/uploads/images/c_335986.jpg'),
 (194, 'Risa no Chichioya', 'リサの父親', '配角', 'Ryou Sugisaki', NULL, '/uploads/images/c_335988.jpg'),
@@ -12253,8 +12261,7 @@ INSERT INTO sekai_dataobject_anime_quote (series_id, character_id, character_nam
 (96, 5399, '轟焦凍', '「やめたいなら立ち上がれ」 言いたいことが一つあるから。 なりたい自分を忘れないで！」 ・轟焦凍', NULL, NULL, NULL),
 (96, 5399, '轟焦凍', '「しっかりしろ、お前は 成人 そうじゃない？」', NULL, NULL, NULL),
 (96, 5399, '轟焦凍', '「ママの力だけで勝つ。 お前の力は絶対に戦わせない！」', NULL, NULL, NULL),
-(96, 5399, '轟焦凍', '「お兄ちゃんが寝取られてから…
-私はあなたに目を向けてきました。 その建物の恨みはすべてあなたの顔に書かれていたからです。 それは見ればわかる。 そして、私はそのような恨みがどれほど人のビジョンを曇らせることができるかを知っています.', NULL, NULL, NULL),
+(96, 5399, '轟焦凍', '「お兄ちゃんが寝取られてから… 私はあなたに目を向けてきました。 その建物の恨みはすべてあなたの顔に書かれていたからです。 それは見ればわかる。 そして、私はそのような恨みがどれほど人のビジョンを曇らせることができるかを知っています.', NULL, NULL, NULL),
 (96, NULL, '戸村信楽', '「ヒーローもヴィランもどちらも暴力で繁栄しますが、私たちはまだ分類されています。 「あなたはいい」「あなたは悪い」。 その通りです！ 平和の象徴？ ハッ！ 結局のところ、あなたは暴力の道具にすぎず、私たちを抑圧するために作られています. そして、暴力はさらなる暴力を生むだけです。」', NULL, NULL, NULL),
 (96, NULL, '戸村信楽', '「たとえこのヒーロー社会が崩壊しても…たとえ私が裏社会を支配するために立ち上がっても…私の心の重みは決して消えません. だから全部嫌い。 生きていて呼吸しているすべてのものは、私を間違った方向にこすります。 では、すべてを破壊してみませんか？ なぜすべてを破壊しないのですか？」', NULL, NULL, NULL),
 (96, NULL, '戸村信楽', '「オールマイトのいない世界を作れ。 そして、彼らの正義が本当にどれほど脆弱であるかを彼ら全員に示すのに十分な破壊を引き起こします. 今日から…それが私の信念です。 オールマイトがすべてです。」', NULL, NULL, NULL),
@@ -12296,19 +12303,7 @@ INSERT INTO sekai_dataobject_anime_quote (series_id, character_id, character_nam
 (96, NULL, '鳥野空彦', '「早く強くならなきゃ」と君は言う。 それは本当です。 時間はあなたの味方ではなく、敵の味方でもありません。 そして、彼らはあなたが強くなるのを待ちません。」', NULL, NULL, NULL),
 (96, NULL, '芦戸美奈', '「あのエモい顔じゃどこにも行けない年寄り！ その暗い自分を乗り越えたら…教えてください。 さもないと高校デビューの男の噂を流してしまう」', NULL, NULL, NULL),
 (96, NULL, '京香次郎', '「これをやれば勝てるかもしれない。 でも躊躇している時間はないので、今すぐやりましょう！ あなたはヒーローになりたいですよね!? では、この試練を乗り越えましょう。」', NULL, NULL, NULL),
-(96, NULL, '常闇文影', '「あなたの位置が明らかになったので、あなたは私の十字線にいます。 そして、来る嵐から隠れることはできません。 として ホークス
-
-
-
-
-
-
-
-
-
-
-
- 言うだろう…スピードはパワーに勝る。」', NULL, NULL, NULL),
+(96, NULL, '常闇文影', '「あなたの位置が明らかになったので、あなたは私の十字線にいます。 そして、来る嵐から隠れることはできません。 として ホークス 言うだろう…スピードはパワーに勝る。」', NULL, NULL, NULL),
 (88, NULL, '埼玉', '「私はあなたの承認を得たいからヒーローではありません。 やりたいからやる！」', NULL, NULL, NULL),
 (88, NULL, '埼玉', '「明日の問題は明日の私に任せます。」', NULL, NULL, NULL),
 (88, NULL, '埼玉', '「圧倒的な強さはつまらない」', NULL, NULL, NULL),
@@ -12413,10 +12408,7 @@ INSERT INTO sekai_dataobject_anime_quote (series_id, character_id, character_nam
 (4, NULL, 'Donquixote Doflamingo', 'That''s right! Whatever the tragedy or the blunder is, only the things that actually happened are written in stone!', NULL, NULL, NULL),
 (4, NULL, 'Donquixote Doflamingo', 'The weaker person is the more he gets hung up on other people''s pain and then he self-destructs', NULL, NULL, NULL),
 (4, NULL, 'Donquixote Doflamingo', 'That''s ridiculous. People usually have a stereotypical idea, or an assumption like that and that''s what creates a blind spot', NULL, NULL, NULL),
-(3, 207, 'Yashamaru', 'Physical wounds will definitely bleed and may look painful
-but over time they heal by themselves and if you apply medicine,
-they will heal faster. What''s troublesome are wounds of the heart. Nothing is harder to heal. They''re a bit different from physical injuries. You can''t apply medicine for one thing and sometimes, they never heal. There''s only one cure for a wound of the heart.
-It''s a bit bothersome and you can only receive it from someone else. What is it? Love.', NULL, NULL, NULL),
+(3, 207, 'Yashamaru', 'Physical wounds will definitely bleed and may look painful but over time they heal by themselves and if you apply medicine, they will heal faster. What''s troublesome are wounds of the heart. Nothing is harder to heal. They''re a bit different from physical injuries. You can''t apply medicine for one thing and sometimes, they never heal. There''s only one cure for a wound of the heart. It''s a bit bothersome and you can only receive it from someone else. What is it? Love.', NULL, NULL, NULL),
 (121, 6616, 'Koutarou Amon', 'What is right... what is wrong... you can''t easily tell the difference. That''s why you must keep thinking, whether what you are doing is right or not. That act itself, alone, can be called right.', NULL, NULL, NULL),
 (93, NULL, 'Sakunosuke Oda', 'People live to save themselves.', NULL, NULL, NULL),
 (93, NULL, 'Sakunosuke Oda', 'Be on the Side that saves people, if both sides are the same, become a good man.', NULL, NULL, NULL),
@@ -12455,12 +12447,8 @@ It''s a bit bothersome and you can only receive it from someone else. What is it
 (68, 4177, 'Leone', 'The lifespan of a human is certainly way too short. That''s why you''ve got to make the most of it and live your life to the fullest.', NULL, NULL, NULL),
 (72, 4331, 'Hachiman Hikigaya', 'I want to reply with a long message, but if it''s too long, that might be kind of revolting. But if it''s too short, then I might come off as cold instead. Feeling apprehensive of what to do, I decided to reply back with a similar word count instead. This was what they called "mirroring" in psychology. By emulating the actions of the other party, your affection levels would increase!', NULL, NULL, NULL),
 (75, NULL, 'Jotaro Kujo', 'A road is something that you make yourself.', NULL, NULL, NULL),
-(72, 4331, 'Hachiman Hikigaya', 'If what I wished for was granted to me, if what I wanted was given to me. Then, as I thought, I wouldn''t wish for anything nor want anything. Because the things you were granted and the things you were given were surely shams that would one day be lost.
-
-The things you wished for had no shape and the things you wanted were untouchable. Or possibly, they might be the most wonderful treasures that would become nothing if you were to touch them.', NULL, NULL, NULL),
-(72, 4331, 'Hachiman Hikigaya', 'It'' because you were embarrassed, frustrated, bitter, and jealous. If there''s a time when those ill feelings surfaced, then there''s also going to be a time where you restrained yourself, smiled, and then cut your relationships afterwards.
-
-Being aware of your eventual break up was a rather complicated thing. If you wanted to graduate with a smile, shouldn''t you avoid approaching your friends too much? And that''s where having no friends was super convenient!', NULL, NULL, NULL),
+(72, 4331, 'Hachiman Hikigaya', 'If what I wished for was granted to me, if what I wanted was given to me. Then, as I thought, I wouldn''t wish for anything nor want anything. Because the things you were granted and the things you were given were surely shams that would one day be lost. The things you wished for had no shape and the things you wanted were untouchable. Or possibly, they might be the most wonderful treasures that would become nothing if you were to touch them.', NULL, NULL, NULL),
+(72, 4331, 'Hachiman Hikigaya', 'It'' because you were embarrassed, frustrated, bitter, and jealous. If there''s a time when those ill feelings surfaced, then there''s also going to be a time where you restrained yourself, smiled, and then cut your relationships afterwards. Being aware of your eventual break up was a rather complicated thing. If you wanted to graduate with a smile, shouldn''t you avoid approaching your friends too much? And that''s where having no friends was super convenient!', NULL, NULL, NULL),
 (87, NULL, 'Hishiro Chizuru', 'I don''t think I''ll learn anything if I don''t try to do something about it on my own.', NULL, NULL, NULL),
 (87, NULL, 'Hishiro Chizuru', 'If at some point in life, you made a mistake or keep failing over and over again, and you can''t help but think it''s useless and you''re a good for nothing; Remember, you''re only taking a detour. And I''m sure further along your path will come a day where you think, "It was a good life experience". That''s why it''ll be fine.', NULL, NULL, NULL),
 (67, NULL, 'Kaneki Ken', 'You''re wrong. It''s not the world that''s messed up; it''s those of us in it. Yes, some ghouls walk a path that leaves sorrow in their wake, but just like humans, we can choose a different path altogether. We have a lot to learn, both your kind and mine. We need to stop fighting, and start talking. Because when it comes to the state of the world, you can''t point your finger at ghouls or humans. We''re all to blame.', NULL, NULL, NULL),
@@ -12475,10 +12463,7 @@ Being aware of your eventual break up was a rather complicated thing. If you wan
 (83, 4752, 'Shouya Ishida', 'I intended to listen to your voice, but it really was nothing but intentions. It''s pretty obvious, huh? Of course there''s more going on than what people choose to tell you... But I convinced myself that was all there is to a person. I knew that, but still I interpreted the stuff I didn''t understand about you in ways convenient for me... That''s just how I am.', NULL, NULL, NULL),
 (85, 4828, 'Tooru Oikawa', 'Today might be the chance to grasp the chance to let your talent bloom. Maybe tomorrow, the day after, or next year... Maybe even when you''re thirty. I''m not sure if physique has anything to do with it, but if you think that it will never come, it probably never will.', NULL, NULL, NULL),
 (67, 4145, 'Shuu Tsukiyama', 'Books are nice, aren''t they? With just one sentence you can get lost in all sorts of dreams. They way I think of it, literature allows the reader''s consciousness to deeply relish the author and be closer to him. And so, we freely walk around the world of the story from the yarn spinner''s point of view. It''s only when you immerse yourself in the world of a book that you are able to forget just who you are.', NULL, NULL, NULL),
-(36, NULL, 'Okabe Rintarou', 'The universe has a beginning, but no end. — Infinity.
-Stars, too, have their own beginnings, but their own power results in their destruction. — Finite.
-It is those who possess wisdom who are the greatest fools. History has shown us this.
-You could say that this is the final warning from God to those who resist.', NULL, NULL, NULL),
+(36, NULL, 'Okabe Rintarou', 'The universe has a beginning, but no end. — Infinity. Stars, too, have their own beginnings, but their own power results in their destruction. — Finite. It is those who possess wisdom who are the greatest fools. History has shown us this. You could say that this is the final warning from God to those who resist.', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'For a pregnant woman to give birth, she''s gotta feel the pain of pulling a watermelon out of her nostril. For an Artist to create a masterpiece, he''s gotta feel the pain of pulling entire galaxies out  of his ass.', NULL, NULL, NULL),
 (4, NULL, 'Jinbei', 'It may be hard right now... But you must silence those thoughts! Stop counting only those things that you have lost! What is gone, is gone! So ask yourself this: What is there... that still remains to you?!', NULL, NULL, NULL),
 (58, 3837, 'Satsuki Kiryuuin', 'A castle that vanishes at the first gust of wind is worthless. A skyscraper within your mind will never fall down.', NULL, NULL, NULL),
@@ -12535,8 +12520,7 @@ You could say that this is the final warning from God to those who resist.', NUL
 (128, NULL, 'Thors', 'You have no enemies. No one...Has any enemies. There is no one...That you should hurt', NULL, NULL, NULL),
 (121, NULL, 'Karren von Rosewald', 'The sorrows of life...To not be able to live like yourself. The joys of life...To be able to die like yourself.', NULL, NULL, NULL),
 (128, 6931, 'Askeladd', 'You''re young. Time is on your side. You''ll grow up and I''ll grow old. Someday you''ll likely beat me. It''s only natural. Even the strongest man must die.', NULL, NULL, NULL),
-(72, 4337, 'Shizuka Hiratsuka', 'The present isn''t everything, but there are things you can only do now, things you can only find here.
-It''s now or never. Think, Writhe, Struggle and agonize. If not, what you are going through isn’t genuine.', NULL, NULL, NULL),
+(72, 4337, 'Shizuka Hiratsuka', 'The present isn''t everything, but there are things you can only do now, things you can only find here. It''s now or never. Think, Writhe, Struggle and agonize. If not, what you are going through isn’t genuine.', NULL, NULL, NULL),
 (33, 2910, 'Shizuo Heiwajima', 'Look, all it means is that when I lose it, it''s cause things make no sense.  If there was any logic to it, then I wouldn''t get pissed even if I got shot or stabbed.', NULL, NULL, NULL),
 (40, 3083, 'Gilgamesh', 'You mongrels. By our next meeting see that you''ve culled your numbers. Only a true hero is worthy to look upon my glorious presence.', NULL, NULL, NULL),
 (128, 6931, 'Askeladd', 'A fight you can''t win becomes an obsession', NULL, NULL, NULL),
@@ -12779,13 +12763,7 @@ It''s now or never. Think, Writhe, Struggle and agonize. If not, what you are go
 (57, 3834, 'Yayoi Kanbara', 'As long as our love is stronger than the hatred within us, we can keep it sealed away.', NULL, NULL, NULL),
 (60, NULL, 'Fate/stay night', 'Dreams are more beautiful if they stay as dreams.', NULL, NULL, NULL),
 (90, 5161, 'Korosensei', 'If I wasn''t prepared to be flexible as the situations demands, I wouldn''t have become a teacher.', NULL, NULL, NULL),
-(92, NULL, 'Hinazuki Kayo', 'When I get bigger, big enough to go somewhere by myself, I want to go to a land that’s far away.
-I want to go to a faraway island. I want to go to an island that has no people. I want to go to an island that has no pain or sadness.
-There are no adults, children, classmates, teachers or my mom on that island.
-On that island, I can climb a tree when I want to climb, swim in the sea when I want to swim, and sleep when I want to sleep.
-In the island, I think about the town that I left behind. Kids go to school, as if nothing has changed.
-Adults go to the office, as if nothing has changed. Mom eats, as if nothing has changed.
-When I think about the town without me, I feel a sense of relief. I want to go far, far away.', NULL, NULL, NULL),
+(92, NULL, 'Hinazuki Kayo', 'When I get bigger, big enough to go somewhere by myself, I want to go to a land that’s far away. I want to go to a faraway island. I want to go to an island that has no people. I want to go to an island that has no pain or sadness. There are no adults, children, classmates, teachers or my mom on that island. On that island, I can climb a tree when I want to climb, swim in the sea when I want to swim, and sleep when I want to sleep. In the island, I think about the town that I left behind. Kids go to school, as if nothing has changed. Adults go to the office, as if nothing has changed. Mom eats, as if nothing has changed. When I think about the town without me, I feel a sense of relief. I want to go far, far away.', NULL, NULL, NULL),
 (73, 4354, 'Korosensei', 'The world will always be filled with injustice. If you have time to give up or hold a grudge against that injustice, then use that time to enjoy battling those injustices instead.', NULL, NULL, NULL),
 (88, 5079, 'Garou', 'If you weren''t here, I would have become the world''s absolute evil. Unbiased terror scattered throughout the world that can establish real peace. Don''t think that all children are waiting for heroes. There are even kids around the world waiting for a great monster to take the stage. Can you save them? Can you follow the ugly kid being picked on in the park? I can. I can save the whole world with terror! While humanity is fearing Garou the Monster, everyone''s hearts will unite to survive. Is there any peace other than this? Can you create peace? Can you, unbiased, save the world with that flimsy cape? Do you have the means to stop the unseen tragedies? You''re strong... but so what? You may defeat me, but can you handle it? The responsibility. Well? If you''re going to defeat me then answer the question! What will you accomplish? Why will you kill me now? Do you have a sense of duty like mine? Why are YOU a hero!?', NULL, NULL, NULL),
 (90, 5162, 'Nagisa Shiota', 'If that treetop is school, and the ground is this place here... we all found our strength down on the ground. While looking up... and getting looked down on... we learned plenty about how scary heights were before we started climbing. That''s why we can go our own way now. Still... Somewhere along the way we forgot our fear of heights, so we do still fall to the ground every now and then. So learn here. You can go on to school once you have a game plan. That''s my secret lesson, from me to you.', NULL, NULL, NULL),
@@ -12823,8 +12801,7 @@ When I think about the town without me, I feel a sense of relief. I want to go f
 (46, 3432, 'Atsushi Murasakibara', 'I don''t like practice. I just hate losing even more.', NULL, NULL, NULL),
 (58, 3837, 'Satsuki Kiryuuin', 'Those who lack resolve are incapable of even wiping away their own tears.', NULL, NULL, NULL),
 (58, 3837, 'Satsuki Kiryuuin', 'Fear is freedom! Subjugation is liberation! Contradiction is truth! These are the truths of this world! Surrender to those truths, you pigs who fawn over clothing!', NULL, NULL, NULL),
-(53, 3678, 'Hachiman Hikigaya', 'There are no inherently bad people. Everyone believes that, myself included. I don’t doubt the existence of virtue. And yet people bare their fangs when it seems they can profit. People will rationalize their own behavior whenever they become tainted with evil; they’re not supposed to be evil. In order to preserve their own twisted integrity, the world becomes twisted.
-Someone you praised as “cool” until yesterday is “stuck up” today; someone you respected as “smart and knowledgeable” is now scorned as someone who “looks down on bad students”, and “energetic vigor” becomes “annoying and overly carried away”.', NULL, NULL, NULL),
+(53, 3678, 'Hachiman Hikigaya', 'There are no inherently bad people. Everyone believes that, myself included. I don’t doubt the existence of virtue. And yet people bare their fangs when it seems they can profit. People will rationalize their own behavior whenever they become tainted with evil; they’re not supposed to be evil. In order to preserve their own twisted integrity, the world becomes twisted. Someone you praised as “cool” until yesterday is “stuck up” today; someone you respected as “smart and knowledgeable” is now scorned as someone who “looks down on bad students”, and “energetic vigor” becomes “annoying and overly carried away”.', NULL, NULL, NULL),
 (71, 4321, 'Kaori Miyazono', 'Was I able to live inside someone’s heart? Was I able to live inside your heart? Do you think you’ll remember me at least a little? You’d better not hit "reset!" Don’t forget me, okay? That’s a promise, okay? I''m glad it’s you, after all. Will I reach you? I hope I can reach you.', NULL, NULL, NULL),
 (72, 4331, 'Hachiman Hikigaya', 'Really, what a joke. I just didn’t understand what these nice guys were thinking about. Because they were so in love with everyone getting along, they ended up opening up other problems when they try to fix one. I didn’t even ask to be thrown into that circle either.', NULL, NULL, NULL),
 (68, 4185, 'Wave', 'When a man of the sea falls in love, he dives in head first!', NULL, NULL, NULL),
@@ -12861,8 +12838,7 @@ Someone you praised as “cool” until yesterday is “stuck up” today; someo
 (62, 3922, 'Yato', 'To put things simply, if your past makes your present... Then your present can and will make your future. When you think about it that way... You absolutely have the potential to be anything you want to be, don''t you agree?', NULL, NULL, NULL),
 (64, 3979, 'Daichi Sawamura', 'We''re basically developing at this point, and we don''t know the limits of our potential. Even if we felt those limits we would still keep aiming higher.', NULL, NULL, NULL),
 (64, 3977, 'Tobio Kageyama', 'Y-you actually used your head??? You''re going to get a fever!', NULL, NULL, NULL),
-(64, NULL, 'Shōyō Hinata', 'But now we can fight. Even if they read us or catch up to us...
-We can fight!', NULL, NULL, NULL),
+(64, NULL, 'Shōyō Hinata', 'But now we can fight. Even if they read us or catch up to us... We can fight!', NULL, NULL, NULL),
 (28, 2531, 'Koyomi Araragi', 'I''m bothered by the very fact that people exist, but you''re an exception.', NULL, NULL, NULL),
 (28, 2531, 'Koyomi Araragi', 'If I can, I''d like to bring back what she has lost, what she threw away.', NULL, NULL, NULL),
 (72, 4331, 'Hachiman Hikigaya', 'I''m not highly aware. I''m highly self-aware.', NULL, NULL, NULL),
@@ -12912,17 +12888,14 @@ We can fight!', NULL, NULL, NULL),
 (72, 4331, 'Hachiman Hikigaya', 'There are people who ruin the atmosphere just by existing, you know.', NULL, NULL, NULL),
 (46, NULL, 'Hyuuga Junpei', 'Don''t go believing everyone with glasses is smart!', NULL, NULL, NULL),
 (46, 3421, 'Taiga Kagami', 'If we understood how other people felt, then nobody would ever start wars!', NULL, NULL, NULL),
-(53, 3678, 'Hachiman Hikigaya', 'As they say about the vulgar masses, the more people flock to a group, the more foolish they become. No matter how prominent an individual is, no, it’s because he is prominent that he would be blotted out by the sheer force of numbers when thrown into that lump of people. Individual will, qualifications, and personality, let alone emotions aren’t considered at all.
-We see only what we want to see, listen only to what we want to listen to, but for the things we want to say, we aren’t able to. This is the society that we’re living in right now.', NULL, NULL, NULL),
+(53, 3678, 'Hachiman Hikigaya', 'As they say about the vulgar masses, the more people flock to a group, the more foolish they become. No matter how prominent an individual is, no, it’s because he is prominent that he would be blotted out by the sheer force of numbers when thrown into that lump of people. Individual will, qualifications, and personality, let alone emotions aren’t considered at all. We see only what we want to see, listen only to what we want to listen to, but for the things we want to say, we aren’t able to. This is the society that we’re living in right now.', NULL, NULL, NULL),
 (4, 382, 'Brook', 'What do you know of death?!! Have you ever died?!! You think death will preserve your cause forever?!! Ridiculous!! Death leaves nothing behind!! Once a person passes on, nothing remains but dead bones!! If there is one thing I can’t stand, it is a person with no respect for life!!', NULL, NULL, NULL),
 (4, 382, 'Brook', 'Neither God nor the Devil can give aid to those without the will to fight…', NULL, NULL, NULL),
 (4, 357, 'Arlong', 'Living is important! It is because one lives, one can enjoy things! Everyone has their own designated place and position in life! This man understands the futility of resisting against that fact! You see, not all living things, are born equal!', NULL, NULL, NULL),
 (59, NULL, 'Maiko Shuu', 'I''ve decided to take this unrequited love, and quietly put it away in a corner of my heart as a bittersweet page of my youth.', NULL, NULL, NULL),
 (25, 2426, 'Medusa Gorgon', 'Fear is what creates order.', NULL, NULL, NULL),
 (59, NULL, 'Tsugumi Seishirou', 'It can''t be helped, if there''s nothing you can do, then there''s nothing else you can do.', NULL, NULL, NULL),
-(66, NULL, 'Konno Yuuki', 'Because of my last moments are such fulfillment.
-I can end my journey surrounded by so many people, in the arms of the person I love.
-I... I did my best to live, I lived here.', NULL, NULL, NULL),
+(66, NULL, 'Konno Yuuki', 'Because of my last moments are such fulfillment. I can end my journey surrounded by so many people, in the arms of the person I love. I... I did my best to live, I lived here.', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'You yourself have to change first, or nothing will change for you!', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'Sake sure is nice. You can forget your troubles if only for a moment. You''ll have to remember them tomorrow though, and they''ll be even more painful than they were the night before. You can''t run away from things like this. Especially from things you really want to forget.', NULL, NULL, NULL),
 (42, 3187, 'Shoot McMahon', 'I''ve always gone to any lengths to avoid facing danger and risk, hiding myself within  a safe cage, where no one could hurt me. I hated myself for it.. But I couldn''t change myself.. Friends and teachers encouraged me, but I never truly listened, considering it the logic of the strong. Yet somehow... A boy with less than half my strength managed to break my cage!', NULL, NULL, NULL),
@@ -12943,10 +12916,7 @@ I... I did my best to live, I lived here.', NULL, NULL, NULL),
 (44, NULL, 'Vali Lucifer', 'What you think of as peace can be painful for others.', NULL, NULL, NULL),
 (12, NULL, 'Kuchiki Byakuya', 'Sovereignty means absolutely nothing in front of me.', NULL, NULL, NULL),
 (71, 4320, 'Tsubaki Sawabe', 'I don''t like this, I don''t like this, I don''t like this. Sure, I know that I have no right to be feeling this way. But I still don''t like it! I just don''t like it. We were always together. I was always by his side. During time of joy, and grief as well. But...I realize he''s far away from me now... I''m not by his side...there''s somebody else there... I don''t like this! Look at me! Look at me, will you? Not with those eyes... Don''t look at someone else!', NULL, NULL, NULL),
-(72, 4331, 'Hachiman Hikigaya', 'You can’t take back the answer you already gave out. There’s no use in crying over spilt milk. The egg you broke won’t come back. All the horses and soldiers of a king will never return to his side again.
-It doesn’t matter what was said. You can never wipe away a bad impression.
-Even though the opposite is so simple in comparison. Just one word will make someone appear hateful. Just doing one thing would make you seem hateful.
-That’s why excuses are meaningless. Because even those excuses will make you look hateful.', NULL, NULL, NULL),
+(72, 4331, 'Hachiman Hikigaya', 'You can’t take back the answer you already gave out. There’s no use in crying over spilt milk. The egg you broke won’t come back. All the horses and soldiers of a king will never return to his side again. It doesn’t matter what was said. You can never wipe away a bad impression. Even though the opposite is so simple in comparison. Just one word will make someone appear hateful. Just doing one thing would make you seem hateful. That’s why excuses are meaningless. Because even those excuses will make you look hateful.', NULL, NULL, NULL),
 (72, 4336, 'Komachi Hikigaya', 'Identity? What? The people who yap about identities all the time are usually the ones with no identity. Like something that changes so easily could really be an "identity", anyway.', NULL, NULL, NULL),
 (71, 4320, 'Tsubaki Sawabe', 'Even though I''m bitter over losing, even though I''m depressed, even though my ankle hurts, and my eyes are smeared with tears...even though I''ve never felt worse...I wonder why the stars are sparkling like this. The scent of the music room in his hair. I can hear his slightly ragged breathing. His shoulder, wet with tears, is so warm. I am by his side. I wish time would just stand still.', NULL, NULL, NULL),
 (72, 4331, 'Hachiman Hikigaya', 'If wishes could be granted, if desires could be fulfilled,  then I wouldn''t wish or desire for anything after all. The things you''re handed on a silver platter are never genuine, and never everlasting. And that is why I''ll always keep searching.', NULL, NULL, NULL),
@@ -12994,9 +12964,7 @@ That’s why excuses are meaningless. Because even those excuses will make you l
 (43, 3301, 'Mei Misaki', 'How does it feel to not exist?', NULL, NULL, NULL),
 (43, 3301, 'Mei Misaki', 'If you''re here, can you prove you''re really here?', NULL, NULL, NULL),
 (68, 4183, 'Esdeath', 'Panicking leads to an early grave.', NULL, NULL, NULL),
-(37, 3019, 'Mami Tomoe', 'If you use your wish to grant someone else''s, you should be careful you know exactly why you are doing it.
-Are you really doing it for someone else''s benefit?
-Or the opposite, you''re doing it for that person''s everlasting gratitude.', NULL, NULL, NULL),
+(37, 3019, 'Mami Tomoe', 'If you use your wish to grant someone else''s, you should be careful you know exactly why you are doing it. Are you really doing it for someone else''s benefit? Or the opposite, you''re doing it for that person''s everlasting gratitude.', NULL, NULL, NULL),
 (12, NULL, 'Kariya Jin', 'Let me tell you the truth. The truth behind fighting. Fighting continues forever. After you''ve defeated one person, someone stronger appears. If you manage to defeat him, then an even stronger person comes along. If you don''t have the resolve to endure that eternal struggle, then eventually your confidence will erode. But it doesn''t end there! The battle will continue elsewhere, fought by others. It''s an endless cycle! And it doesn''t end with a person''s death. The cycle will continue! As long as people and their souls exist, there will be disputes and those disputes will lead to fights. And those fights will continue without limit, for all eternity.', NULL, NULL, NULL),
 (19, 1986, 'Misa Amane', 'Unless someone makes the first move, nothing will happen.', NULL, NULL, NULL),
 (12, 1413, 'Don Kanonji', 'Run? Is that how you speak to a hero? How little you understand. Allow me to educate you. If a hero were to run from battle... the children could no longer call him a hero.', NULL, NULL, NULL),
@@ -13011,15 +12979,7 @@ Or the opposite, you''re doing it for that person''s everlasting gratitude.', NU
 (12, NULL, 'Kurosaki Ichigo', '[After getting hit by Yammy Llargo''s Bala] You mean do I have a defence? Truth is, I’ve never really had any plans against any attacks. I just knew I had to win so I did. That’s my plan. I don’t care if you’re higher ranked than the other Espadas'' were, to me it’s all the same. I’ve gotta defeat you so I’ll find a way to do it. Simple.', NULL, NULL, NULL),
 (73, 4356, 'Karma Akabane', 'If you’ve got time to point fingers, then how about using your head to figure out what you want to do about it?', NULL, NULL, NULL),
 (72, 4331, 'Hachiman Hikigaya', 'Food tastes best when you don''t have to work for it.', NULL, NULL, NULL),
-(72, 4331, 'Hachiman Hikigaya', 'Merits, demerits, risks, returns; if they were these things then I understood. I could understand.
-
-Desire and self-protection, hatred from jealousy. I could analyze the mentality of the actions that were grounded on these abundant, repulsive emotions. That''s because I had plenty of those ugly feelings inside of me. That''s why it was simple to imagine. if they were similar things, then there was still room to understand it. I could explain using logic.
-
-However, if there wasn''t, then it was difficult.
-
-Without the concept of profit and loss, it was hard to imagine the feelings of people who went beyond people who went beyond logic and theory. I had too little to go on and above all else. I had committed too many mistakes up until now.
-
-Good will, friendship, or even love; they were all things I had been mistaken with. I was sure that I was mistaken with them even now as I thought about them.', NULL, NULL, NULL),
+(72, 4331, 'Hachiman Hikigaya', 'Merits, demerits, risks, returns; if they were these things then I understood. I could understand. Desire and self-protection, hatred from jealousy. I could analyze the mentality of the actions that were grounded on these abundant, repulsive emotions. That''s because I had plenty of those ugly feelings inside of me. That''s why it was simple to imagine. if they were similar things, then there was still room to understand it. I could explain using logic. However, if there wasn''t, then it was difficult. Without the concept of profit and loss, it was hard to imagine the feelings of people who went beyond people who went beyond logic and theory. I had too little to go on and above all else. I had committed too many mistakes up until now. Good will, friendship, or even love; they were all things I had been mistaken with. I was sure that I was mistaken with them even now as I thought about them.', NULL, NULL, NULL),
 (42, 3170, 'Biscuit Krueger', 'There are liars who only lie when there''s a reason to, and there are liars who also lie without a reason.', NULL, NULL, NULL),
 (46, NULL, 'Akashi Seijuurou', 'I have not changed at all. There were two of me to begin with. It was merely a swap between us. I have no intent on hiding this. Whether or not you believe it is up to you, Tetsuya. However, if you want to call it a "change", then that was because it was necessary. The team did not change because I had changed. I changed because the team had changed.', NULL, NULL, NULL),
 (42, 3143, 'Ging Freecss', 'If I can get my target to move as I want, I''ve succeeded as a Hunter.', NULL, NULL, NULL),
@@ -13354,8 +13314,7 @@ Good will, friendship, or even love; they were all things I had been mistaken wi
 (3, NULL, 'Nara Shikamaru', 'Laziness is the mother of all bad habits. But ultimately she is a mother and we should respect her.', NULL, NULL, NULL),
 (53, 3678, 'Hachiman Hikigaya', 'The concept of lateness being evil is wrong in the first place... The police don''t mobilize until after an accident happens, and it''s standard for heroes to show up late. But would anyone condemn them for being late? So, speaking paradoxically, lateness is justice.', NULL, NULL, NULL),
 (67, 4133, 'Ayato Kirishima', 'The world runs on power. Everything is determined by the superior power. You are weak. That is why you lose.', NULL, NULL, NULL),
-(4, NULL, 'Roronoa Zoro', 'You''ve underestimated me, snow woman. When you thought you couldn''t beat me, you should have run. Of course, there are things that I don''t wanna cut. But... let me ask you something.
-Have you ever seen a fierce animal you were sure would never bite? Because I haven''t.', NULL, NULL, NULL),
+(4, NULL, 'Roronoa Zoro', 'You''ve underestimated me, snow woman. When you thought you couldn''t beat me, you should have run. Of course, there are things that I don''t wanna cut. But... let me ask you something. Have you ever seen a fierce animal you were sure would never bite? Because I haven''t.', NULL, NULL, NULL),
 (12, NULL, 'Ulquiorra Schiffer', '(To Ichigo Kurosaki before getting shot point-blank by his Cero) I see. So you show no mercy. Just like a true Hollow. I care not. Defeated by you as I stand, my existence holds no further meaning. Do it.', NULL, NULL, NULL),
 (27, 2496, 'Sebastian Michaelis', 'Humans are easily tempted. When they are poised on the edge of hellish despair, and a spider-thin thread of salvation presents itself, they will invariably grasp it. No matter the human.', NULL, NULL, NULL),
 (29, 2545, 'Edward Elric', 'The cycle of life goes only one direction, not even alchemy can change that.', NULL, NULL, NULL),
@@ -13473,9 +13432,7 @@ Have you ever seen a fierce animal you were sure would never bite? Because I hav
 (53, 3678, 'Hachiman Hikigaya', 'Knowing more means having more shit to deal with, you know.', NULL, NULL, NULL),
 (29, NULL, 'Solf J. Kimblee', 'Good… death is chasing me. Ones who kill are also chased by death, always living alongside death… Jobs that risk one’s soul are truly beautiful! How rewarding… my battlefield!', NULL, NULL, NULL),
 (59, NULL, 'Maiko Shuu', 'Seeing them as the same is wrong. It''s a touchy subject, but the weight of something you bear with your own power and with someone else''s are different.', NULL, NULL, NULL),
-(59, NULL, 'Maiko Shuu', 'In the end, mustering the courage to confess is up to the people
-
-concerned.', NULL, NULL, NULL),
+(59, NULL, 'Maiko Shuu', 'In the end, mustering the courage to confess is up to the people concerned.', NULL, NULL, NULL),
 (68, NULL, 'Gensei', 'If a person continues killing, their heart changes into that of a demon without them even noticing.', NULL, NULL, NULL),
 (68, NULL, 'Gensei', 'Old, young, man, woman,  a life is a life. Sinner or Saint it makes no difference at all.', NULL, NULL, NULL),
 (68, 4180, 'Sheele', 'No matter how many good deeds you perform, your past sins cannot be erased.', NULL, NULL, NULL),
@@ -13512,8 +13469,7 @@ concerned.', NULL, NULL, NULL),
 (19, 1981, 'L Lawliet', 'Sometimes, the questions are complicated - and the answers are simple.', NULL, NULL, NULL),
 (34, 2943, 'Takumi Usui', 'Love, passion, why do we get caught up by such troublesome feelings? The mind couldn''t ever get things straight, and you lose control to know what is sensible. Deep down it''s all so vexing.', NULL, NULL, NULL),
 (139, NULL, 'Sohma Kyo', 'If you love someone, they could make you sad. They could even make you feel lonely sometimes. But, that someone can also make you happier than you''ll ever be.', NULL, NULL, NULL),
-(24, 2365, 'C.C.', 'People... humans are the being who look for happiness. What the Britannian boy, Lelouch, wanted to have was nothing but a small happiness. It''s nothing special. At least at the root of his motives, there were only humble wishes that were simply natural to any human. Who could ever disclaim such dreams and such vows? Who could ever have the right to do that? However, whoever you might be, without choice, you have to deal with others and with the world, and have yourself be regulated and set down. Therefore, in the face of the world''s wills, your personal speculations are so ephemeral they can''t help being overwhelmed. Sins and punishments, destiny and judgment. What stands in front of Lelouch is the past he brought forth by himself. Is it a hatred resulting from the fact that humans are humans? Nonetheless, for now, we should be grateful... Yes, at least, to the fact that humans are the beings who look for happiness.
-A remaining piece of hope, a faint sign of wishes will be bo', NULL, NULL, NULL),
+(24, 2365, 'C.C.', 'People... humans are the being who look for happiness. What the Britannian boy, Lelouch, wanted to have was nothing but a small happiness. It''s nothing special. At least at the root of his motives, there were only humble wishes that were simply natural to any human. Who could ever disclaim such dreams and such vows? Who could ever have the right to do that? However, whoever you might be, without choice, you have to deal with others and with the world, and have yourself be regulated and set down. Therefore, in the face of the world''s wills, your personal speculations are so ephemeral they can''t help being overwhelmed. Sins and punishments, destiny and judgment. What stands in front of Lelouch is the past he brought forth by himself. Is it a hatred resulting from the fact that humans are humans? Nonetheless, for now, we should be grateful... Yes, at least, to the fact that humans are the beings who look for happiness. A remaining piece of hope, a faint sign of wishes will be bo', NULL, NULL, NULL),
 (67, 4146, 'Yakumo Oomori', 'Doing what one likes is the right of the powerful.', NULL, NULL, NULL),
 (43, 3301, 'Mei Misaki', 'There are no guarantees. But if there’s a chance it could help everyone avoid the calamity, isn’t it worth it? It’s sad when people die.', NULL, NULL, NULL),
 (43, 3306, 'Reiko Mikami', 'But if that’s what you want to do, you might as well try. It’s just pathetic to give up on something before you even give it a shot.', NULL, NULL, NULL),
@@ -13542,9 +13498,7 @@ A remaining piece of hope, a faint sign of wishes will be bo', NULL, NULL, NULL)
 (24, 2360, 'Lelouch Lamperouge', 'Our crying for them won''t bring the dead back to life.', NULL, NULL, NULL),
 (9, 1248, 'Haku', 'You still haven’t noticed that something precious to you has been replaced.', NULL, NULL, NULL),
 (31, 2681, 'Ayato Naoi', 'No matter what kind of past you had, don''t lose sight of yourself.', NULL, NULL, NULL),
-(3, 141, 'Itachi Uchiha', 'Kabuto: Isn''t acknowledging what you can''t do the same as giving up?
-
-Itachi: No, it means to forgive yourself for what you aren''t able to do. Your comrades are there to make up for what you cannot do and to prevent you from ignoring things that you actually might have been able to do.', NULL, NULL, NULL),
+(3, 141, 'Itachi Uchiha', 'Kabuto: Isn''t acknowledging what you can''t do the same as giving up? Itachi: No, it means to forgive yourself for what you aren''t able to do. Your comrades are there to make up for what you cannot do and to prevent you from ignoring things that you actually might have been able to do.', NULL, NULL, NULL),
 (42, 3147, 'Gon Freecss', 'If you want to get to know someone, find out what makes them angry.', NULL, NULL, NULL),
 (27, 2497, 'Ciel Phantomhive', 'If you stick to a "lie", it''ll eventually become the "truth".', NULL, NULL, NULL),
 (3, 142, 'Naruto Uzumaki', 'Once you question your own belief, it''s over.', NULL, NULL, NULL),
@@ -13594,8 +13548,7 @@ Itachi: No, it means to forgive yourself for what you aren''t able to do. Your c
 (38, 3033, 'Rin Okumura', 'Life''s a bitch, so if it''s easy, you''re doing it wrong.', NULL, NULL, NULL),
 (1, 3, 'Jet Black', 'You were always there for me, and that’s all I needed. Just you. For some reason, I didn''t feel sad or broken up, it just didn''t seem real. But slowly I realized it was real – that you were gone. And little by little, I slowly felt something inside me go numb.', NULL, NULL, NULL),
 (132, NULL, 'Funny Valentine', 'Suppose that you were sitting down at a table. The napkins are in front of you, which napkin would you take? The one on your ‘left’? Or the one on your ‘right’? The one on your left side? Or the one on your right side? Usually you would take the one on your left side. That is ‘correct’ too. But in a larger sense on society, that is wrong. Perhaps I could even substitute ‘society’ with the ‘Universe’. The correct answer is that ‘It is determined by the one who takes his or her own napkin first.’ …Yes? If the first one takes the napkin to their right, then there’s no choice but for others to also take the ‘right’ napkin. The same goes for the left. Everyone else will take the napkin to their left, because they have no other option. This is ‘society’… Who are the ones that determine the price of land first? There must have been someone who determined the value of money, first. The size of the rails on a train track? The magnitude of electricity? Laws and Regulations? Who was the', NULL, NULL, NULL),
-(7, 1168, 'Alphonse Elric', 'In order to obtain something, there must be something of equal value. It is the Law of Conservation in Alchemy. Back then, we believed that it was the truth of the world. However, the real world isn’t perfect, so there is not just a single law that governs everything that happens within it. It is the same for the Law of Conservation in Alchemy. Even so, I believe that people cannot obtain something without paying a price. The pain we felt was surely enough of a price to pay. And anyone who pays the price known as hard work surely gains something. The Law of Conservation is not the law governing this
-world. Until the day I meet with him again, that is the promise… Ni-san and I made.', NULL, NULL, NULL),
+(7, 1168, 'Alphonse Elric', 'In order to obtain something, there must be something of equal value. It is the Law of Conservation in Alchemy. Back then, we believed that it was the truth of the world. However, the real world isn’t perfect, so there is not just a single law that governs everything that happens within it. It is the same for the Law of Conservation in Alchemy. Even so, I believe that people cannot obtain something without paying a price. The pain we felt was surely enough of a price to pay. And anyone who pays the price known as hard work surely gains something. The Law of Conservation is not the law governing this world. Until the day I meet with him again, that is the promise… Ni-san and I made.', NULL, NULL, NULL),
 (64, 3996, 'Ittetsu Takeda', 'Does losing prove that you are weak? Isn''t losing difficult for all of you? A challenge where, after ending up on your hands and knees, you must see if you can stand up again? If you stay on your hands and knees, that proves that you are weak.', NULL, NULL, NULL),
 (60, 3890, 'Archer', 'I killed many people to act on my ideal. I killed so many that I stopped caring about innocent people and I saved a thousand times as many as I killed.', NULL, NULL, NULL),
 (40, NULL, 'Lancer', 'Do all of you really want... to win that badly? You all want the Grail that desperately?! You''d crush the only wish I have in my heart... do none of you feel any shame at all?! I won''t forgive you... I? won''t forgive ANY of you for this! All of you monsters who''d disregard a knight''s honor for personal gain... let my blood taint your dreams! Let the Grail be cursed! Let the wish it grants bring disaster! And when you fall into the pits of hell... remember the rage of Diarmuid!', NULL, NULL, NULL),
@@ -13740,10 +13693,8 @@ world. Until the day I meet with him again, that is the promise… Ni-san and I 
 (4, NULL, 'Portgas D. Ace', 'Old man, everyone!! And you.. Luffy. Even though I''ve been good for nothing my whole life, even though I have the blood of a demon within me... You guys still loved me! Thank you so much!!', NULL, NULL, NULL),
 (12, NULL, 'Kurosaki Ichigo', 'If fate is a millstone, then we are the grist. There is nothing we can do. So I wish for strength. If I cannot protect them from the wheel, then give me a strong blade, and enough strength... to shatter fate.', NULL, NULL, NULL),
 (32, 2695, 'Elfman Strauss', 'It''s only the end if you give up!', NULL, NULL, NULL),
-(32, 2690, 'Natsu Dragneel', 'Maybe we can''t help feeling scared alone! But we''re all right here, together! We''ve got out friends close by!
-Now there''s nothing to fear, because we are not alone!', NULL, NULL, NULL),
-(32, 2690, 'Natsu Dragneel', 'We know our weakness. Now what will we do?
-We''ll get stronger! We''ll get up and fight!', NULL, NULL, NULL),
+(32, 2690, 'Natsu Dragneel', 'Maybe we can''t help feeling scared alone! But we''re all right here, together! We''ve got out friends close by! Now there''s nothing to fear, because we are not alone!', NULL, NULL, NULL),
+(32, 2690, 'Natsu Dragneel', 'We know our weakness. Now what will we do? We''ll get stronger! We''ll get up and fight!', NULL, NULL, NULL),
 (61, 3904, 'Sora', '"Checkmate" doesn''t mean you''ve simply cornered the enemy king. It''s a declaration that the enemy king is yours. That''s why I said it the first time I met you. "Checkmate."', NULL, NULL, NULL),
 (61, 3904, 'Sora', 'What kind of king makes his men fight at the front line while he sits behind them relaxing?', NULL, NULL, NULL),
 (61, 3904, 'Sora', 'Huh? In a real war, what fool waits for their enemy''s "turn"?', NULL, NULL, NULL),
@@ -13825,11 +13776,7 @@ We''ll get stronger! We''ll get up and fight!', NULL, NULL, NULL),
 (28, NULL, 'Senjougahara Hitagi', 'Although my life hasn''t been very fortunate until now, I''m glad if I caught your eye because of that misfortune...', NULL, NULL, NULL),
 (32, 2689, 'Lucy Heartfilia', 'The worst kind of pain is when you''re smiling just to stop the tears from falling.', NULL, NULL, NULL),
 (41, NULL, 'Uryuu Minene', 'This is the world I live in. The dirty world of the adults.', NULL, NULL, NULL),
-(33, 2910, 'Shizuo Heiwajima', 'I really hate violence ...
-
-I just want to get stronger,
-strong enough so that someday
-I can contain my anger!', NULL, NULL, NULL),
+(33, 2910, 'Shizuo Heiwajima', 'I really hate violence ... I just want to get stronger, strong enough so that someday I can contain my anger!', NULL, NULL, NULL),
 (3, 160, 'Jiraiya', 'A place where someone still thinks about you is a place you can call home.', NULL, NULL, NULL),
 (32, 2689, 'Lucy Heartfilia', 'You donÂ´t need a reason to cry. All you need to feel the warmth that dwells in your chest.', NULL, NULL, NULL),
 (61, 3904, 'Sora', 'Sorry. Our world isn''t as nice a place as yours. When it comes to war and killing, we have far more expertise than you do.', NULL, NULL, NULL),
@@ -14030,8 +13977,7 @@ I can contain my anger!', NULL, NULL, NULL),
 (19, 1983, 'Light Yagami', 'Under normal circumstances, humans should have continued to evolve as the greatest creatures upon this earth, but we were actually regressing. A rotten world. Politics, law, education... Was there anybody around who could correct this world? But someone had to do it.', NULL, NULL, NULL),
 (40, 3083, 'Gilgamesh', 'Sinful? Corrupt? I don''t understand your logic. Why must pleasure and sin be connected? Pleasure gotten through evil means could be a sin. But pleasure can also result from good deeds. What kind of philosophy calls pleasure itself a sin?', NULL, NULL, NULL),
 (48, 3522, 'Akane Tsunemori', 'It''s not the final judgement of "good" and "evil" that''s important. What matters is that you come to that decision yourself. That you agonize over it and eventually accept it.', NULL, NULL, NULL),
-(7, 1173, 'Roy Mustang', 'Life that has been lost cannot be brought back again. That very truth is what shows us the meaning and value
-of living.', NULL, NULL, NULL),
+(7, 1173, 'Roy Mustang', 'Life that has been lost cannot be brought back again. That very truth is what shows us the meaning and value of living.', NULL, NULL, NULL),
 (28, NULL, 'Senjougahara Hitagi', 'Did you know every time you sigh, a little bit of happiness escapes?', NULL, NULL, NULL),
 (40, NULL, 'Caster', 'Fright is about the feeling that you will die. The true meaning of terror doesn''t lie in a static condition, but in a change.', NULL, NULL, NULL),
 (4, 382, 'Brook', 'No matter how deep the night, it always turns to day, eventually.', NULL, NULL, NULL),
@@ -14108,10 +14054,7 @@ of living.', NULL, NULL, NULL),
 (53, 3678, 'Hachiman Hikigaya', 'What does someone who´s lost their standing want the most? That''s simple. They want someone to find them, where they''re standing.', NULL, NULL, NULL),
 (60, 3890, 'Archer', 'You can certainly fulfill your wish to "save someone". But a wish for you to save yourself, does not exist. You will embrace a borrowed ideal that is not yours, and you will probably pursue it until you die.', NULL, NULL, NULL),
 (47, 3465, 'Satoshi Fukube', 'A joke only lasts for a moment, if it leaves a misunderstanding, it becomes a lie.', NULL, NULL, NULL),
-(31, 2665, 'Yuzuru Otonashi', 'One person needed courage to face the past.
-Another person needed effort to make a dream come true.
-Yet another person needed time and friends.
-What about you?', NULL, NULL, NULL),
+(31, 2665, 'Yuzuru Otonashi', 'One person needed courage to face the past. Another person needed effort to make a dream come true. Yet another person needed time and friends. What about you?', NULL, NULL, NULL),
 (53, 3678, 'Hachiman Hikigaya', 'I don''t want other people to mention my "self". Besides, if I can be changed with a few words, then that wouldn''t be my "self", would it?', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'Nobody can take anybody''s place. There isn''t a person in this world that could take your place. It doesn''t matter if you were based on me or have the same face.', NULL, NULL, NULL),
 (53, 3684, 'Shizuka Hiratsuka', 'Helping someone out is not a justifiable reason for you to get hurt.', NULL, NULL, NULL),
@@ -14248,8 +14191,7 @@ What about you?', NULL, NULL, NULL),
 (32, 2819, 'Mavis Vermillion', 'Mistakes are not shackles that halt one from stepping forward. Rather, they are that which sustain and grow one''s heart.', NULL, NULL, NULL),
 (31, 2664, 'Yuri Nakamura', 'What does it mean to be reborn? That isn''t the life I had anymore. It''s someone else''s life. Everyone only gets to live life one time [Yuri places her hand on her chest.], and it''s right here. I only get it once. This is my life. I can''t entrust it to someone, I can''t steal a new one, I can''t force it on others, I can''t forget it or erase it. I can''t stomp over it, laugh at it, or beautify it! I can''t anything! I''d have to accept my one shot at life no matter how cruel, merciless, or unfair I thought it was! Sir, don''t you understand? That is why I must fight. I must keep on fighting! Because... because I can never [slams her desk with her hands] accept that kind of life!', NULL, NULL, NULL),
 (53, 3678, 'Hachiman Hikigaya', 'They say if you change yourself, you''ll change the world, but that''s a complete lie. When people judge somebody, it becomes a fixed idea and an impression that lasts. A loner is forced to stay a loner. If you do your best at something and stand out, that''ll only get used as fodder for criticism. Those are the rules of the Kingdom of Children.', NULL, NULL, NULL),
-(53, 3678, 'Hachiman Hikigaya', 'Question: The world will not change, but you can change yourself. So then, how will you change?
-Answer: You become the god of a new world.', NULL, NULL, NULL),
+(53, 3678, 'Hachiman Hikigaya', 'Question: The world will not change, but you can change yourself. So then, how will you change? Answer: You become the god of a new world.', NULL, NULL, NULL),
 (32, 2693, 'Mirajane Strauss', 'People cry, not because they''re weak. Its because they''ve been strong for too long.', NULL, NULL, NULL),
 (60, NULL, 'Emiya Shirou', 'I can''t lose against myself. There''s no element that would make me lose if our powers are equal. To admit defeat against such an enemy is to declare that I''m wrong.', NULL, NULL, NULL),
 (55, 3727, 'Mikasa Ackerman', 'You don''t stand a single chance to win, unless you fight.', NULL, NULL, NULL),
@@ -14323,8 +14265,7 @@ Answer: You become the god of a new world.', NULL, NULL, NULL),
 (32, 2692, 'Erza Scarlet', 'When life changes to be harder, change yourself to be stronger.', NULL, NULL, NULL),
 (32, 2688, 'Gray Fullbuster', 'Sadness is just another wall that blocks you from moving on. I know it''s hard to get past it, but you got to break through.', NULL, NULL, NULL),
 (55, NULL, 'Levi Ackerman', 'This is just my opinion, but when it comes to teaching somebody discipline... I believe pain is the most effective way.', NULL, NULL, NULL),
-(32, 2720, 'Wendy Marvell', 'If I haven''t had fear, then I also wouldn''t have been able to know what it''s like to have bravery in my heart.
-Bravery that awakens when you''re being consumed by fear.', NULL, NULL, NULL),
+(32, 2720, 'Wendy Marvell', 'If I haven''t had fear, then I also wouldn''t have been able to know what it''s like to have bravery in my heart. Bravery that awakens when you''re being consumed by fear.', NULL, NULL, NULL),
 (32, 2692, 'Erza Scarlet', 'A strong person is not the one who doesn''t cry. A strong person is the one who cries and sheds tears for a moment, then gets up and fights again.', NULL, NULL, NULL),
 (32, 2689, 'Lucy Heartfilia', 'Feelings are connection. They surpass time, and find their way back to the people you love.', NULL, NULL, NULL),
 (5, 1129, 'Rei Ayanami', 'Those who hate themselves, cannot love or trust others.', NULL, NULL, NULL),
@@ -14405,15 +14346,7 @@ Bravery that awakens when you''re being consumed by fear.', NULL, NULL, NULL),
 (24, 2375, 'Milly Ashford', 'Things that don''t change go extinct.', NULL, NULL, NULL),
 (24, 2365, 'C.C.', 'There are times in life when you have to distance yourself from those you love, because you love them.', NULL, NULL, NULL),
 (48, NULL, 'Makishima Shougo', 'Books are not something that you just read words in. They''re also a tool to adjust your senses.', NULL, NULL, NULL),
-(40, NULL, 'Rider', 'A king without greed is even worse than a figurehead! Saber, you said you would become a martyr for your ideals. In life, you must have been a pure saint. A proud and noble figure, certainly. But who can truly admire the martyr''s thorny path? Who dreams of such an ending?
-
-A king... The king must be greedier than any other. He must laugh louder and rage harder. He must exemplify the extreme of all things, good and evil. That is why his retainers envy and adore him. And why the flames of aspiration, to be as the king is, can burn within his people.
-
-Proud king of chivalry... The righteousness and ideals you bore may indeed have saved your nation once. However, I''m certain you know what became of those who were saved, but left to themselves.
-
-You saved them, but you never led them. You never showed them what a king should be. You abandoned your men when they lost their way. Then, alone and untroubled, you followed your own petty little ideals.
-
-Thus, you are no true king. You a', NULL, NULL, NULL),
+(40, NULL, 'Rider', 'A king without greed is even worse than a figurehead! Saber, you said you would become a martyr for your ideals. In life, you must have been a pure saint. A proud and noble figure, certainly. But who can truly admire the martyr''s thorny path? Who dreams of such an ending? A king... The king must be greedier than any other. He must laugh louder and rage harder. He must exemplify the extreme of all things, good and evil. That is why his retainers envy and adore him. And why the flames of aspiration, to be as the king is, can burn within his people. Proud king of chivalry... The righteousness and ideals you bore may indeed have saved your nation once. However, I''m certain you know what became of those who were saved, but left to themselves. You saved them, but you never led them. You never showed them what a king should be. You abandoned your men when they lost their way. Then, alone and untroubled, you followed your own petty little ideals. Thus, you are no true king. You a', NULL, NULL, NULL),
 (40, NULL, 'Berserker', 'I am the alienated, the ridiculed, the despised. No need to praise my name. No need to envy my body. I am the shadow under the radiance of heroic spirits. Birthed of the darkness of glorious legend. And so, I hate, I resent. Nourished by the sighs of the people precipitated within the darkness, people that curse the light. This is my disgrace. Because of her unsullied glory, I must forever be belittled. You are, the sacrifice. Good, give me more, your blood and flesh, your life. Let them ignite my hatred!!', NULL, NULL, NULL),
 (3, 168, 'Pain', 'Love is the reason why there is pain. When we lose someone precious to us, hate is born. Vengeance is the product of that hate and so death follows. But in death there is only more death. This will give rise to more pains. In this cursed world we live in, it is a cycle of hatred that will not cease. You and I seek the same thing that Jiraiya-sensei wanted. Let me ask you this: How will you confront this hatred in order to create peace?', NULL, NULL, NULL),
 (139, NULL, 'Sohma Yuki', 'If I were to live out life without any mistakes that would be great. But... there is no such path. Falling, tripping, losing the way, making mistakes, little by little, walking one step at a time, this is the only way to live out life.', NULL, NULL, NULL),
@@ -14503,10 +14436,7 @@ Thus, you are no true king. You a', NULL, NULL, NULL),
 (12, NULL, 'Aizen Sousuke', 'Any betrayal you can see is trivial,  what is truly frightening and much more lethal, is the betrayal you cannot see.', NULL, NULL, NULL),
 (37, NULL, 'Sakura Kyouko', 'Stories where love and courage win in the end always turn out like that, you know? When I think about it, I became a magical girl because I always loved those stories.', NULL, NULL, NULL),
 (19, 1981, 'L Lawliet', 'There are... many types of monsters in this world: Monsters who will not show themselves and who cause trouble; monsters who abduct children; monsters who devour dreams; monsters who suck blood, and... monsters who always tell lies. Lying monsters are a real nuisance. They are much more cunning than other monsters. They pose as humans even though they have no understanding of the human heart. They eat even though they''ve never experienced hunger. They study even though they have no interest in academics. They seek friendship even though they do not know how to love. If I were to encounter such a monster, I would likely be eaten by it. Because in truth, I am that monster.', NULL, NULL, NULL),
-(18, 1768, 'Gintoki Sakata', 'It''s often said, "People who are similar can be called friends", right? You haven''t been making a good life for yourself, have you? Well, I guess I''m no better.. People don''t try to make a life that they can''t be proud of... They have the intention of staying on the straight path, but out of blue, they''re in the dirt. But, even so, with heart and soul you try to brake through. There will be a day, that even dirt will dry and fall off.
-
-(Gintoki to Catherine
-"Gintama chapter 24, page 19")', NULL, NULL, NULL),
+(18, 1768, 'Gintoki Sakata', 'It''s often said, "People who are similar can be called friends", right? You haven''t been making a good life for yourself, have you? Well, I guess I''m no better.. People don''t try to make a life that they can''t be proud of... They have the intention of staying on the straight path, but out of blue, they''re in the dirt. But, even so, with heart and soul you try to brake through. There will be a day, that even dirt will dry and fall off. (Gintoki to Catherine "Gintama chapter 24, page 19")', NULL, NULL, NULL),
 (52, NULL, 'Togashi Yuuta', 'I am the Dark Flame Master. Perish, enveloped in the flames of darkness!', NULL, NULL, NULL),
 (12, 1405, 'Pesche Guatiche', 'You''re proud of your white clothes?.. It sounds like a laundry detergent commercial.', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'The Other Side of the Other Side of the Other Side would be the Other Side.', NULL, NULL, NULL),
@@ -14545,9 +14475,7 @@ Thus, you are no true king. You a', NULL, NULL, NULL),
 (18, 1770, 'Kagura', 'Whether doing good or evil, I will be the boss.', NULL, NULL, NULL),
 (28, NULL, 'Senjougahara Hitagi', 'Those who get fooled are partially at fault.', NULL, NULL, NULL),
 (25, 2418, 'Death the Kid', 'If you pick a fight with a god of death, I can''t guarantee your soul''s safety.', NULL, NULL, NULL),
-(37, 3020, 'Sayaka Miki', 'It really shouldn''t be all that uncommon - having a wish you''d go so far as to trade your life for. I think there are a lot of people in the world with wishes and desires like that. If we can''t think of anything, it just means that we really haven''t had anything that bad happen to us. We''ve had too much given to us and have become dull and stupid. It makes me wonder: Why us?
-
-Don''t you think it''s unfair? I''m sure there are other people who''d really want a chance like this.', NULL, NULL, NULL),
+(37, 3020, 'Sayaka Miki', 'It really shouldn''t be all that uncommon - having a wish you''d go so far as to trade your life for. I think there are a lot of people in the world with wishes and desires like that. If we can''t think of anything, it just means that we really haven''t had anything that bad happen to us. We''ve had too much given to us and have become dull and stupid. It makes me wonder: Why us? Don''t you think it''s unfair? I''m sure there are other people who''d really want a chance like this.', NULL, NULL, NULL),
 (28, NULL, 'Deishū Kaiki', 'Oh, right, Senjougahara. I''ve got a great story to tell you. It''s about that man who tried to rape you way back. He was hit by a car and died in a place with no connection to you, in an event with no connection to you. Without any drama at all. [...] That''s the lesson for you here: You shouldn''t expect your life to be like the theater.', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'Idiots in their idiotic way have their own idiotic worries.', NULL, NULL, NULL),
 (4, NULL, 'Roronoa Zoro', 'When the world shoves you around, you just gotta stand up and shove back. It''s not like somebody''s gonna save you if you start babbling excuses.', NULL, NULL, NULL),
@@ -15224,8 +15152,7 @@ Don''t you think it''s unfair? I''m sure there are other people who''d really wa
 (60, 3890, 'Archer', 'That''s right! I admired his desire to save people because it was beautiful! But none of that feeling is my own! What else can you call it but hypocrisy?! I was driven by my obsessive need to help someone. I kept running, neither noticing the pain nor how wrong I was! But it''s all a fake. Such hypocrisy can not save anything. No, first of all, I didn''t even know what I wanted to save!', NULL, NULL, NULL),
 (60, 3890, 'Archer', 'Defying me till the very end, huh? But I''ll forgive you. Some things are beautiful exactly because they are unobtainable.', NULL, NULL, NULL),
 (60, NULL, 'Emiya Shirou', 'The weakness that had accepted death now became the strength of wanting to live.', NULL, NULL, NULL),
-(60, 3890, 'Archer', 'I am the bone of my sword. Steel is my body, and fire is my blood. I have created over a thousand blades. Unknown to death. Nor known to life. Have withstood pain to create many weapons. Yet, those hands will never hold anything. So as I pray,
-''Unlimited Blade Works''', NULL, NULL, NULL),
+(60, 3890, 'Archer', 'I am the bone of my sword. Steel is my body, and fire is my blood. I have created over a thousand blades. Unknown to death. Nor known to life. Have withstood pain to create many weapons. Yet, those hands will never hold anything. So as I pray, ''Unlimited Blade Works''', NULL, NULL, NULL),
 (60, NULL, 'Saber', 'Hunger is the enemy.', NULL, NULL, NULL),
 (60, 3891, 'Gilgamesh', 'A lot of something is ugly in itself.', NULL, NULL, NULL),
 (60, 3890, 'Archer', 'Yes, I saw it over and over... Meaningless massacres. Meaningless suffering. Meaningless happiness! I was forced to watch it all. Even when I refused to look, it surrounded me. That isn''t what I wished for! I didn''t become a Guardian for this!', NULL, NULL, NULL),
@@ -16694,9 +16621,7 @@ Don''t you think it''s unfair? I''m sure there are other people who''d really wa
 (19, 1981, 'L Lawliet', 'I give you the strawberry if you keep it a secret.', NULL, NULL, NULL),
 (19, 1983, 'Light Yagami', 'I came to exterminate the vermin of this world!', NULL, NULL, NULL),
 (18, 1768, 'Gintoki Sakata', 'Man, I wish I had a Bankai or something..', NULL, NULL, NULL),
-(7, 1167, 'Edward Elric', '*Ed crawling through an air vent* Che. It''s so tight, it makes me glad that I have a small body.
-........................
-Shit! I just admitted I''m small!', NULL, NULL, NULL),
+(7, 1167, 'Edward Elric', '*Ed crawling through an air vent* Che. It''s so tight, it makes me glad that I have a small body. ........................ Shit! I just admitted I''m small!', NULL, NULL, NULL),
 (24, 2360, 'Lelouch Lamperouge', 'Lelouch vi Britannia commands you... Die!', NULL, NULL, NULL),
 (24, 2360, 'Lelouch Lamperouge', 'I Destroy worlds...I Create worlds...', NULL, NULL, NULL),
 (24, 2365, 'C.C.', 'Fake tears can harm others, while a fake smile only harms oneself.', NULL, NULL, NULL),
@@ -16725,11 +16650,7 @@ Shit! I just admitted I''m small!', NULL, NULL, NULL),
 (12, NULL, 'Urahara Kisuke', 'I''m sure it''s just some pretty girl talking about me somewhere.', NULL, NULL, NULL),
 (12, NULL, 'Urahara Kisuke', 'I''m so disappointed, Ichigo, so very disappointed. Sadly, your sword exhibits only fear. When you counter, it''s because you fear being killed. When you attack, you fear killing. And when you protect someone, you fear you could let them die. At this point, the only thing your sword speaks is senseless fright, and that''s not good. What you don''t need in battle is fear. Nothing will come of it. When you counter, you don''t let them cut you. When you protect someone, you don''t let them die. And when you attack, you kill.', NULL, NULL, NULL),
 (12, NULL, 'Zaraki Kenpachi', 'Everyone who searches for power, without exception, searches for battle. Do you fight in order to become more powerful? Or do you want more power so you can fight?', NULL, NULL, NULL),
-(3, 142, 'Naruto Uzumaki', 'If he rips my arms off, I''ll kick him to death.
-If he rips my legs off, I''ll bite him to death!
-If he rips my head off, I''ll stare him to death!
-And if he gouges out my eyes, I''ll curse him
-from beyond the grave..!', NULL, NULL, NULL),
+(3, 142, 'Naruto Uzumaki', 'If he rips my arms off, I''ll kick him to death. If he rips my legs off, I''ll bite him to death! If he rips my head off, I''ll stare him to death! And if he gouges out my eyes, I''ll curse him from beyond the grave..!', NULL, NULL, NULL),
 (12, NULL, 'Kurosaki Ichigo', 'You know why big brothers are born first? To protect the little ones that come after them.', NULL, NULL, NULL),
 (3, 142, 'Naruto Uzumaki', 'I am strong because I have people to protect.', NULL, NULL, NULL),
 (22, 2296, 'Kamina', 'With a man''s soul and a strong back, go beyond the impossible and kick reason to the curb!', NULL, NULL, NULL),
@@ -16759,8 +16680,7 @@ from beyond the grave..!', NULL, NULL, NULL),
 (12, NULL, 'Kurosaki Ichigo', 'From this point on, all your opinions are rejected!', NULL, NULL, NULL),
 (3, 142, 'Naruto Uzumaki', 'BELIEVE IT!!', NULL, NULL, NULL),
 (24, 2360, 'Lelouch Lamperouge', 'I am not the one at fault, the world is.', NULL, NULL, NULL),
-(12, NULL, 'Abarai Renji', 'We - the warriors, go now to the field of battle! Believe that our blades will not shatter!
-Believe that our spirits will not break! Even if we walk separate paths, our iron resolve shall remain united! Swear! That even if the ground beneath us crumbles...we shall return here, alive, again..!', NULL, NULL, NULL),
+(12, NULL, 'Abarai Renji', 'We - the warriors, go now to the field of battle! Believe that our blades will not shatter! Believe that our spirits will not break! Even if we walk separate paths, our iron resolve shall remain united! Swear! That even if the ground beneath us crumbles...we shall return here, alive, again..!', NULL, NULL, NULL),
 (3, 150, 'Gaara', 'I want to be needed, this is what I''ve learned from meeting and fighting Uzumaki Naruto.', NULL, NULL, NULL),
 (3, 145, 'Rock Lee', 'A dropout will beat a genius through hard work.', NULL, NULL, NULL),
 (3, NULL, 'Hatake Kakashi', 'To know what is right and choose to ignore it is the act of a coward.', NULL, NULL, NULL),
@@ -16815,4 +16735,4 @@ Believe that our spirits will not break! Even if we walk separate paths, our iro
 (64, 3992, 'Tooru Oikawa', 'Today might be the chance to grasp the chance to let your talent bloom', NULL, NULL, NULL),
 (64, 3992, 'Tooru Oikawa', 'If you re gonna hit it hit it until it breaks', NULL, NULL, NULL)
 ;
-INSERT INTO sekai_dataobject_anime_user (username, password, nickname) VALUES ('admin', 'sha256$bbiuDBPMhws8LGQFMQuvnw==$jha2kYc5w2L9ZYkcHVn/MsxD0DfBTPb9ZE28tcnqf8E=', '数据管理员');
+INSERT INTO sekai_dataobject_anime_user (username, password, nickname) VALUES ('admin', '$2b$10$6IqG2.0kj70elGWJF/ubV.RGHw7jTjz0b7TME2ZydubC.yOsM3V9m', '数据管理员');

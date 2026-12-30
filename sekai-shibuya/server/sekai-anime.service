@@ -1,0 +1,22 @@
+[Unit]
+Description=Sekai Anime AI (memory-14)
+Documentation=https://sekaisong.com/anime-ai/
+After=network.target mysql.service
+# 用 Wants 而非 Requires：MySQL 重启时不会连带停掉本服务
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=sekai
+Group=sekai
+WorkingDirectory=/opt/sekai-anime
+EnvironmentFile=/etc/sekai-anime/local-secret.properties
+ExecStart=/usr/bin/java -Xms128m -Xmx320m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=64m -Xss512k -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -jar /opt/sekai-anime/app.jar --server.address=127.0.0.1 --server.port=8094 --spring.datasource.hikari.maximum-pool-size=4 --spring.datasource.hikari.minimum-idle=1 --server.tomcat.threads.max=16 --server.tomcat.threads.min-spare=2
+Restart=always
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

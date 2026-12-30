@@ -2,13 +2,6 @@ package com.sekai.sekai_form.service;
 
 import org.springframework.stereotype.Service;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.DataLine;
-import javax.sound.sampled.SourceDataLine;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,12 +15,15 @@ public class MediaArtifactService {
     private final Path root = Paths.get("data", "agent-media").toAbsolutePath().normalize();
     private final Map<String, Path> artifacts = new ConcurrentHashMap<>();
 
-    public String createAudioUrl(String text) throws IOException {
+    /** Persists real audio bytes produced by a speech provider and returns its public URL. */
+    public String saveAudio(byte[] data, String extension) throws IOException {
+        if (data == null || data.length == 0) throw new IOException("empty audio");
+        String ext = normalizeExtension(extension);
         Files.createDirectories(root);
         String id = UUID.randomUUID().toString();
-        Path target = root.resolve(id + ".wav").normalize();
+        Path target = root.resolve(id + "." + ext).normalize();
         if (!target.startsWith(root)) throw new IOException("invalid artifact");
-        Files.write(target, createWave(text));
+        Files.write(target, data);
         artifacts.put(id, target);
         return "/api/live2d/agent-media/" + id;
     }
@@ -38,21 +34,9 @@ public class MediaArtifactService {
         return path;
     }
 
-    private byte[] createWave(String text) throws IOException {
-        int sampleRate = 16000;
-        int frames = Math.max(1, Math.min(12, text == null ? 1 : text.length())) * sampleRate / 8;
-        byte[] pcm = new byte[frames * 2];
-        for (int i = 0; i < frames; i++) {
-            double frequency = 440 + ((i / (sampleRate / 8)) % 5) * 35;
-            short sample = (short) (Math.sin(2 * Math.PI * frequency * i / sampleRate) * 2500);
-            pcm[i * 2] = (byte) (sample & 0xff);
-            pcm[i * 2 + 1] = (byte) ((sample >> 8) & 0xff);
-        }
-        AudioFormat format = new AudioFormat(sampleRate, 16, 1, true, false);
-        try (AudioInputStream input = new AudioInputStream(new ByteArrayInputStream(pcm), format, frames);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            AudioSystem.write(input, javax.sound.sampled.AudioFileFormat.Type.WAVE, output);
-            return output.toByteArray();
-        }
+    private static String normalizeExtension(String extension) {
+        String value = extension == null ? "" : extension.trim().toLowerCase();
+        if (!value.matches("[a-z0-9]{1,8}")) return "wav";
+        return value;
     }
 }

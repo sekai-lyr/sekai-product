@@ -4,7 +4,7 @@ spring:
   datasource:
     url: ${SEKAI_DB_URL:jdbc:mysql://localhost:3306/sekai_world?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     username: ${SEKAI_DB_USERNAME:sekai}
-    password: ${SEKAI_DB_PASSWORD:20070831}
+    password: ${SEKAI_DB_PASSWORD:20070831miku}
     driver-class-name: com.mysql.cj.jdbc.Driver
   flyway:
     enabled: true

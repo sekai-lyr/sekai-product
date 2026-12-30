@@ -21,4 +21,6 @@ public interface CharacterService {
     boolean update(CharacterInfo characterInfo);
 
     boolean delete(Long id);
+
+    boolean deleteBySeriesId(Long seriesId);
 }

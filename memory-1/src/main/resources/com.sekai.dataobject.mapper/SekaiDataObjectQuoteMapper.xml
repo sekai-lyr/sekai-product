@@ -99,6 +99,17 @@
         WHERE id = #{id}
     </delete>
 
+    <delete id="deleteBySeriesId" parameterType="java.lang.Long">
+        DELETE FROM sekai_dataobject_anime_quote
+        WHERE series_id = #{seriesId}
+    </delete>
+
+    <update id="clearCharacterId" parameterType="java.lang.Long">
+        UPDATE sekai_dataobject_anime_quote
+        SET character_id = NULL
+        WHERE character_id = #{characterId}
+    </update>
+
     <insert id="insert"
             parameterType="com.sekai.dataobject.dataobject.SekaiDataObjectQuoteDO"
             useGeneratedKeys="true"

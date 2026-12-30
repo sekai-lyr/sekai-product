@@ -1,4 +1,4 @@
-"""Start the local SekaiAI application and its ykd-7 travel backend."""
+"""Start the local SekaiAI application (all three agent profiles are served by this one process)."""
 
 import os
 from pathlib import Path
@@ -50,8 +50,6 @@ def start_service(root, jar, health, name, *arguments):
 
 
 if __name__ == "__main__":
-    start_service(ROOT / "integrations" / "ykd-7", "claw-1.0.0.jar",
-                  "http://127.0.0.1:8096/api/sekai/health", "Travel backend", "--spring.profiles.active=sekai")
     start_service(ROOT, "anime-ai-1.0.0-SNAPSHOT.jar",
                   "http://127.0.0.1:8094/api/auth/me", "SekaiAI")
     print("SekaiAI: http://127.0.0.1:8094/assistants")

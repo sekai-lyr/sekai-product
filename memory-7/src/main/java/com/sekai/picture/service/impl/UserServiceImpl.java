@@ -28,8 +28,16 @@ public class UserServiceImpl implements UserService {
         if (user.getUserName() == null || user.getPassword() == null) {
             return Result.fail("用户名和密码不能为空");
         }
+        if (user.getUserName().length() > 64) {
+            return Result.fail("用户名最多 64 个字符");
+        }
+        if (!PasswordHashUtil.isStrongEnough(user.getPassword())) {
+            return Result.fail("密码至少需要 " + PasswordHashUtil.MIN_LENGTH + " 位");
+        }
         if (user.getNickName() == null) {
             user.setNickName(user.getUserName());
+        } else if (user.getNickName().length() > 64) {
+            return Result.fail("昵称最多 64 个字符");
         }
         if (userMapper.selectByUserName(user.getUserName()) != null) {
             return Result.fail("用户名已存在");
@@ -55,7 +63,7 @@ public class UserServiceImpl implements UserService {
         if (!PasswordHashUtil.matches(password, dbUser.getPassword())) {
             return Result.fail("密码错误");
         }
-        if (!PasswordHashUtil.isHashed(dbUser.getPassword())) {
+        if (PasswordHashUtil.needsUpgrade(dbUser.getPassword())) {
             dbUser.setPassword(PasswordHashUtil.hash(password));
             userMapper.updateByPrimaryKeySelective(dbUser);
         }

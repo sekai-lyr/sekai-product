@@ -29,4 +29,8 @@
         SELECT * FROM sekai_learning_resources WHERE id = #{id}
     </select>
 
+    <select id="countByCourseId" resultType="int">
+        SELECT COUNT(*) FROM sekai_learning_resources WHERE course_id = #{courseId} AND enabled = TRUE
+    </select>
+
 </mapper>

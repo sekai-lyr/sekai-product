@@ -53,7 +53,6 @@
             const data = await res.json();
 
             if (data.success) {
-                sessionStorage.setItem('userId', data.data.userId);
                 sessionStorage.setItem('username', data.data.username);
                 sessionStorage.setItem('nickname', data.data.nickname || username);
                 if (data.data.coins) sessionStorage.setItem('coins', data.data.coins);

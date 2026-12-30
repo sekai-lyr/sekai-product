@@ -1,0 +1,42 @@
+{
+  "index.html": {
+    "bytes": 4010,
+    "sha256": "1a81f5340767ad76c77a00594e2720c2954097cc32a82759b322f67ba114ba68"
+  },
+  "shibuya-app.js": {
+    "bytes": 670050,
+    "sha256": "9e799536cd00cca46f9fd791f399dd79890a5045afdd04552156fe72176aa3b1"
+  },
+  "shibuya.css": {
+    "bytes": 8788,
+    "sha256": "ad8887766ec5139096eff42d1f29455826b671a7b3795346d30a385d4d75dfcd"
+  },
+  "THIRD_PARTY_NOTICES.txt": {
+    "bytes": 14294,
+    "sha256": "898feb46cbc065f226a7f53e74843ec32c201d773126ba369fd4e383abebe7db"
+  },
+  "characters/rem.png": {
+    "bytes": 85060,
+    "sha256": "6b5ddde600d6245b30e044f4d3103fe7adee8e8f49c0e1197fbb720bf479684b"
+  },
+  "characters/ram.png": {
+    "bytes": 83930,
+    "sha256": "4e44be244b0813ed759185280cba83ff94b35c2ef4f5fa7c891d641cb11547f6"
+  },
+  "district/models/music.glb": {
+    "bytes": 1958536,
+    "sha256": "feaf68913972a80ea082f630f952954c41f8eea6bb46c9cb99a06dc7685e7a8a"
+  },
+  "district/models/fortune.glb": {
+    "bytes": 1055960,
+    "sha256": "37415764299fa24897a336a037ac7503f098604c003ddf1d86047f61149fa6e8"
+  },
+  "district/models/nexus.glb": {
+    "bytes": 1877020,
+    "sha256": "a3e6ec6a383bfeccb24b3402f360546ee8e02098374968b9b4387f77ea1f47f3"
+  },
+  "district/models/heartlight.glb": {
+    "bytes": 1692116,
+    "sha256": "9042250af19ea245acce1d1f77fcc84d8256a15be05a00850e00892d0f1b5c0d"
+  }
+}

@@ -1,4 +1,8 @@
 (() => {
+    const readCsrfToken = () => {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    };
     const list = document.getElementById('anime-archive-list');
     if (!list || list.dataset.reorder !== 'true') return;
     const save = document.getElementById('save-anime-order');
@@ -69,7 +73,7 @@
         try {
             const response = await fetch('/anime/order', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
+                headers: {'Content-Type': 'application/json', 'X-XSRF-TOKEN': readCsrfToken()},
                 body: JSON.stringify(ids())
             });
             const result = await response.json();
@@ -81,7 +85,7 @@
             window.history.replaceState(null, '', url);
             document.querySelectorAll('a[href]').forEach(link => {
                 const target = new URL(link.href, window.location.origin);
-                if (target.origin === window.location.origin && target.pathname === '/anime') {
+                if (target.origin === window.location.origin && target.pathname === window.location.pathname) {
                     target.searchParams.delete('sort');
                     target.searchParams.delete('autoSort');
                     link.href = target.pathname + target.search;

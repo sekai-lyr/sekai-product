@@ -1,0 +1,10 @@
+{
+  "buildings": {
+    "uniqueFeatures": 41809,
+    "leafTiles": 528
+  },
+  "roads": {
+    "uniqueFeatures": 2773,
+    "leafTiles": 63
+  }
+}

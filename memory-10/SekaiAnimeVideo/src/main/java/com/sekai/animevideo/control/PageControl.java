@@ -11,7 +11,12 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 public class PageControl {
@@ -58,6 +63,11 @@ public class PageControl {
         model.addAttribute("categories", categoryService.listByUserId(user.getId()));
         model.addAttribute("sites", sites);
         model.addAttribute("hotSites", siteService.listHotByUserId(user.getId(), 5));
+        model.addAttribute("favoriteSites", siteService.listFavoriteByUserId(user.getId()));
+        Set<Long> favoriteSiteIds = favoriteService.listByUserId(user.getId()).stream()
+                .map(Favorite::getSiteId)
+                .collect(Collectors.toSet());
+        model.addAttribute("favoriteSiteIds", favoriteSiteIds);
         model.addAttribute("stats", buildStats(user.getId()));
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("keyword", keyword == null ? "" : keyword);
@@ -97,22 +107,27 @@ public class PageControl {
         return "anime";
     }
 
-    private static final java.util.Map<String, String> SITE_MAP = java.util.Map.ofEntries(
-        java.util.Map.entry("fankuhub", "https://www.fankuhub.com"),
-        java.util.Map.entry("yhhua", "https://app.yhhua.com.cn"),
-        java.util.Map.entry("kanfantv", "https://www.kanfantv.com"),
-        java.util.Map.entry("yhdm6", "https://yhdm6.top"),
-        java.util.Map.entry("otage", "https://otage.cc"),
-        java.util.Map.entry("fengchedmp", "https://fengchedmp.com")
+    private static final List<String> SITE_ORDER = List.of(
+            "fankuhub", "yhhua", "kanfantv", "yhdm6", "otage", "fengchedmp"
     );
-    private static final java.util.Map<String, String> SITE_NAMES = java.util.Map.ofEntries(
-        java.util.Map.entry("fankuhub", "FankuHub"),
-        java.util.Map.entry("yhhua", "樱花动漫"),
-        java.util.Map.entry("kanfantv", "KanFanTV"),
-        java.util.Map.entry("yhdm6", "樱花动漫"),
-        java.util.Map.entry("otage", "AGE动漫"),
-        java.util.Map.entry("fengchedmp", "FengChe动漫")
-    );
+    private static final Map<String, String> SITE_MAP = new LinkedHashMap<>();
+    private static final Map<String, String> SITE_NAMES = new LinkedHashMap<>();
+
+    static {
+        SITE_MAP.put("fankuhub", "https://www.fankuhub.com");
+        SITE_MAP.put("yhhua", "https://app.yhhua.com.cn");
+        SITE_MAP.put("kanfantv", "https://www.kanfantv.com");
+        SITE_MAP.put("yhdm6", "https://yhdm6.top");
+        SITE_MAP.put("otage", "https://otage.cc");
+        SITE_MAP.put("fengchedmp", "https://fengchedmp.com");
+
+        SITE_NAMES.put("fankuhub", "FankuHub");
+        SITE_NAMES.put("yhhua", "樱花动漫");
+        SITE_NAMES.put("kanfantv", "KanFanTV");
+        SITE_NAMES.put("yhdm6", "樱花动漫");
+        SITE_NAMES.put("otage", "AGE动漫");
+        SITE_NAMES.put("fengchedmp", "FengChe动漫");
+    }
 
     @GetMapping("/anime-hub")
     public String animeHub(HttpSession session, Model model,
@@ -121,13 +136,16 @@ public class PageControl {
         User user = getLoginUser(session);
         if (user == null) return "redirect:/login";
 
+        String activeKey = site != null ? site.toLowerCase() : "fankuhub";
+        if (!SITE_MAP.containsKey(activeKey)) {
+            activeKey = "fankuhub";
+        }
+
         String rawUrl;
         if (url != null && !url.isEmpty()) {
             rawUrl = url;
-        } else if (site != null && SITE_MAP.containsKey(site.toLowerCase())) {
-            rawUrl = SITE_MAP.get(site.toLowerCase());
         } else {
-            rawUrl = "https://www.fankuhub.com";
+            rawUrl = SITE_MAP.get(activeKey);
         }
 
         if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
@@ -135,15 +153,30 @@ public class PageControl {
         }
         final String targetUrl = rawUrl;
 
-        String siteName = SITE_MAP.entrySet().stream()
-            .filter(e -> e.getValue().equals(targetUrl))
-            .findFirst()
-            .map(e -> SITE_NAMES.getOrDefault(e.getKey(), targetUrl))
-            .orElse(targetUrl);
+        for (Map.Entry<String, String> entry : SITE_MAP.entrySet()) {
+            if (entry.getValue().equals(targetUrl)) {
+                activeKey = entry.getKey();
+                break;
+            }
+        }
 
-        model.addAttribute("site", site != null ? site.toLowerCase() : "fankuhub");
+        String siteName = SITE_NAMES.getOrDefault(activeKey, targetUrl);
+        List<Map<String, String>> hubSites = new ArrayList<>();
+        for (String key : SITE_ORDER) {
+            hubSites.add(Map.of(
+                    "key", key,
+                    "name", SITE_NAMES.get(key),
+                    "url", SITE_MAP.get(key)
+            ));
+        }
+
+        model.addAttribute("site", activeKey);
         model.addAttribute("siteUrl", targetUrl);
         model.addAttribute("siteName", siteName);
+        model.addAttribute("activeKey", activeKey);
+        model.addAttribute("activeUrl", targetUrl);
+        model.addAttribute("activeName", siteName);
+        model.addAttribute("hubSites", hubSites);
         model.addAttribute("loginUser", user);
         return "anime-hub";
     }
@@ -153,7 +186,7 @@ public class PageControl {
         User user = getLoginUser(session);
         if (user == null) return "redirect:/login";
         AnimeSite site = siteService.getById(id);
-        if (site == null) return "redirect:/home";
+        if (site == null || !user.getId().equals(site.getUserId())) return "redirect:/home";
         siteService.incrementClick(id);
         return "redirect:" + site.getSiteUrl();
     }
@@ -162,6 +195,12 @@ public class PageControl {
     public String addSite(@ModelAttribute AnimeSite site, HttpSession session, RedirectAttributes redirectAttributes) {
         User user = getLoginUser(session);
         if (user == null) return "redirect:/login";
+        String siteUrl = site.getSiteUrl() == null ? null : site.getSiteUrl().trim();
+        if (siteUrl != null && !siteUrl.isEmpty()
+                && !siteUrl.startsWith("http://") && !siteUrl.startsWith("https://")) {
+            siteUrl = "https://" + siteUrl;
+        }
+        site.setSiteUrl(siteUrl);
         site.setUserId(user.getId());
         Result<AnimeSite> result = siteService.create(site);
         if (!result.isSuccess()) {
@@ -169,6 +208,44 @@ public class PageControl {
         } else {
             redirectAttributes.addFlashAttribute("message", "站点添加成功");
         }
+        return "redirect:/home";
+    }
+
+    @GetMapping("/site/edit")
+    public String editSite(@RequestParam("id") Long id, HttpSession session, Model model,
+                           RedirectAttributes redirectAttributes) {
+        User user = getLoginUser(session);
+        if (user == null) return "redirect:/login";
+        AnimeSite site = siteService.getById(id);
+        if (site == null || !user.getId().equals(site.getUserId())) {
+            redirectAttributes.addFlashAttribute("error", "站点不存在或无权限编辑");
+            return "redirect:/home";
+        }
+        model.addAttribute("loginUser", user);
+        model.addAttribute("site", site);
+        model.addAttribute("categories", categoryService.listByUserId(user.getId()));
+        return "site-edit";
+    }
+
+    @PostMapping("/site/update")
+    public String updateSite(@ModelAttribute AnimeSite site, HttpSession session,
+                             RedirectAttributes redirectAttributes) {
+        User user = getLoginUser(session);
+        if (user == null) return "redirect:/login";
+        AnimeSite existing = site == null || site.getId() == null ? null : siteService.getById(site.getId());
+        if (existing == null || !user.getId().equals(existing.getUserId())) {
+            redirectAttributes.addFlashAttribute("error", "站点不存在或无权限编辑");
+            return "redirect:/home";
+        }
+        String siteUrl = site.getSiteUrl() == null ? null : site.getSiteUrl().trim();
+        if (siteUrl != null && !siteUrl.isEmpty()
+                && !siteUrl.startsWith("http://") && !siteUrl.startsWith("https://")) {
+            siteUrl = "https://" + siteUrl;
+        }
+        site.setSiteUrl(siteUrl);
+        site.setUserId(user.getId());
+        Result<AnimeSite> result = siteService.update(site);
+        redirectAttributes.addFlashAttribute(result.isSuccess() ? "message" : "error", result.getMessage());
         return "redirect:/home";
     }
 
@@ -195,12 +272,17 @@ public class PageControl {
     public String toggleFavorite(@RequestParam("siteId") Long siteId, HttpSession session, RedirectAttributes redirectAttributes) {
         User user = getLoginUser(session);
         if (user == null) return "redirect:/login";
+        AnimeSite site = siteService.getById(siteId);
+        if (site == null || !user.getId().equals(site.getUserId())) {
+            redirectAttributes.addFlashAttribute("error", "站点不存在或无权限操作");
+            return "redirect:/home";
+        }
         Result<Favorite> result = favoriteService.toggle(user.getId(), siteId);
         redirectAttributes.addFlashAttribute("message", result.getMessage());
         return "redirect:/home";
     }
 
-    @GetMapping("/logout")
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
         return "redirect:/login";

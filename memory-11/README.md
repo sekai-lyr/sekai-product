@@ -35,10 +35,14 @@
 
 ### 后端
 
+先复制 `SekaiGame/.env.example` 为 `SekaiGame/.env`，填写数据库口令与 JWT 密钥。
+
 ```powershell
 cd SekaiGame
 mvn spring-boot:run
 ```
+
+也可以直接运行 `SekaiGame/start.bat`。
 
 ### Godot 客户端
 

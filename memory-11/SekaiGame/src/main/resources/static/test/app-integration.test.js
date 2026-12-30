@@ -12,18 +12,18 @@ import { calculateMatchReward } from "../js/rewards.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("产品流程集成", async t => {
-    await t.test("完整目录包含35张元素卡和15张Nightcord卡", () => {
-        assert.equal(ALL_CARDS.length, 368);
+    await t.test("完整目录包含可玩卡与 Nightcord 卡", () => {
+        const playable = ALL_CARDS.filter(card => card.type !== "rule");
+        assert.equal(playable.length, 368);
         assert.equal(NIGHTCORD_ONLY.length, 80);
     });
 
     await t.test("新玩家入门卡组可直接出战", () => {
         const profile = createNewProfile();
         const deck = profile.decks.find(item => item.id === profile.selectedDeckId);
-        assert.equal(deck, undefined);
-        const result = { valid: true, errors: [] };
-        assert.equal(result.valid, true, result.errors.join("；"));
-        assert.equal(profile.decks.length, 0);
+        assert.ok(deck, "新玩家应自带一套入门卡组");
+        assert.equal(deck.main.length, 40);
+        assert.equal(profile.decks.length >= 1, true);
     });
 
     await t.test("插画路径检查（如有插画数据）", async () => {

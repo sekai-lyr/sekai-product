@@ -34,7 +34,7 @@
         <section class="page-title glass-panel">
             <p class="eyebrow">ANIME TIMELINE</p>
             <h2>番剧时间线</h2>
-            <p>按番剧的上映/开播时间排开，往下翻的时候，就像翻一页自己的追番年表。</p>
+            <p>按已记录的首播或上映日期倒序排列，缺少日期的作品列在末尾。</p>
         </section>
 
         <section class="insight-strip timeline-summary">
@@ -58,6 +58,7 @@
                     <div class="timeline-copy">
                         <div class="timeline-topline">
                             <span class="tag" th:text="${item.badge}">类型</span>
+                            <span th:if="${item.occurredAt == null}">首播日期未知</span>
                             <time th:if="${item.occurredAt}" th:text="${#temporals.format(item.occurredAt, 'yyyy-MM-dd')}">2026-05-05</time>
                         </div>
                         <h3 th:text="${item.title}">标题</h3>
@@ -70,5 +71,9 @@
     </main>
 </div>
 <script src="/js/pwa.js"></script>
+<script>
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); });
+</script>
 </body>
 </html>

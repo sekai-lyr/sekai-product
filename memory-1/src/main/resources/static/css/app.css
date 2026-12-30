@@ -237,11 +237,20 @@ img {
     white-space: nowrap;
 }
 
+.logout-form {
+    display: inline-flex;
+    margin: 0;
+}
+
 .logout-link {
+    border: 0;
+    background: none;
     color: var(--muted);
+    cursor: pointer;
     font-family: var(--mono);
     font-size: 10px;
     letter-spacing: .05em;
+    padding: 0;
     text-transform: uppercase;
 }
 

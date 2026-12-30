@@ -70,8 +70,11 @@ test("控制器开局显示5张手牌并进入主要阶段1", () => {
 test("先攻第1回合从主要阶段1跳过战斗阶段", () => {
     const { state, controller } = createController();
     controller.start();
+    let ended = false;
+    controller.endTurn = () => { ended = true; };
     controller.nextPhase();
-    assert.equal(state.phase, PHASE.MAIN_2);
+    assert.equal(ended, true);
+    assert.equal(state.phase, PHASE.MAIN_1);
 });
 
 test("AI手里有多张怪兽时只通常召唤一次且不会死循环", () => {

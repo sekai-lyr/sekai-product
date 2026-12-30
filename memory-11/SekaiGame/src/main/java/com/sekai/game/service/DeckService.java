@@ -125,7 +125,8 @@ public class DeckService {
             .toList();
     }
 
-    private void validateOwnedDeck(Long userId, List<String> mainCardIds,
+    @Transactional(readOnly = true)
+    public void validateOwnedDeck(Long userId, List<String> mainCardIds,
                                    List<String> extraCardIds, List<String> sideCardIds) {
         if (mainCardIds == null || mainCardIds.size() < 40 || mainCardIds.size() > 60) {
             throw new RuntimeException("主卡组必须为40至60张");
@@ -142,13 +143,13 @@ public class DeckService {
             ownedCounts.put(owned.getCard().getId(), owned.getCount())
         );
         Map<String, Integer> deckCounts = new HashMap<>();
-        validateCardSlot(mainCardIds, deckCounts, ownedCounts);
-        validateCardSlot(extraCardIds, deckCounts, ownedCounts);
-        validateCardSlot(sideCardIds, deckCounts, ownedCounts);
+        validateCardSlot(mainCardIds, deckCounts, ownedCounts, "main");
+        validateCardSlot(extraCardIds, deckCounts, ownedCounts, "extra");
+        validateCardSlot(sideCardIds, deckCounts, ownedCounts, "side");
     }
 
     private void validateCardSlot(List<String> cardIds, Map<String, Integer> deckCounts,
-                                  Map<String, Integer> ownedCounts) {
+                                  Map<String, Integer> ownedCounts, String slot) {
         if (cardIds == null) return;
         for (String cardId : cardIds) {
             if (cardId == null || cardId.isBlank()) {
@@ -159,6 +160,10 @@ public class DeckService {
             if (!Boolean.TRUE.equals(card.getEnabled())) {
                 throw new RuntimeException(card.getName() + "当前不可使用");
             }
+            boolean extra = List.of("fusion", "synchro", "xyz", "link").contains(card.getType());
+            if (!"side".equals(slot) && extra != "extra".equals(slot)) {
+                throw new IllegalArgumentException(card.getName() + "不属于此卡组区域");
+            }
             int count = deckCounts.merge(cardId, 1, Integer::sum);
             int owned = ownedCounts.getOrDefault(cardId, 0);
             if (owned <= 0) {
@@ -166,6 +171,10 @@ public class DeckService {
             }
             if (count > owned) {
                 throw new RuntimeException(card.getName() + "仅拥有" + owned + "张");
+            }
+            if ("monster".equals(card.getType()) && count > 1 &&
+                ((card.getAttack() != null && card.getAttack() >= 4000) || (card.getDefense() != null && card.getDefense() >= 4000))) {
+                throw new IllegalArgumentException(card.getName() + "最多放入1张");
             }
             if (count > 3) {
                 throw new RuntimeException(card.getName() + "最多放入3张");

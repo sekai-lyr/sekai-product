@@ -1,0 +1,74 @@
+{
+  "ygo_n_89631139": {
+    "status": "complete",
+    "mode": "original-preserving",
+    "prompt_id": "6149ee98-0dfc-4ee3-9303-701cb484e686",
+    "images": [
+      {
+        "filename": "ygo_n_89631139_00001_.png",
+        "subfolder": "sekai_preserved",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1536
+        }
+      }
+    ],
+    "seed": 1930496890
+  },
+  "water_008": {
+    "status": "complete",
+    "mode": "original-preserving",
+    "prompt_id": "513d9517-687f-4917-bed6-2d81e211114b",
+    "images": [
+      {
+        "filename": "water_008_00001_.png",
+        "subfolder": "sekai_preserved",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1536
+        }
+      }
+    ],
+    "seed": 71922422
+  },
+  "gallery_spell_058": {
+    "status": "complete",
+    "mode": "original-preserving",
+    "prompt_id": "c7de08aa-e8f9-4802-be5c-839bfa265342",
+    "images": [
+      {
+        "filename": "gallery_spell_058_00001_.png",
+        "subfolder": "sekai_preserved",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1536
+        }
+      }
+    ],
+    "seed": 1758556740
+  },
+  "source_trap_023": {
+    "status": "complete",
+    "mode": "original-preserving",
+    "prompt_id": "b3a91509-4e70-4355-bff3-ecbc3dd5ab30",
+    "images": [
+      {
+        "filename": "source_trap_023_00001_.png",
+        "subfolder": "sekai_preserved",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1536
+        }
+      }
+    ],
+    "seed": 1646867870
+  }
+}

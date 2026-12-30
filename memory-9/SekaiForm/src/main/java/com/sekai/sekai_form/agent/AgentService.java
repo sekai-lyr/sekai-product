@@ -12,6 +12,7 @@ import com.sekai.sekai_form.agent.memory.RagService;
 import com.sekai.sekai_form.dataobject.Live2DChatConfigDO;
 import com.sekai.sekai_form.mapper.Live2DChatConfigMapper;
 import com.sekai.sekai_form.security.AgentSecurityGuard;
+import com.sekai.sekai_form.security.SecretCipher;
 import com.sekai.sekai_form.service.AgentSessionStateService;
 import com.sekai.sekai_form.tool.ToolRegistry;
 import com.sekai.sekai_form.tool.AgentTool;
@@ -49,6 +50,7 @@ public class AgentService {
     private final ToolRegistry toolRegistry;
     private final AgentSystemPromptBuilder promptBuilder;
     private final AgentSecurityGuard securityGuard;
+    private final SecretCipher secretCipher;
     private final long timeoutMs;
     private final java.util.concurrent.ExecutorService executionExecutor = Executors.newCachedThreadPool(runnable -> {
         Thread thread = new Thread(runnable, "agent-execution-worker");
@@ -60,6 +62,7 @@ public class AgentService {
                         ConversationMemoryService memoryService, RagService ragService,
                         AgentSessionStateService sessionStateService, ToolCallingService toolCallingService,
                         ToolRegistry toolRegistry, AgentSecurityGuard securityGuard,
+                        SecretCipher secretCipher,
                         List<AgentTool> agentTools,
                         @Value("${agent.timeout-ms:90000}") long timeoutMs) {
         this.objectMapper = objectMapper;
@@ -71,6 +74,7 @@ public class AgentService {
         this.toolRegistry = toolRegistry;
         this.promptBuilder = new AgentSystemPromptBuilder();
         this.securityGuard = securityGuard;
+        this.secretCipher = secretCipher;
         if (agentTools != null) for (AgentTool agentTool : agentTools) toolRegistry.register(agentTool);
         this.timeoutMs = timeoutMs;
     }
@@ -116,7 +120,12 @@ public class AgentService {
 
     private AgentResult execute(AgentRequest request, String traceId, AgentProgressCallback callback) {
         Live2DChatConfigDO config = configMapper.getByModelId(request.getModelId());
-        if (config == null || blank(config.getApiUrl()) || blank(config.getApiKey())) {
+        if (config == null) config = configMapper.getDefault();
+        if (config == null) {
+            return AgentResult.failure("AI 对话未配置，请在设置中配置 API。", traceId, List.of());
+        }
+        config.setApiKey(secretCipher.decrypt(config.getApiKey()));
+        if (blank(config.getApiUrl()) || blank(config.getApiKey())) {
             return AgentResult.failure("AI 对话未配置，请在设置中配置 API。", traceId, List.of());
         }
         String conversationId = safeKey(request.getConversationId(), "anonymous");

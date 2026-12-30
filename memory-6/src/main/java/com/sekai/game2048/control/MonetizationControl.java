@@ -4,8 +4,11 @@ import com.sekai.game2048.model.MonetizationLead;
 import com.sekai.game2048.model.MonetizationLeadRequest;
 import com.sekai.game2048.model.Result;
 import com.sekai.game2048.model.User;
+import com.sekai.game2048.security.SecureTokens;
+import com.sekai.game2048.security.SessionUserSupport;
 import com.sekai.game2048.service.MonetizationService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -14,6 +17,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -24,14 +28,22 @@ public class MonetizationControl {
     @Resource
     private MonetizationService monetizationService;
 
+    @Resource
+    private SessionUserSupport sessionUserSupport;
+
     @Value("${sekai.admin.token:}")
     private String adminToken;
 
     @GetMapping("/admin/monetization/leads")
-    public String leads(@RequestParam(value = "token", required = false) String token, Model model) {
-        if (adminToken == null || adminToken.isBlank() || !adminToken.equals(token)) {
+    public String leads(@RequestParam(value = "token", required = false) String token,
+                        @RequestHeader(value = "X-Admin-Token", required = false) String tokenHeader,
+                        HttpServletResponse response,
+                        Model model) {
+        String provided = token == null || token.isBlank() ? tokenHeader : token;
+        if (adminToken == null || adminToken.isBlank() || !SecureTokens.matches(adminToken, provided)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        response.setHeader("Cache-Control", "no-store");
         model.addAttribute("leads", monetizationService.listRecentLeads(100));
         return "admin-leads";
     }
@@ -52,7 +64,6 @@ public class MonetizationControl {
     }
 
     private User loginUser(HttpSession session) {
-        Object value = session.getAttribute("loginUser");
-        return value instanceof User user ? user : null;
+        return sessionUserSupport.current(session);
     }
 }

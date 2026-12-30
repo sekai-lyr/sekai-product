@@ -52,7 +52,7 @@ public class UserService {
         user.setNickname(normalizedNickname);
         User savedUser = userRepository.save(user);
 
-        List<Card> starterCards = cardRepository.findBySeriesAndEnabledTrue(StarterDeckService.STARTER_SERIES);
+        List<Card> starterCards = cardRepository.findByEnabledTrue().stream().filter(card -> !"ai_poster".equals(card.getSeries())).toList();
         starterDeckService.resetToStarterCollection(savedUser, starterCards);
         return savedUser;
     }

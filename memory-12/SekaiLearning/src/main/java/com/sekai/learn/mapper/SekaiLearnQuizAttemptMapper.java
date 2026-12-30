@@ -10,4 +10,5 @@ public interface SekaiLearnQuizAttemptMapper {
     int insert(SekaiLearnQuizAttemptDO attempt);
     List<SekaiLearnQuizAttemptDO> findByUserId(@Param("userId") Long userId);
     List<SekaiLearnQuizAttemptDO> findByUserAndLesson(@Param("userId") Long userId, @Param("lessonId") Long lessonId);
+    int countPassedToday(@Param("userId") Long userId);
 }

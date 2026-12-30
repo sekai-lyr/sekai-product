@@ -37,7 +37,7 @@ public class SongAssetControl {
         User user = user(session);
         if (user == null) return "redirect:/login";
         Song song = songs.getByIdAndUserId(id, user.getId());
-        if (song == null) return "redirect:/songs";
+        if (song == null) return "redirect:/playlists";
         model.addAttribute("loginUser", user);
         model.addAttribute("song", song);
         return "song-edit";
@@ -48,7 +48,7 @@ public class SongAssetControl {
         User user = user(session);
         if (user == null) return "redirect:/login";
         Song song = songs.getByIdAndUserId(id, user.getId());
-        if (song == null) return "redirect:/songs";
+        if (song == null) return "redirect:/playlists";
         model.addAttribute("loginUser", user);
         model.addAttribute("song", song);
         model.addAttribute("hasTitle", song.getTitle() != null && !song.getTitle().isBlank());
@@ -79,7 +79,7 @@ public class SongAssetControl {
         User user = user(session);
         if (user == null) return "redirect:/login";
         Song song = songs.getByIdAndUserId(id, user.getId());
-        if (song == null) return "redirect:/songs";
+        if (song == null) return "redirect:/playlists";
         if (!token.equals(session.getAttribute("assetCsrf"))) {
             notices.addFlashAttribute("error", "页面已失效，请刷新后重试");
         } else if (lyricText.length() > 100_000 || !lyricText.matches("(?s).*\\[\\d{1,3}:\\d{2}[^]]*].*")) {
@@ -111,7 +111,7 @@ public class SongAssetControl {
         User user = user(session);
         if (user == null) return "redirect:/login";
         Song song = songs.getByIdAndUserId(id, user.getId());
-        if (song == null) return "redirect:/songs";
+        if (song == null) return "redirect:/playlists";
         if (!token.equals(session.getAttribute("assetCsrf")) || !List.of("flac", "mp4", "png").contains(type)
                 || !(CommonsAssetService.matchesSong(title, song.getTitle(), song.getArtist())
                     || "png".equals(type) && CommonsAssetService.matchesSong(title, song.getAlbumName(), song.getArtist()))) {

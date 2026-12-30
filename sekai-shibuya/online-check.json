@@ -1,0 +1,204 @@
+{
+  "url": "https://sekaisong.com/sekai/",
+  "localFiles": 1073,
+  "dataSummary": {
+    "buildings": {
+      "uniqueFeatures": 41809,
+      "leafTiles": 528
+    },
+    "roads": {
+      "uniqueFeatures": 2773,
+      "leafTiles": 63
+    }
+  },
+  "httpChecks": [
+    {
+      "file": "index.html",
+      "status": 200,
+      "bytes": 4204,
+      "verified": true,
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "shibuya-app.js",
+      "status": 200,
+      "bytes": 762507,
+      "verified": true,
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "file": "shibuya.css",
+      "status": 200,
+      "bytes": 8788,
+      "verified": true,
+      "type": "text/css"
+    },
+    {
+      "file": "city/terrain.json",
+      "status": 200,
+      "bytes": 250522,
+      "verified": true,
+      "type": "application/json"
+    },
+    {
+      "file": "city/buildings/tileset.json",
+      "status": 200,
+      "bytes": 282983,
+      "verified": true,
+      "type": "application/json"
+    },
+    {
+      "file": "city/roads/tileset.json",
+      "status": 200,
+      "bytes": 38076,
+      "verified": true,
+      "type": "application/json"
+    },
+    {
+      "file": "city/buildings/data/data518.b3dm",
+      "status": 200,
+      "bytes": 4973696,
+      "verified": true,
+      "type": "application/octet-stream"
+    },
+    {
+      "file": "city/roads/data/data71.b3dm",
+      "status": 200,
+      "bytes": 362204,
+      "verified": true,
+      "type": "application/octet-stream"
+    },
+    {
+      "file": "characters/rem.png",
+      "status": 200,
+      "bytes": 85060,
+      "verified": true,
+      "type": "image/png"
+    },
+    {
+      "file": "characters/ram.png",
+      "status": 200,
+      "bytes": 83930,
+      "verified": true,
+      "type": "image/png"
+    },
+    {
+      "file": "draco/draco_decoder.wasm",
+      "status": 200,
+      "bytes": 192420,
+      "verified": true,
+      "type": "application/wasm"
+    },
+    {
+      "file": "draco/draco_wasm_wrapper.js",
+      "status": 200,
+      "bytes": 58456,
+      "verified": true,
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "file": "THIRD_PARTY_NOTICES.txt",
+      "status": 200,
+      "bytes": 13672,
+      "verified": true,
+      "type": "text/plain; charset=utf-8"
+    },
+    {
+      "file": "city/ground/18/232794/103241.jpg",
+      "status": 200,
+      "bytes": 19295,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/18/232797/103241.jpg",
+      "status": 200,
+      "bytes": 18034,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/18/232800/103241.jpg",
+      "status": 200,
+      "bytes": 19498,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/16/58192/25804.jpg",
+      "status": 200,
+      "bytes": 23149,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/16/58194/25810.jpg",
+      "status": 200,
+      "bytes": 23582,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/16/58197/25804.jpg",
+      "status": 200,
+      "bytes": 20346,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/16/58199/25810.jpg",
+      "status": 200,
+      "bytes": 21233,
+      "verified": true,
+      "type": "image/jpeg"
+    },
+    {
+      "file": "city/ground/16/58202/25804.jpg",
+      "status": 200,
+      "bytes": 22182,
+      "verified": true,
+      "type": "image/jpeg"
+    }
+  ],
+  "routes": [
+    {
+      "path": "/",
+      "status": 200,
+      "url": "https://sekaisong.com/sekai/"
+    },
+    {
+      "path": "/home",
+      "status": 200,
+      "url": "https://sekaisong.com/login"
+    },
+    {
+      "path": "/fortune/",
+      "status": 200,
+      "url": "https://sekaisong.com/fortune/"
+    },
+    {
+      "path": "/nexus/",
+      "status": 200,
+      "url": "https://sekaisong.com/nexus/"
+    },
+    {
+      "path": "/heartlight/",
+      "status": 200,
+      "url": "https://sekaisong.com/heartlight/"
+    }
+  ],
+  "validation": [
+    "All 1073 files verified on server before deployment",
+    "Geographic alignment, ground height, collision, camera clipping, road semantics, crossing geometry and interaction tests",
+    "Native OpenGL data rendering reviewed"
+  ],
+  "notVerified": "Browser/device frame rate and browser interaction were not tested; no browser was controlled.",
+  "finalRevision": {
+    "checked": [
+      "index.html",
+      "shibuya-app.js",
+      "shibuya.css"
+    ],
+    "appSha256": "79a78a7982451b23d90612e6a3d6f2c045aad1748df1a382994428213e929233"
+  }
+}

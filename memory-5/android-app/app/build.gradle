@@ -1,0 +1,12 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.sekai.song.mobile"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.sekai.song.mobile"
+        minSdk 26
+        targetSdk 36
+        versionCode 2
+        versionName "0.2.0"
+    }
+}

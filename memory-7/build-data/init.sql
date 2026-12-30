@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS sekai_picture_favorite (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO sekai_picture_user (user_name, password, nick_name, avatar_url)
-VALUES ('sekai_wallpaper', '123456', 'Sekai Wallpaper', NULL);
+VALUES ('sekai_wallpaper', '$2a$12$8vWTzrL9A0s98QL1ElDbVOwrBy4UXifNakJP7EiS/kUTNbSFeV9la', 'Sekai Wallpaper', NULL);
 
 SET @wallpaper_user_id = (SELECT id FROM sekai_picture_user WHERE user_name = 'sekai_wallpaper' LIMIT 1);
 

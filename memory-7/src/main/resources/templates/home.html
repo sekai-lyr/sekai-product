@@ -34,7 +34,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
                 <span class="account-avatar" aria-hidden="true">S</span>
                 <span th:text="${loginUser.nickName != null ? loginUser.nickName : loginUser.userName}">sekai</span>
             </div>
-            <a class="logout-link" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
+            <a class="logout-link" th:href="@{/logout(_csrf=${_csrf})}" href="/logout"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M14 4h5v16h-5"></path></svg></span><span>退出登录</span></a>
         </div>
     </aside>
 
@@ -100,7 +100,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
                 </select>
 </div></details>
             </form>
-            <form id="batchForm" method="post" class="batch-actions"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}">
+            <form id="batchForm" method="post" class="batch-actions"><input type="hidden" name="_csrf" th:value="${_csrf}"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}">
                 <span class="batch-status" data-selection-status aria-live="polite">选择图片后可批量整理</span>
                 <select name="categoryId" aria-label="批量移动到分类">
                     <option value="">移动到未分类</option>
@@ -146,7 +146,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
                     <p class="tags" th:text="${wallpaper.tags != null ? wallpaper.tags : '还没有标签'}">标签</p>
                     <details class="edit-panel">
                         <summary>编辑这张图的信息</summary>
-                        <form th:action="@{'/wallpaper/' + ${wallpaper.id} + '/update'}" method="post" class="mini-edit-form"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}">
+                        <form th:action="@{'/wallpaper/' + ${wallpaper.id} + '/update'}" method="post" class="mini-edit-form"><input type="hidden" name="_csrf" th:value="${_csrf}"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}">
                             <label class="sr-only" th:for="${'title-' + wallpaper.id}">标题</label>
                             <input th:id="${'title-' + wallpaper.id}" type="text" name="title" th:value="${wallpaper.title}" placeholder="标题" required>
                             <label class="sr-only" th:for="${'character-' + wallpaper.id}">角色名</label>
@@ -167,9 +167,9 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
                         </form>
                     </details>
                     <div class="actions">
-                        <form th:action="@{'/favorite/' + ${wallpaper.id}}" method="post"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}"><button type="submit" th:text="${wallpaper.favorite ? '取消收藏' : '收藏'}">收藏</button></form>
+                        <form th:action="@{'/favorite/' + ${wallpaper.id}}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf}"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}"><button type="submit" th:text="${wallpaper.favorite ? '取消收藏' : '收藏'}">收藏</button></form>
                         <a th:href="@{'/download/' + ${wallpaper.id}}">一键下载</a>
-                        <form th:action="@{'/wallpaper/' + ${wallpaper.id} + '/delete'}" method="post"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}"><button type="submit" class="danger-button" data-confirm="移入回收站？之后可以恢复。">移入回收站</button></form>
+                        <form th:action="@{'/wallpaper/' + ${wallpaper.id} + '/delete'}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf}"><input type="hidden" name="returnTo" th:value="@{/home(page=${currentPage},keyword=${keyword},categoryId=${categoryId},favorite=${favorite},original=${original},orientation=${orientation},colorTone=${colorTone},sort=${sort},needs=${needs})}"><button type="submit" class="danger-button" data-confirm="移入回收站？之后可以恢复。">移入回收站</button></form>
                     </div>
                 </div>
             </article>

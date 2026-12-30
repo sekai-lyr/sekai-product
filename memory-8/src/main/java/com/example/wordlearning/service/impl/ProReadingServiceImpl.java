@@ -69,15 +69,22 @@ public class ProReadingServiceImpl implements ProReadingService {
                 .map(item -> normalize(item.getEnglish()))
                 .collect(Collectors.toSet());
 
-        List<ProReadingWordResponse> matched = new ArrayList<>();
-        for (Map.Entry<String, Integer> entry : frequencies.entrySet().stream()
+        List<Map.Entry<String, Integer>> ranked = frequencies.entrySet().stream()
                 .sorted(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue).reversed()
                         .thenComparing(entry -> entry.getKey().length(), Comparator.reverseOrder()))
                 .limit(700)
-                .toList()) {
-            wordRepository.findFirstByEnglishIgnoreCase(entry.getKey())
-                    .map(word -> toReadingWord(word, entry.getValue(), statusMap.get(entry.getKey()), userWordKeys.contains(entry.getKey())))
-                    .ifPresent(matched::add);
+                .toList();
+        Map<String, WordDO> wordMap = ranked.isEmpty() ? Map.of() : wordRepository.findByEnglishLowerIn(
+                        ranked.stream().map(Map.Entry::getKey).toList())
+                .stream()
+                .collect(Collectors.toMap(item -> normalize(item.getEnglish()), item -> item, (first, second) -> first));
+
+        List<ProReadingWordResponse> matched = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : ranked) {
+            WordDO word = wordMap.get(entry.getKey());
+            if (word != null) {
+                matched.add(toReadingWord(word, entry.getValue(), statusMap.get(entry.getKey()), userWordKeys.contains(entry.getKey())));
+            }
         }
         matched.sort(Comparator.comparingInt(ProReadingWordResponse::priorityScore).reversed()
                 .thenComparing(ProReadingWordResponse::frequency, Comparator.reverseOrder())

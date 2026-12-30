@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Japanese 2D anime character illustration, expressive stylized anime face and eyes, delicate drawn nose and mouth, intentional hand-drawn lines, richly painted anime background. No photographic people, no live-action face, no realistic portrait. An energetic urban anime action illustration of Exusiai from Arknights, adult woman with short vivid red hair, red eyes, a thin glowing golden halo above her head and small dark translucent angular angel wings behind her shoulders. A white shirt, black-and-red tactical outerwear, practical gloves and a compact black firearm carried with both hands, fingers and weapon geometry clearly resolved. She moves across a neon rooftop greenhouse after rain, glass roof panes, scarlet trumpet flowers, drifting petals and city lights below. Card concept Red Lotus Gunfire expressed by warm orange muzzle light and bright red flower silhouettes, no victims or gore. Expressive quick ink edges with beautifully layered painted city light, reflections in damp glass, precise buckles and small metal parts, red-black-white fashion against deep blue night, narrow warm highlights and a lively confident grin. Native 2:3 portrait, independent new illustration, rich material finish and clear environmental depth. Crisp readable face, coherent hands and anatomy. No card frame, no text, no signature or logo, no collage. Wide view from across a rooftop walkway, she lands in a stable crouch with the firearm pointed down and away, her jacket flares and wing silhouettes glow against a pale illuminated glass wall. No airborne contorted anatomy."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612021301,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_013_v2"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.55
+    }
+  }
+}

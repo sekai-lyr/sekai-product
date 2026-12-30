@@ -8,9 +8,10 @@ import { getCardPerformance } from "../js/card-performance.js";
 
 test("independently authored cards cover their actual playable phases", () => {
     const drawings = new Map();
-    assert.deepEqual(Object.keys(AUTHORED_CARD_SCENES).sort(), ALL_CARDS.map(c=>c.id).sort());
+    const playable = ALL_CARDS.filter(card => card.type !== "rule");
+    assert.deepEqual(Object.keys(AUTHORED_CARD_SCENES).sort(), playable.map(c=>c.id).sort());
     for (const [id, scenes] of Object.entries(AUTHORED_CARD_SCENES)) {
-        const card = ALL_CARDS.find(card => card.id === id);
+        const card = playable.find(card => card.id === id);
         assert.ok(card, id);
         for (const phase of card.type === "monster" ? ["summon", "attack", "destroy"] : ["activate"]) {
             const spec = getAuthoredScene(id, phase);
@@ -49,7 +50,7 @@ test("independently authored cards cover their actual playable phases", () => {
 
 test("all playable phases exist and spell/trap cards do not acquire monster attacks", () => {
     let scenes=0;
-    for (const card of ALL_CARDS) {
+    for (const card of ALL_CARDS.filter(card => card.type !== "rule")) {
         assert.equal(getCardPerformance(card).production,"authored");
         if(card.type!=="monster") assert.equal(getAuthoredScene(card.id,"attack"),null);
         scenes+=card.type==="monster"?3:1;

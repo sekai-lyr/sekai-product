@@ -7,12 +7,14 @@ import com.sekai.memory.book.model.TimelineItem;
 import com.sekai.memory.book.model.User;
 import com.sekai.memory.book.service.AnimeService;
 import com.sekai.memory.book.service.CharacterFavoriteService;
+import com.sekai.memory.book.service.DashboardService;
 import com.sekai.memory.book.service.QuoteService;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ui.ExtendedModelMap;
 
@@ -37,6 +39,9 @@ class PageControlTimelineTest {
 
     @Mock
     private HttpSession session;
+
+    @Spy
+    private DashboardService dashboardService = new DashboardService();
 
     @InjectMocks
     private PageControl pageControl;

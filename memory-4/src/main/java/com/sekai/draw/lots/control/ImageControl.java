@@ -2,6 +2,7 @@ package com.sekai.draw.lots.control;
 
 import com.sekai.draw.lots.dataobject.SekaiDrawLotsCharacterDO;
 import com.sekai.draw.lots.mapper.SekaiDrawLotsCharacterMapper;
+import com.sekai.draw.lots.util.ImageUrlPolicy;
 import jakarta.annotation.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -12,24 +13,31 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 @RestController
 public class ImageControl {
 
+    private static final int MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_REDIRECTS = 3;
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(6))
-            .followRedirects(HttpClient.Redirect.NORMAL)
+            .followRedirects(HttpClient.Redirect.NEVER)
             .build();
     private static final Path CACHE_DIR = Path.of("build-data", "image-cache");
     private static final String[][] AVATAR_PALETTES = {
@@ -65,31 +73,103 @@ public class ImageControl {
                         .body(Files.readAllBytes(cachePath));
             }
 
-            HttpRequest request = HttpRequest.newBuilder(URI.create(character.getImageUrl()))
-                    .timeout(Duration.ofSeconds(10))
-                    .header("User-Agent", "Mozilla/5.0 SekaiDrawLots/1.0")
-                    .header("Referer", "https://myanimelist.net/")
-                    .GET()
-                    .build();
-            HttpResponse<byte[]> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() < 200 || response.statusCode() >= 300 || response.body().length == 0) {
+            URI imageUri = ImageUrlPolicy.validate(character.getImageUrl());
+            if (imageUri == null) {
                 return generatedAvatar(character);
             }
-            String contentType = response.headers().firstValue(HttpHeaders.CONTENT_TYPE).orElse(MediaType.IMAGE_JPEG_VALUE);
-            if (!contentType.startsWith("image/")) {
+            RemoteImage remote = fetchRemoteImage(imageUri);
+            if (remote == null) {
                 return generatedAvatar(character);
             }
-            Files.createDirectories(CACHE_DIR);
-            Files.write(cachePath, response.body(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            writeCache(cachePath, remote.body());
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS))
-                    .contentType(MediaType.parseMediaType(contentType))
-                    .body(response.body());
+                    .contentType(MediaType.parseMediaType(remote.contentType()))
+                    .body(remote.body());
         } catch (IllegalArgumentException | IOException | InterruptedException e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }
             return generatedAvatar(character);
+        }
+    }
+
+    private RemoteImage fetchRemoteImage(URI initial) throws IOException, InterruptedException {
+        URI uri = initial;
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            if (!ImageUrlPolicy.isAllowed(uri)) {
+                return null;
+            }
+            HttpRequest request = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(10))
+                    .header("User-Agent", "Mozilla/5.0 SekaiDrawLots/1.0")
+                    .header("Referer", "https://myanimelist.net/")
+                    .GET()
+                    .build();
+            HttpResponse<InputStream> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            int status = response.statusCode();
+            if (status >= 300 && status < 400) {
+                String location = response.headers().firstValue(HttpHeaders.LOCATION).orElse(null);
+                response.body().close();
+                if (location == null || hop == MAX_REDIRECTS) {
+                    return null;
+                }
+                try {
+                    uri = uri.resolve(location);
+                } catch (IllegalArgumentException e) {
+                    return null;
+                }
+                continue;
+            }
+            try (InputStream input = response.body()) {
+                if (status < 200 || status >= 300) {
+                    return null;
+                }
+                String contentType = response.headers().firstValue(HttpHeaders.CONTENT_TYPE).orElse("");
+                if (!contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
+                    return null;
+                }
+                long declaredLength = response.headers().firstValueAsLong(HttpHeaders.CONTENT_LENGTH).orElse(-1L);
+                if (declaredLength > MAX_IMAGE_BYTES) {
+                    return null;
+                }
+                byte[] body = readAtMost(input, MAX_IMAGE_BYTES);
+                if (body == null || body.length == 0) {
+                    return null;
+                }
+                return new RemoteImage(body, contentType);
+            }
+        }
+        return null;
+    }
+
+    private byte[] readAtMost(InputStream input, int limit) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(limit, 8192));
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            total += read;
+            if (total > limit) {
+                return null;
+            }
+            output.write(buffer, 0, read);
+        }
+        return output.toByteArray();
+    }
+
+    private void writeCache(Path cachePath, byte[] body) throws IOException {
+        Files.createDirectories(CACHE_DIR);
+        Path temporary = Files.createTempFile(CACHE_DIR, cachePath.getFileName().toString() + ".", ".tmp");
+        try {
+            Files.write(temporary, body, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+            try {
+                Files.move(temporary, cachePath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, cachePath, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
         }
     }
 
@@ -136,9 +216,9 @@ public class ImageControl {
     private String initials(String name) {
         String compact = name == null ? "" : name.replaceAll("[^A-Za-z0-9]", "");
         if (compact.length() >= 2) {
-            return compact.substring(0, 2).toUpperCase();
+            return compact.substring(0, 2).toUpperCase(Locale.ROOT);
         }
-        return compact.isEmpty() ? "SK" : compact.toUpperCase();
+        return compact.isEmpty() ? "SK" : compact.toUpperCase(Locale.ROOT);
     }
 
     private String shorten(String value, int maxLength) {
@@ -157,5 +237,8 @@ public class ImageControl {
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")
                 .replace("'", "&apos;");
+    }
+
+    private record RemoteImage(byte[] body, String contentType) {
     }
 }

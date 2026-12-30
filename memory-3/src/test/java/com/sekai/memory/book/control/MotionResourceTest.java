@@ -15,7 +15,7 @@ class MotionResourceTest {
     void motionPendingStateMustKeepPageContentVisibleAsFallback() throws Exception {
         String css = Files.readString(Path.of("src/main/resources/static/css/app.css"), StandardCharsets.UTF_8);
 
-        assertTrue(css.contains(".motion-pending {\n    opacity: 1;"));
+        assertTrue(css.replace("\r\n", "\n").contains(".motion-pending {\n    opacity: 1;"));
     }
 
     @Test

@@ -102,4 +102,22 @@ public class QuoteServiceImpl implements QuoteService {
         }
         return quoteMapper.deleteByPrimaryKey(id) > 0;
     }
+
+    @Override
+    @Transactional
+    public boolean deleteBySeriesId(Long seriesId) {
+        if (seriesId == null) {
+            return false;
+        }
+        return quoteMapper.deleteBySeriesId(seriesId) > 0;
+    }
+
+    @Override
+    @Transactional
+    public boolean clearCharacterId(Long characterId) {
+        if (characterId == null) {
+            return false;
+        }
+        return quoteMapper.clearCharacterId(characterId) > 0;
+    }
 }

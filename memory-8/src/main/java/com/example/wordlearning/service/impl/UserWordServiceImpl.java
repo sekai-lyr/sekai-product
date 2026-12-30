@@ -11,6 +11,7 @@ import com.example.wordlearning.service.UserWordService;
 import com.example.wordlearning.util.CsvImportUtil;
 import java.io.IOException;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,16 +28,18 @@ public class UserWordServiceImpl implements UserWordService {
     }
 
     @Override
-    public List<WordResponse> list(Long userId, String keyword) {
+    public List<WordResponse> list(Long userId, String keyword, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 500)));
         if (keyword != null && !keyword.trim().isBlank()) {
             String trimmed = keyword.trim();
             return userWordRepository
-                    .findByUserIdAndEnglishIgnoreCaseContainingOrUserIdAndChineseContaining(userId, trimmed, userId, trimmed)
+                    .findByUserIdAndEnglishIgnoreCaseContainingOrUserIdAndChineseContaining(
+                            userId, trimmed, userId, trimmed, pageRequest)
                     .stream()
                     .map(this::toResponse)
                     .toList();
         }
-        return userWordRepository.findByUserIdOrderByIdDesc(userId).stream().map(this::toResponse).toList();
+        return userWordRepository.findByUserIdOrderByIdDesc(userId, pageRequest).stream().map(this::toResponse).toList();
     }
 
     @Override

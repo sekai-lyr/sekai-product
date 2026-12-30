@@ -35,7 +35,7 @@
             </div>
         </section>
 
-        <form class="import-workspace" action="/import/screenshot" method="post" enctype="multipart/form-data">
+        <form class="import-workspace" th:action="@{/import/screenshot}" method="post" enctype="multipart/form-data">
             <section class="import-preview-panel">
                 <label class="upload-drop">
                     <input id="screenshotFile" name="screenshot" type="file" accept="image/*">
@@ -60,6 +60,7 @@
                     <label>
                         <span>观看状态</span>
                         <select name="status">
+                            <option value="未标记">未标记</option>
                             <option value="看完">看完</option>
                             <option value="在看">在看</option>
                             <option value="想看">想看</option>

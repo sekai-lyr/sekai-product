@@ -26,6 +26,67 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CollectionServiceTest {
 
+    @Test
+    void savingCollectionPreservesOwnedUnfinishedRulesWithoutGrantingMoreCopies() {
+        User user = new User(); user.setId(1L);
+        Card archived = new Card("poster_archived"); archived.setSeries("ai_poster");
+        archived.setRuleDesignStatus("redesign-required"); archived.setEnabled(false);
+        var owned = new com.sekai.game.entity.UserCard();
+        owned.setUser(user); owned.setCard(archived); owned.setCount(2);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userCardRepository.findByUserId(1L)).thenReturn(List.of(owned));
+        when(cardRepository.findById("poster_archived")).thenReturn(Optional.of(archived));
+        collectionService.saveCollection(1L, Map.of("cards", Map.of("poster_archived", 3)));
+        verify(userCardRepository).saveAll(org.mockito.ArgumentMatchers.argThat(items -> {
+            var iterator = items.iterator();
+            if (!iterator.hasNext()) return false;
+            var saved = iterator.next();
+            return saved.getCard().getId().equals("poster_archived") && saved.getCount() == 2 && !iterator.hasNext();
+        }));
+    }
+
+    @Test
+    void emptyRulePosterPoolDoesNotSpendCurrency() {
+        User user = new User();
+        user.setId(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(cardRepository.findAll()).thenReturn(List.of());
+        Map<String, Object> result = collectionService.openPack(1L, "poster:rule", 1);
+        assertEquals(false, result.get("success"));
+        org.mockito.Mockito.verify(userRepository, org.mockito.Mockito.never()).spendDuelCoins(any(), any(Integer.class));
+    }
+
+    @Test
+    void categorizedPosterPoolDrawsOnlyMatchingPrRules() {
+        User user = new User();
+        user.setId(1L);
+        user.setDuelCoins(10000);
+        Card rule = new Card("poster_rule");
+        rule.setName("独奏时刻·卡面");
+        rule.setType("rule");
+        rule.setSeries("ai_poster");
+        rule.setRarity("PR");
+        rule.setRuleKind("solo");
+        rule.setRuleCategory("战斗秩序");
+        Card unrelated = new Card("poster_other");
+        unrelated.setType("rule");
+        unrelated.setSeries("ai_poster");
+        unrelated.setRarity("PR");
+        unrelated.setRuleKind("silent");
+        unrelated.setRuleCategory("行动限制");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(cardRepository.findAll()).thenReturn(List.of(rule, unrelated));
+        when(cardRepository.findById(rule.getId())).thenReturn(Optional.of(rule));
+        when(userRepository.spendDuelCoins(1L, 300)).thenReturn(1);
+
+        Map<String, Object> result = collectionService.openPack(1L, "poster:battle", 1);
+        assertEquals(true, result.get("success"));
+        var cards = (List<?>) result.get("cards");
+        assertEquals(1, cards.size());
+        assertEquals("poster_rule", ((Map<?, ?>) cards.get(0)).get("id"));
+        verify(userRepository).spendDuelCoins(1L, 300);
+    }
+
     @Mock
     private UserCardRepository userCardRepository;
 

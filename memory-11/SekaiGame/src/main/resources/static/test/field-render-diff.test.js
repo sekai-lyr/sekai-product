@@ -200,6 +200,29 @@ test("遍历各阶段/场地魔法/直接攻击预览都不报错且结构完整
     assert.equal(bf.querySelector(".battle-preview-host").textContent.trim(), "");
 });
 
+test("LP面板同步扣血、回血、回合与低生命状态，并保留特效锚点", { skip: !JSDOM && "未安装 jsdom" }, async () => {
+    const { ui } = await setup();
+    const gs = makeState();
+    const h = makeHandlers();
+    ui.render(gs, h);
+    assert.equal(document.querySelector('#player-area .hp-text strong').textContent, '8,000');
+    assert.equal(document.querySelector('#player-area .hud-turn').textContent, '当前回合');
+    gs.players[0].lp = 1200;
+    gs.players[1].lp = 0;
+    gs.currentPlayerIndex = 1;
+    ui.render(gs, h);
+    assert.equal(document.querySelector('#player-area .player-hud').dataset.lpLow, 'true');
+    assert.equal(document.querySelector('#player-area .hp-fill').style.width, '15%');
+    assert.equal(document.querySelector('#opponent-area .hp-text strong').textContent, '0');
+    assert.equal(document.querySelector('#opponent-area .hud-turn').textContent, '当前回合');
+    assert.ok(document.querySelector('#opponent-area .hp-bar-wrap'));
+    gs.players[0].lp = 9000;
+    ui.render(gs, h);
+    assert.equal(document.querySelector('#player-area .hp-text strong').textContent, '9,000');
+    assert.equal(document.querySelector('#player-area .hp-fill').style.width, '100%');
+    assert.equal(document.querySelector('#player-area .player-hud').dataset.lpLow, 'false');
+});
+
 test("切换对局会重置渲染缓存", { skip: !JSDOM && "未安装 jsdom" }, async () => {
     const { ui } = await setup();
     const gs = makeState();

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>旅行工作台 · 可信出行与研学协商</title><meta name="theme-color" content="#09182b"><link rel="stylesheet" href="/css/f3d3-status.css"><link rel="stylesheet" href="/css/live-travel.css">
+<style>
+.lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0}.lab-card{padding:22px;border:1px solid var(--panel-border);border-radius:18px;background:var(--panel-bg)}
+.lab-card p,.lab-card li{overflow-wrap:anywhere;line-height:1.7}.lab-card form{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;align-items:end}.lab-card label{display:grid;gap:6px}
+.lab-card input,.lab-card textarea,.lab-card select,#caseKind{background:#10223c;color:var(--warm-white);border:1px solid #52637a;border-radius:8px;padding:9px;max-width:100%}.lab-card textarea{width:100%;min-height:70px}
+.lab-card .check{display:flex;align-items:center;gap:8px}.lab-card a{color:var(--accent)}.lab-card img{max-width:240px;max-height:200px;object-fit:contain}
+.lab-card h3{margin-top:20px}.lab-card small{display:block;color:var(--muted-white);margin:8px 0}.lab-card button{margin:4px}.lab-warning{color:var(--warn)}#labMessage{min-height:28px;white-space:pre-wrap}
+</style></head><body>
+<header class="st-top"><a class="st-brand" href="/chat">Travel · 旅行工作台</a><nav class="st-nav"><a href="/chat">旅行对话</a><a href="/travel">衣食住行</a><a href="/travel-lab" aria-current="page">可信出行与研学协商</a><a href="/capabilities">能力中心</a></nav></header>
+<main class="st-main"><section class="st-hero"><div class="st-eyebrow">从建议到有依据的行动</div><h1>可信出行、现场研学、共同决定</h1><p>在对话中逐步确认条件，回到这里查看证据、完成人工核对和成员确认。待核实与模拟数据分别标注。</p></section>
+<section class="lab-card live-travel" id="liveTravel" aria-labelledby="liveTitle">
+<div class="live-title"><div><p class="st-eyebrow">随行助手</p><h2 id="liveTitle">这一段路，陪你走</h2></div><button id="liveStop" class="st-btn" type="button" disabled>结束出行</button></div>
+<p id="liveStatus" role="status" aria-live="polite">点击底部“开始出行”，按提示授权定位。</p>
+<p id="liveNotice">仅在当前页面前台采集；离开页面会暂停，回来后点击继续。地图与画面均不能保证道路安全。</p>
+<div class="live-current"><h3>当前路线提示</h3><p id="liveTarget" class="live-target">尚未设置目的地</p><p id="liveGuidance" role="status" aria-live="polite">先设置目的地，再从当前位置规划路线。</p><button id="liveReplan" class="st-btn" type="button" hidden>从这里重新规划</button></div>
+<canvas id="liveMap" width="900" height="430" aria-label="道路级路线示意及定位误差范围" aria-describedby="liveMapLegend"></canvas>
+<p id="liveMapLegend">北向上 · 黄点是设备位置，圆为误差范围，粉点为地图目的地。下方文字提供同等路线信息。</p>
+<details id="liveRoutePanel" open><summary>目的地与路线</summary>
+<form id="liveRoute"><label>城市<input id="liveCity" required autocomplete="address-level2" maxlength="80" placeholder="例如：南京"></label><label>具体目的地或入口<input id="liveDestination" required enterkeyhint="go" maxlength="200" placeholder="例如：博物馆南门"></label><button id="liveRouteSubmit" class="st-btn" type="submit">从当前位置规划路线</button></form>
+<details><summary>查看全部路线步骤</summary><ol id="liveSteps"></ol></details></details>
+<details id="liveAreaPanel"><summary>附近道路与路口</summary><button id="liveArea" class="st-btn" type="button">更新周围120米信息</button><p id="liveRegion" class="live-output">尚未查询。这里显示地图数据库资料，并非实时设施状态。</p></details>
+<details id="liveCameraPanel"><summary>相机与现场观察</summary>
+<p>观察按钮先开启本地预览，对准目标后再点击拍摄分析。请停在安全位置操作。</p>
+<video id="liveVideo" autoplay muted playsinline aria-label="相机本地预览"></video>
+<div class="live-inline"><button id="liveCamera" class="st-btn" type="button">开启本地预览</button><button id="liveCameraStop" class="st-btn" type="button">关闭相机</button></div>
+<details><summary>观察设置与说明</summary><label>相机实际朝向（未知可留空，北0°，东90°）<input id="liveHeading" type="number" inputmode="decimal" min="0" max="359"></label><label class="check"><input id="liveAuto" type="checkbox">同意每30秒自动拍摄并上传分析，持续消耗视觉模型额度</label>
+<small>照片和拍摄位置保存在本人记录中。设备信息为自报，未经硬件认证；单帧有盲区，不能测量门宽、坡度或判断过街安全。关闭相机、离开页面或结束出行会取消自动观察。</small></details>
+<p id="liveObservation" class="live-output" role="status" aria-live="polite"></p></details>
+<details id="liveAskPanel"><summary>询问随行助手</summary>
+<div class="live-inline"><button id="liveQuickRoad" class="st-btn" type="button">附近有哪些路口？</button><button id="liveQuickCheck" class="st-btn" type="button">哪些情况还需核实？</button></div>
+<form id="liveAsk"><label>你想了解什么？<input id="liveQuestion" required enterkeyhint="send" maxlength="1000" placeholder="描述你现在遇到的问题"></label><button id="liveAskSubmit" class="st-btn" type="submit">发送给助手</button></form><p id="liveAnswer" class="live-output" role="status" aria-live="polite"></p></details>
+<nav class="live-actions" aria-label="随行快捷操作"><button id="liveStart" class="st-btn primary" type="button">开始出行</button><button id="liveCapture" class="st-btn" type="button" aria-controls="liveCameraPanel">观察周围</button><button id="liveAskFocus" class="st-btn" type="button" aria-controls="liveAskPanel">问助手</button></nav>
+</section><section class="lab-grid" id="labStarts">
+<article class="lab-card"><h2>无障碍可信出行</h2><p>采集步行和通行需求，核对入口、路段与休息点。遇到障碍时保留锁定事项，比较局部替代方案。</p><a data-start="我想规划一段有通行限制的旅行，请先问我需要确认的功能需求，不要推测诊断。">开始通行规划 →</a><p><button id="labDemo" class="st-btn">创建模拟障碍与局部重排演示</button></p><small>会查询高德路线；通行设施、障碍和费用均为明确标注的模拟数据，不用于真实出行。</small></article>
+<article class="lab-card"><h2>研学任务与证据</h2><p>从课程问题形成实地任务，关联照片、笔记和来源，生成可追溯报告；缺少材料时保留草稿。</p><a data-start="帮我建立一份实地研学计划，请先问课程目标、对象、地点和时间，再拆分可采集证据的任务。">建立研学计划 →</a></article>
+<article class="lab-card"><h2>多人约束协商</h2><p>成员本人接受邀请并提交预算、时间、体力和兴趣条件，比较候选后分别确认。</p><a data-start="我想创建一个多人出行协商组，请说明成员功能约束的共享范围，再问我组名和需求。">发起协商 →</a></article></section>
+<section class="lab-card"><h2>上传现场照片</h2><p>照片仅当前账号可读。请避免拍入无关人员或敏感信息；AI仅整理可见线索，不测量真实门宽和坡度。</p><form id="fieldPhotoForm"><label>PNG/JPEG，不超过8MB<input id="fieldPhoto" type="file" accept="image/png,image/jpeg" required></label><button class="st-btn primary" type="submit">上传照片</button></form><div id="photoResult"></div></section>
+<section class="lab-card"><h2>本人收到的协商邀请</h2><p>接受后，你提交的功能约束会对同组已加入成员可见。</p><div id="labInvitations"></div></section>
+<section><h2>我的项目</h2><label>类别 <select id="caseKind"><option value="ACCESS_NEED">通行需求</option><option value="ACCESS_EVIDENCE">通行证据</option><option value="BARRIER">障碍报告</option><option value="RESEARCH">研学计划</option><option value="GROUP">多人协商</option><option value="AREA_OBSERVATION">区域观测记录</option></select></label> <button id="labRefresh" class="st-btn">刷新</button><p id="labMessage" role="status" aria-live="polite"></p><div id="labCases" class="lab-grid"></div></section>
+</main><script src="/js/travel-lab.js"></script><script src="/js/live-travel.js?v=20261125-location"></script></body></html>

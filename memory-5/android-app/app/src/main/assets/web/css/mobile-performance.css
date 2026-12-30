@@ -1,0 +1,30 @@
+/* Mobile layouts keep media controls, not the desktop 3D stage. */
+html.sekai-mobile-lite *,html.sekai-mobile-lite *::before,html.sekai-mobile-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:none!important;filter:none!important;scroll-behavior:auto!important}
+html.sekai-mobile-lite .selection-background,html.sekai-mobile-lite .selection-feature,html.sekai-mobile-lite .selection-art-orbit,html.sekai-mobile-lite .selection-art-sheen,html.sekai-mobile-lite .circular-selection-caption,html.sekai-mobile-lite .stage-bg,html.sekai-mobile-lite .lyric-backdrop{display:none!important}
+html.sekai-mobile-lite body{background:#f3f7fa!important;overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important}
+html.sekai-mobile-lite .app-shell,html.sekai-mobile-lite .song-selection-shell{display:block!important;min-height:100dvh!important;height:auto!important;overflow:visible!important}
+html.sekai-mobile-lite .content,html.sekai-mobile-lite .song-selection-content{position:static!important;margin:0!important;padding:16px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;height:auto!important;min-height:0!important;overflow:visible!important}
+html.sekai-mobile-lite .selection-stage,html.sekai-mobile-lite .selection-rail,html.sekai-mobile-lite .playlist-index-stage,html.sekai-mobile-lite .playlist-detail-stage{position:static!important;display:block!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;perspective:none!important;transform:none!important}
+html.sekai-mobile-lite .selection-track-list{position:static!important;display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;height:auto!important;overflow:visible!important;transform:none!important;padding:0!important;margin:0!important;perspective:none!important;touch-action:pan-y!important}
+html.sekai-mobile-lite .selection-track{position:static!important;display:block!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;transform:none!important;opacity:1!important;visibility:visible!important;filter:none!important;box-shadow:0 1px 3px #142c3c18!important;border:1px solid #dce8ed!important;background:#fff!important;border-radius:14px!important;content-visibility:auto;contain-intrinsic-size:auto 112px}
+html.sekai-mobile-lite .selection-track-select{display:grid!important;grid-template-columns:28px 64px minmax(0,1fr) 24px!important;gap:10px!important;align-items:center!important;padding:12px!important;height:auto!important;min-height:88px!important;color:#183241!important;text-decoration:none!important;transform:none!important}
+html.sekai-mobile-lite .selection-track-select img{position:static!important;width:64px!important;height:64px!important;min-height:0!important;aspect-ratio:1!important;object-fit:cover!important;border-radius:9px!important;margin:0!important;box-shadow:none!important;filter:none!important;transform:none!important}
+html.sekai-mobile-lite .selection-track-index,html.sekai-mobile-lite .selection-track-copy,html.sekai-mobile-lite .selection-track-arrow{position:static!important;transform:none!important;display:block!important}
+html.sekai-mobile-lite .selection-track-copy{min-width:0!important;text-align:left!important}
+html.sekai-mobile-lite .selection-track-copy strong,html.sekai-mobile-lite .selection-track-copy small{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html.sekai-mobile-lite .selection-track-copy strong{font-size:16px!important}
+html.sekai-mobile-lite .selection-track-copy small{font-size:12px!important;color:#637a86!important}
+html.sekai-mobile-lite .playlist-track-actions,html.sekai-mobile-lite .playlist-index-actions{display:flex!important;flex-wrap:wrap!important;gap:14px!important;padding:0 14px 12px!important;position:static!important;font-size:13px!important}
+html.sekai-mobile-lite .motion-reveal,html.sekai-mobile-lite .motion-item{opacity:1!important;transform:none!important}
+html.sekai-mobile-lite #local-stage{width:100%!important;min-height:520px!important;max-height:none!important;height:72dvh!important;border:0!important}
+html.sekai-mobile-lite .local-player-content,html.sekai-mobile-lite #local-workspace{overflow:visible!important;height:auto!important}
+html.sekai-mobile-lite .local-playback-page .sidebar,html.sekai-mobile-lite .local-playback-page .local-toolbar{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+html.sekai-mobile-lite .stats-grid,html.sekai-mobile-lite .two-column{display:block!important}
+
+html.sekai-mobile-lite{height:auto!important;overflow-y:auto!important}
+html.sekai-mobile-lite .song-selection-content{background:#f3f7fa!important;color:#183241!important}
+html.sekai-mobile-lite .selection-toolbar{position:static!important;display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin-bottom:16px!important}
+html.sekai-mobile-lite .selection-toolbar h1,html.sekai-mobile-lite .selection-rail-head h2,html.sekai-mobile-lite .selection-intro,html.sekai-mobile-lite .selection-toolbar-meta,html.sekai-mobile-lite .selection-kicker{color:#183241!important}
+html.sekai-mobile-lite .selection-footer-row{position:static!important;margin-top:16px!important;pointer-events:auto!important}
+html.sekai-mobile-lite .selection-add-panel{position:static!important;max-height:none!important;max-width:none!important;margin:16px 0!important}
+html.sekai-mobile-lite .selection-track,html.sekai-mobile-lite .selection-track-select{pointer-events:auto!important}

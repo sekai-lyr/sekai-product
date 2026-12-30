@@ -2,7 +2,7 @@
     "use strict";
 
     const root = document.documentElement;
-    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reduceMotionQuery = window.SekaiMobile?.enabled ? {matches:true} : window.matchMedia("(prefers-reduced-motion: reduce)");
     const revealSelectors = [
         ".content > .section-title",
         ".content > .hero-panel",
@@ -82,7 +82,7 @@
     // 指针光晕只在鼠标设备上启用：触屏没有 hover，pointermove 只会造成无意义的
     // 每帧 getBoundingClientRect 回流（拖动滚动时尤其明显）。
     const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const pointerTargets = finePointerQuery.matches
+    const pointerTargets = !window.SekaiMobile?.enabled && finePointerQuery.matches
         ? document.querySelectorAll(pointerGlowSelectors.join(","))
         : [];
     pointerTargets.forEach((element) => {

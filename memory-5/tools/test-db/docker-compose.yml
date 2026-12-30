@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: sekai-memory5-test-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root_test
+      MYSQL_DATABASE: sekai_friend
+      MYSQL_USER: sekai
+      MYSQL_PASSWORD: sekai_test
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+    ports:
+      - "13306:3306"
+    volumes:
+      - ../../src/main/resources/db/migration/V1__baseline.sql:/docker-entrypoint-initdb.d/01-baseline.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-usekai", "-psekai_test"]
+      interval: 3s
+      timeout: 5s
+      retries: 30

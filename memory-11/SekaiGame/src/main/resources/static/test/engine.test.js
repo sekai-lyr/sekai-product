@@ -17,7 +17,7 @@ function mkTrap(o = {}) {
 function createGame() {
     const s = new GameState();
     s.players = [new Player("P1", Array.from({ length: 20 }, () => mk())), new Player("P2", Array.from({ length: 20 }, () => mk()))];
-    s.turn = 1;
+    s.turn = 2;
     s.phase = "battle";
     return { s, e: new GameEngine(s) };
 }
@@ -30,7 +30,7 @@ function summon(e, player, idx = 0, pos = "attack", fd = false) {
 describe("开局", () => {
     it("双方初始各5张牌", () => { const { s, e } = createGame(); for (let i = 0; i < GAME_CONFIG.START_HAND_SIZE; i++) { e.drawCard(s.players[0]); e.drawCard(s.players[1]); } assert.equal(s.players[0].hand.length, 5); assert.equal(s.players[1].hand.length, 5); });
     it("初始LP为8000", () => { const { s } = createGame(); assert.equal(s.players[0].lp, 8000); assert.equal(s.players[1].lp, 8000); });
-    it("第一回合不能进入战斗", () => { const { s, e } = createGame(); s.currentPlayerIndex = 0; s.firstTurn = true; s.phase = "main_1"; const p = s.players[0]; p.hand = [mk()]; summon(e, p, 0); const atk = p.monsterZone[0]; atk.canAttack = true; s.players[1].monsterZone = []; const r = e.attack(atk, "player"); assert.equal(r.success, false); assert.ok(r.message.includes("第一回合")); });
+    it("第一回合不能进入战斗", () => { const { s, e } = createGame(); s.currentPlayerIndex = 0; s.turn = 1; s.firstTurn = true; s.phase = "main_1"; const p = s.players[0]; p.hand = [mk()]; summon(e, p, 0); const atk = p.monsterZone[0]; atk.canAttack = true; s.players[1].monsterZone = []; const r = e.attack(atk, "player"); assert.equal(r.success, false); assert.ok(r.message.includes("第一回合")); });
 });
 
 describe("召唤", () => {
@@ -251,8 +251,8 @@ describe("状态完整性", () => {
 
 describe("卡牌数据", () => {
     it("完整卡牌目录ID不重复", async () => { const { ALL_CARDS } = await import("../js/catalog.js"); const ids = ALL_CARDS.map(c => c.id); assert.equal(new Set(ids).size, ALL_CARDS.length); });
-    it("每张卡牌都有稀有度", async () => { const { ALL_CARDS } = await import("../js/catalog.js"); for (const c of ALL_CARDS) { assert.ok(c.rarity); assert.ok(["N", "R", "SR", "SSR", "UR"].includes(c.rarity)); } });
-    it("完整目录可以通过兼容层正常载入", async () => { const { ALL_CARDS } = await import("../js/catalog.js"); for (const c of ALL_CARDS) { assert.ok(c.type === "monster" || c.type === "spell" || c.type === "trap"); if (c.type === "monster") { assert.ok(typeof c.attack === "number"); assert.ok(typeof c.defense === "number"); } } });
+    it("每张卡牌都有稀有度", async () => { const { ALL_CARDS } = await import("../js/catalog.js"); for (const c of ALL_CARDS) { assert.ok(c.rarity); assert.ok(["N", "R", "SR", "SSR", "UR", "PR"].includes(c.rarity)); } });
+    it("完整目录可以通过兼容层正常载入", async () => { const { ALL_CARDS } = await import("../js/catalog.js"); for (const c of ALL_CARDS) { assert.ok(c.type === "monster" || c.type === "spell" || c.type === "trap" || c.type === "rule"); if (c.type === "monster") { assert.ok(typeof c.attack === "number"); assert.ok(typeof c.defense === "number"); } } });
     it("卡牌目录校验可以发现重复ID", async () => { const { ALL_CARDS } = await import("../js/catalog.js"); const ids = ALL_CARDS.map(c => c.id); const dupes = ids.filter((id, i) => ids.indexOf(id) !== i); assert.equal(dupes.length, 0); });
 });
 
@@ -592,6 +592,25 @@ describe("数据库完整性", () => {
     });
     it("完整目录数量与产品目录一致", async () => {
         const { ALL_CARDS } = await import("../js/catalog.js");
-        assert.equal(ALL_CARDS.length, 368);
+        assert.equal(ALL_CARDS.filter(card => card.type !== "rule").length, 368);
     });
+});
+
+it("底层引擎先攻跳过抽卡、战斗与主要阶段二，换手后正常抽卡", () => {
+    const { s, e } = createGame();
+    s.turn = 0;
+    s.currentPlayerIndex = 0;
+    s.firstTurn = false;
+    assert.equal(e.startTurn().skipped, true);
+    assert.equal(s.players[0].hand.length, 0);
+    s.phase = "main_1";
+    e.advancePhase();
+    assert.equal(s.phase, "end");
+    assert.equal(s.currentPlayerIndex, 1);
+    e.startTurn();
+    assert.equal(s.turn, 2);
+    assert.equal(s.players[1].hand.length, 1);
+    s.phase = "main_1";
+    e.advancePhase();
+    assert.equal(s.phase, "battle");
 });

@@ -1,0 +1,864 @@
+{
+  "Krea2StyleReferenceNode": {
+    "input": {
+      "required": {
+        "image": [
+          "IMAGE",
+          {
+            "tooltip": "Reference image whose style influences the generation."
+          }
+        ],
+        "strength": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.05
+          }
+        ]
+      },
+      "optional": {
+        "style_reference": [
+          "KREA_STYLE_REF",
+          {
+            "tooltip": "Optional incoming chain of style references; this node appends one more."
+          }
+        ]
+      },
+      "hidden": {
+        "auth_token_comfy_org": [
+          "AUTH_TOKEN_COMFY_ORG"
+        ],
+        "api_key_comfy_org": [
+          "API_KEY_COMFY_ORG"
+        ],
+        "unique_id": [
+          "UNIQUE_ID"
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "image",
+        "strength"
+      ],
+      "optional": [
+        "style_reference"
+      ],
+      "hidden": [
+        "auth_token_comfy_org",
+        "api_key_comfy_org",
+        "unique_id"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "KREA_STYLE_REF"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_name": [
+      "style_reference"
+    ],
+    "output_tooltips": [
+      null
+    ],
+    "output_matchtypes": null,
+    "name": "Krea2StyleReferenceNode",
+    "display_name": "Krea 2 Style Reference",
+    "description": "Add an image style reference to a Krea 2 generation. Chain multiple Krea 2 Style Reference nodes (max 10) and feed the final `style_reference` output into Krea 2 Image. Each image is uploaded to ComfyAPI storage and passed as URL.",
+    "python_module": "comfy_api_nodes.nodes_krea",
+    "category": "partner/image/Krea",
+    "output_node": false,
+    "deprecated": false,
+    "experimental": false,
+    "dev_only": false,
+    "api_node": false,
+    "price_badge": null,
+    "search_aliases": null,
+    "essentials_category": null,
+    "has_intermediate_output": false
+  },
+  "TextEncodeKrea2Reference": {
+    "input": {
+      "required": {
+        "clip": [
+          "CLIP"
+        ],
+        "prompt": [
+          "STRING",
+          {
+            "multiline": true,
+            "dynamicPrompts": true,
+            "tooltip": "Roles come from the prompt: character1..4 = identity reference, style1..4 = style-only (patches shuffled). Both expand to the clauses the LoRA trains on. Plain image1..4 / Picture 1..4 also work, e.g. 'Redraw the character from image1 in the pose of image2'."
+          }
+        ]
+      },
+      "optional": {
+        "image1": [
+          "IMAGE"
+        ],
+        "image1_detail": [
+          [
+            "low",
+            "normal",
+            "high",
+            "max"
+          ],
+          {
+            "default": "high",
+            "tooltip": "Longest side this reference is scaled to before the vision encoder. Higher = more vision tokens = stronger, more literal reference. Use high for the character/subject and low/normal for pose or style hints to avoid side-by-side collages."
+          }
+        ],
+        "image1_mask": [
+          "MASK",
+          {
+            "tooltip": "Optional subject mask (e.g. from RemoveBackground). The reference is cropped to the mask's bounding box and the background is whited out before the vision encoder, so messy references (scenes, watermarks, other characters) only contribute the subject."
+          }
+        ],
+        "image2": [
+          "IMAGE"
+        ],
+        "image2_detail": [
+          [
+            "low",
+            "normal",
+            "high",
+            "max"
+          ],
+          {
+            "default": "high",
+            "tooltip": "Longest side this reference is scaled to before the vision encoder. Higher = more vision tokens = stronger, more literal reference. Use high for the character/subject and low/normal for pose or style hints to avoid side-by-side collages."
+          }
+        ],
+        "image2_mask": [
+          "MASK",
+          {
+            "tooltip": "Optional subject mask (e.g. from RemoveBackground). The reference is cropped to the mask's bounding box and the background is whited out before the vision encoder, so messy references (scenes, watermarks, other characters) only contribute the subject."
+          }
+        ],
+        "image3": [
+          "IMAGE"
+        ],
+        "image3_detail": [
+          [
+            "low",
+            "normal",
+            "high",
+            "max"
+          ],
+          {
+            "default": "high",
+            "tooltip": "Longest side this reference is scaled to before the vision encoder. Higher = more vision tokens = stronger, more literal reference. Use high for the character/subject and low/normal for pose or style hints to avoid side-by-side collages."
+          }
+        ],
+        "image3_mask": [
+          "MASK",
+          {
+            "tooltip": "Optional subject mask (e.g. from RemoveBackground). The reference is cropped to the mask's bounding box and the background is whited out before the vision encoder, so messy references (scenes, watermarks, other characters) only contribute the subject."
+          }
+        ],
+        "image4": [
+          "IMAGE"
+        ],
+        "image4_detail": [
+          [
+            "low",
+            "normal",
+            "high",
+            "max"
+          ],
+          {
+            "default": "high",
+            "tooltip": "Longest side this reference is scaled to before the vision encoder. Higher = more vision tokens = stronger, more literal reference. Use high for the character/subject and low/normal for pose or style hints to avoid side-by-side collages."
+          }
+        ],
+        "image4_mask": [
+          "MASK",
+          {
+            "tooltip": "Optional subject mask (e.g. from RemoveBackground). The reference is cropped to the mask's bounding box and the background is whited out before the vision encoder, so messy references (scenes, watermarks, other characters) only contribute the subject."
+          }
+        ],
+        "bg_removal": [
+          "BACKGROUND_REMOVAL",
+          {
+            "tooltip": "Optional: connect Load Background Removal Model (birefnet) and every content-role reference is auto-cleaned — cropped to its subject with the background whited out. Per-image masks override it; style-role images are left untouched (their background often carries the style)."
+          }
+        ],
+        "layout_split": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "min": 0.0,
+            "max": 0.9,
+            "step": 0.05,
+            "tooltip": "Fraction of the denoise steps that see TEXT-ONLY conditioning before the references kick in. The first steps fix the layout, so 0.25 strongly prevents side-by-side collages of the references. 0 disables."
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "clip",
+        "prompt"
+      ],
+      "optional": [
+        "image1",
+        "image1_detail",
+        "image1_mask",
+        "image2",
+        "image2_detail",
+        "image2_mask",
+        "image3",
+        "image3_detail",
+        "image3_mask",
+        "image4",
+        "image4_detail",
+        "image4_mask",
+        "bg_removal",
+        "layout_split"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "CONDITIONING"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_name": [
+      "CONDITIONING"
+    ],
+    "name": "TextEncodeKrea2Reference",
+    "display_name": "Krea 2 Reference Encode",
+    "description": "Encodes a prompt plus up to 4 reference images for Krea 2. References enter as Qwen3-VL vision tokens, enabling character/style/pose transfer ('Redraw the character from image1 in the pose of image2').",
+    "python_module": "custom_nodes.ComfyUI-Krea2-Reference",
+    "category": "conditioning/krea2",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  },
+  "Krea2ReferenceLoraLoader": {
+    "input": {
+      "required": {
+        "model": [
+          "MODEL"
+        ],
+        "lora_name": [
+          [
+            "Krea-2-Lucas-Wash.safetensors",
+            "YahariOreNoSeishunLoveComedy_YukinoshitaYukino_IlluXL.safetensors",
+            "krea2_DetailSlider.safetensors",
+            "krea2_RealismSlider.safetensors",
+            "krea2_darkbrush.safetensors",
+            "krea2_dotmatrix.safetensors",
+            "krea2_kidsdrawing.safetensors",
+            "krea2_neondrip.safetensors",
+            "krea2_rainywindow.safetensors",
+            "krea2_retroanime.safetensors",
+            "krea2_softwatercolor.safetensors",
+            "krea2_style_reference.safetensors",
+            "krea2_sunsetblur.safetensors",
+            "krea2_vintagetarot.safetensors",
+            "lr_chisato_v1_10outfits.safetensors",
+            "lr_chisato_v2_15outfits.safetensors",
+            "lr_chisato_v3_hoseki.safetensors",
+            "lr_takina_v1_8outfits.safetensors",
+            "lr_takina_v2_6outfits.safetensors",
+            "skl_e1.safetensors",
+            "skl_e2.safetensors",
+            "skl_e3.safetensors",
+            "skl_e4.safetensors",
+            "skl_e5.safetensors",
+            "skl_e6.safetensors",
+            "skl_e7.safetensors",
+            "skl_e8.safetensors",
+            "skl_poster_e1.safetensors"
+          ]
+        ],
+        "strength_text_fusion": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": -2.0,
+            "max": 2.0,
+            "step": 0.05,
+            "tooltip": "text_fusion + txt_in: reference addressing / anti-bleed / style transfer."
+          }
+        ],
+        "strength_dit_body": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "min": -2.0,
+            "max": 2.0,
+            "step": 0.05,
+            "tooltip": "DiT blocks: extra scene adherence, but drifts identity above ~0.3."
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "model",
+        "lora_name",
+        "strength_text_fusion",
+        "strength_dit_body"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "MODEL"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_name": [
+      "MODEL"
+    ],
+    "name": "Krea2ReferenceLoraLoader",
+    "display_name": "Krea 2 Reference LoRA (layered)",
+    "description": "",
+    "python_module": "custom_nodes.ComfyUI-Krea2-Reference",
+    "category": "loaders",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  },
+  "Krea2StyleReference": {
+    "input": {
+      "required": {
+        "vae": [
+          "VAE"
+        ],
+        "target_latent": [
+          "LATENT"
+        ],
+        "reference_image": [
+          "IMAGE"
+        ],
+        "fit": [
+          [
+            "crop",
+            "contain",
+            "stretch"
+          ],
+          {
+            "default": "crop"
+          }
+        ],
+        "upscale_method": [
+          [
+            "lanczos",
+            "bicubic",
+            "bilinear",
+            "nearest-exact",
+            "area"
+          ],
+          {
+            "default": "lanczos",
+            "advanced": true
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "vae",
+        "target_latent",
+        "reference_image",
+        "fit",
+        "upscale_method"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "LATENT",
+      "IMAGE",
+      "STRING"
+    ],
+    "output_is_list": [
+      false,
+      false,
+      false
+    ],
+    "output_name": [
+      "reference_latent",
+      "reference_preview",
+      "debug"
+    ],
+    "name": "Krea2StyleReference",
+    "display_name": "Krea2 Style Reference",
+    "description": "Prepare a style reference image for local Krea2 style transfer.",
+    "python_module": "custom_nodes.ComfyUI-Krea2-StyleTransfer",
+    "category": "Krea2 Style Transfer",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  },
+  "Krea2StyleTransfer": {
+    "input": {
+      "required": {
+        "model": [
+          "MODEL"
+        ],
+        "reference_latent": [
+          "LATENT"
+        ],
+        "ref_conditioning": [
+          "CONDITIONING"
+        ],
+        "mode": [
+          [
+            "recommended",
+            "custom"
+          ],
+          {
+            "default": "recommended"
+          }
+        ],
+        "style_strength": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "advanced": true,
+            "tooltip": "Overall style mix. 0 disables the reference path."
+          }
+        ],
+        "value_adain_strength": [
+          "FLOAT",
+          {
+            "default": 0.65,
+            "min": 0.0,
+            "max": 1.5,
+            "step": 0.05,
+            "advanced": true,
+            "tooltip": "How much reference value statistics are applied to the target value path."
+          }
+        ],
+        "ref_value_mix": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01,
+            "advanced": true,
+            "tooltip": "How much raw reference value signal is kept. Higher values usually preserve style material better."
+          }
+        ],
+        "ref_k_strength": [
+          "FLOAT",
+          {
+            "default": 1.06,
+            "min": 0.0,
+            "max": 5.0,
+            "step": 0.01,
+            "advanced": true,
+            "tooltip": "Direct multiplier for reference K. Higher values make the target attend to the reference branch more strongly."
+          }
+        ],
+        "rf_mode": [
+          [
+            "flowturbo_pc",
+            "rf_gamma",
+            "rf_gamma_rk2",
+            "linear"
+          ],
+          {
+            "default": "flowturbo_pc",
+            "advanced": true
+          }
+        ],
+        "gamma": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "beta": [
+          "FLOAT",
+          {
+            "default": 2.5,
+            "min": 0.01,
+            "max": 20.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "high_scale_start": [
+          "FLOAT",
+          {
+            "default": 1.04,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "high_scale_end": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "low_scale_start": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "low_scale_end": [
+          "FLOAT",
+          {
+            "default": 1.1,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "adain_strength": [
+          "FLOAT",
+          {
+            "default": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "blocks": [
+          "STRING",
+          {
+            "default": "7-27",
+            "advanced": true
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "model",
+        "reference_latent",
+        "ref_conditioning",
+        "mode",
+        "style_strength",
+        "value_adain_strength",
+        "ref_value_mix",
+        "ref_k_strength",
+        "rf_mode",
+        "gamma",
+        "beta",
+        "high_scale_start",
+        "high_scale_end",
+        "low_scale_start",
+        "low_scale_end",
+        "adain_strength",
+        "blocks"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "MODEL",
+      "LATENT",
+      "STRING"
+    ],
+    "output_is_list": [
+      false,
+      false,
+      false
+    ],
+    "output_name": [
+      "model",
+      "rf_reference",
+      "debug"
+    ],
+    "name": "Krea2StyleTransfer",
+    "display_name": "Krea2 Style Transfer",
+    "description": "Experimental single-image style transfer that keeps the old reference K path but controls the reference V/value path.",
+    "python_module": "custom_nodes.ComfyUI-Krea2-StyleTransfer",
+    "category": "Krea2 Style Transfer",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  },
+  "Krea2TwoStyleReferences": {
+    "input": {
+      "required": {
+        "reference_latent_1": [
+          "LATENT"
+        ],
+        "reference_latent_2": [
+          "LATENT"
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "reference_latent_1",
+        "reference_latent_2"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "STYLE_REFS",
+      "STRING"
+    ],
+    "output_is_list": [
+      false,
+      false
+    ],
+    "output_name": [
+      "style_refs",
+      "debug"
+    ],
+    "name": "Krea2TwoStyleReferences",
+    "display_name": "Krea2 Two Style References",
+    "description": "Bundle two prepared Krea2 style reference latents for two-style transfer.",
+    "python_module": "custom_nodes.ComfyUI-Krea2-StyleTransfer",
+    "category": "Krea2 Style Transfer",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  },
+  "Krea2TwoStyleTransfer": {
+    "input": {
+      "required": {
+        "model": [
+          "MODEL"
+        ],
+        "style_refs": [
+          "STYLE_REFS"
+        ],
+        "ref_conditioning": [
+          "CONDITIONING"
+        ],
+        "mode": [
+          [
+            "recommended",
+            "custom"
+          ],
+          {
+            "default": "recommended"
+          }
+        ],
+        "primary_reference": [
+          [
+            "1",
+            "2"
+          ],
+          {
+            "default": "1"
+          }
+        ],
+        "style_strength": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "advanced": true,
+            "tooltip": "Overall strength for the two-reference route. Recommended mode fixes this at 1.0."
+          }
+        ],
+        "ref_k_1": [
+          "FLOAT",
+          {
+            "default": 1.08,
+            "min": 0.0,
+            "max": 5.0,
+            "step": 0.01
+          }
+        ],
+        "ref_k_2": [
+          "FLOAT",
+          {
+            "default": 1.08,
+            "min": 0.0,
+            "max": 5.0,
+            "step": 0.01
+          }
+        ],
+        "stage_focus": [
+          "FLOAT",
+          {
+            "default": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.05
+          }
+        ],
+        "ref_value_mix": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01
+          }
+        ],
+        "low_scale_end": [
+          "FLOAT",
+          {
+            "default": 1.1,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01
+          }
+        ],
+        "rf_mode": [
+          [
+            "flowturbo_pc",
+            "rf_gamma",
+            "rf_gamma_rk2",
+            "linear"
+          ],
+          {
+            "default": "flowturbo_pc",
+            "advanced": true
+          }
+        ],
+        "gamma": [
+          "FLOAT",
+          {
+            "default": 0.5,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "beta": [
+          "FLOAT",
+          {
+            "default": 2.5,
+            "min": 0.01,
+            "max": 20.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "high_scale_start": [
+          "FLOAT",
+          {
+            "default": 1.04,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "high_scale_end": [
+          "FLOAT",
+          {
+            "default": 0.0,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "low_scale_start": [
+          "FLOAT",
+          {
+            "default": 1.0,
+            "min": -4.0,
+            "max": 8.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "adain_strength": [
+          "FLOAT",
+          {
+            "default": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.01,
+            "advanced": true
+          }
+        ],
+        "blocks": [
+          "STRING",
+          {
+            "default": "7-27",
+            "advanced": true
+          }
+        ],
+        "first_phase_ratio": [
+          "FLOAT",
+          {
+            "default": 0.75,
+            "min": 0.05,
+            "max": 0.95,
+            "step": 0.01
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "model",
+        "style_refs",
+        "ref_conditioning",
+        "mode",
+        "primary_reference",
+        "style_strength",
+        "ref_k_1",
+        "ref_k_2",
+        "stage_focus",
+        "ref_value_mix",
+        "low_scale_end",
+        "rf_mode",
+        "gamma",
+        "beta",
+        "high_scale_start",
+        "high_scale_end",
+        "low_scale_start",
+        "adain_strength",
+        "blocks",
+        "first_phase_ratio"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "MODEL",
+      "STRING"
+    ],
+    "output_is_list": [
+      false,
+      false
+    ],
+    "output_name": [
+      "model",
+      "debug"
+    ],
+    "name": "Krea2TwoStyleTransfer",
+    "display_name": "Krea2 Two Style Transfer",
+    "description": "Training-free multi-reference style route with a recommended preset and optional custom controls.",
+    "python_module": "custom_nodes.ComfyUI-Krea2-StyleTransfer",
+    "category": "Krea2 Style Transfer",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": []
+  }
+}

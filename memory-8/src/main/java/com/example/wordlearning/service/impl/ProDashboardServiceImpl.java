@@ -14,10 +14,10 @@ import com.example.wordlearning.repository.FavoriteWordRepository;
 import com.example.wordlearning.repository.LearningStatusRepository;
 import com.example.wordlearning.repository.StudyRecordRepository;
 import com.example.wordlearning.repository.UserWordRepository;
-import com.example.wordlearning.repository.WordRepository;
 import com.example.wordlearning.repository.WrongWordRepository;
 import com.example.wordlearning.service.MembershipService;
 import com.example.wordlearning.service.ProDashboardService;
+import com.example.wordlearning.service.RandomWordPicker;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -39,24 +39,24 @@ public class ProDashboardServiceImpl implements ProDashboardService {
     private final LearningStatusRepository learningStatusRepository;
     private final WrongWordRepository wrongWordRepository;
     private final UserWordRepository userWordRepository;
-    private final WordRepository wordRepository;
     private final FavoriteWordRepository favoriteWordRepository;
     private final StudyRecordRepository studyRecordRepository;
+    private final RandomWordPicker randomWordPicker;
 
     public ProDashboardServiceImpl(MembershipService membershipService,
                                    LearningStatusRepository learningStatusRepository,
                                    WrongWordRepository wrongWordRepository,
                                    UserWordRepository userWordRepository,
-                                   WordRepository wordRepository,
                                    FavoriteWordRepository favoriteWordRepository,
-                                   StudyRecordRepository studyRecordRepository) {
+                                   StudyRecordRepository studyRecordRepository,
+                                   RandomWordPicker randomWordPicker) {
         this.membershipService = membershipService;
         this.learningStatusRepository = learningStatusRepository;
         this.wrongWordRepository = wrongWordRepository;
         this.userWordRepository = userWordRepository;
-        this.wordRepository = wordRepository;
         this.favoriteWordRepository = favoriteWordRepository;
         this.studyRecordRepository = studyRecordRepository;
+        this.randomWordPicker = randomWordPicker;
     }
 
     @Override
@@ -130,7 +130,7 @@ public class ProDashboardServiceImpl implements ProDashboardService {
                     .forEach(item -> addDictationWord(result, keys, toUserWord(item), safeCount));
         }
         if (result.size() < safeCount) {
-            wordRepository.findRandomList(safeCount - result.size()).stream()
+            randomWordPicker.pick(safeCount - result.size(), null).stream()
                     .forEach(item -> addDictationWord(result, keys, toPublicWord(item), safeCount));
         }
         return result;

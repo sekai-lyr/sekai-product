@@ -17,6 +17,7 @@
         </a>
         <nav class="nav">
             <a class="active" href="/home">首页</a>
+            <a th:if="${websiteAdmin}" href="/admin/overview">数据概览</a>
             <a href="/anime">番剧</a>
             <a href="/characters">角色</a>
             <a href="/quotes">台词</a>

@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  verify:
+  frontend:
+    name: Frontend checks
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -18,22 +19,60 @@ jobs:
         with:
           node-version: "22"
 
-      - name: 语法检查（全部前端模块）
+      - name: Syntax check (all modules)
         run: |
           fail=0
           for f in js/*.js scripts/*.mjs test/*.js; do
-            node --check "$f" || { echo "语法错误: $f"; fail=1; }
+            node --check "$f" || { echo "syntax error: $f"; fail=1; }
           done
           exit $fail
 
-      - name: 规则与流程测试
+      - name: Rule and flow tests
         run: node --test test/*.test.js
 
-      - name: 随机不变量压测（120 局）
+      - name: Invariant fuzz (120 games)
         run: node scripts/fuzz-invariants.mjs 120
 
-      - name: AI 自战冒烟（20 局）
+      - name: AI self-play (20 games)
         run: node scripts/self-play.mjs
 
-      - name: 平衡统计冒烟
+      - name: Balance smoke
         run: node scripts/self-play-balance.mjs 10
+
+  backend:
+    name: Backend compile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SekaiGame
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compile
+        run: mvn -B -DskipTests compile
+
+  data-consistency:
+    name: Card data consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Export Godot cards and verify no diff
+        run: |
+          node SekaiGame/scripts/export_godot_cards.mjs
+          git diff --exit-code -- SekaiGameGodot/data/cards.json
+
+      - name: Verify playable card count
+        working-directory: SekaiGame/src/main/resources/static
+        run: |
+          node -e "import('./js/catalog.js').then(({ALL_CARDS})=>{const playable=ALL_CARDS.filter(c=>c.type!=='rule');if(playable.length!==368)throw new Error('playable cards: '+playable.length);console.log('playable cards:',playable.length,'total:',ALL_CARDS.length);})"

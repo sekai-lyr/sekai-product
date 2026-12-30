@@ -14,13 +14,20 @@
     <link rel="stylesheet" href="css/anime-theme.css?v=1.3.0-controller-css-split">
     <link rel="stylesheet" href="css/controller-2d.css?v=2.2.0-runtime-polish">
     <link rel="stylesheet" href="css/site-theme.css?v=1.0.2-four-styles">
+    <link rel="stylesheet" href="css/recruit-stage.css?v=2.4.1-portrait-9-16">
+    <link rel="stylesheet" href="css/frontend-polish.css?v=3.0.0">
+    <link rel="stylesheet" href="css/summon-cinema.css?v=1.0.0">
+    <link rel="stylesheet" href="css/art-shop.css?v=1.0.0">
+    <link rel="stylesheet" href="css/duel-layout.css?v=1.1.0-portrait-9-16">
+    <link rel="stylesheet" href="css/duel-hud.css?v=1.0.1-lp-panel">
+<script defer src="/js/astral-orbit.js?v=3"></script>
 </head>
 <body id="sekai-game" data-visual-route="bca">
 <div id="auth-screen" class="auth-screen">
     <div class="auth-ignition" data-auth-ignition>
         <div class="auth-ignition-copy">
             <span class="eyebrow">SEKAI · ELEMENTAL DUEL</span>
-            <strong>在此刻，与你相遇。</strong>
+            <strong>在此刻，<wbr>与你相遇。</strong>
             <p>收集跨越世界的伙伴，奏响属于你的决斗。</p>
             <span class="auth-ignition-code">次元决斗 · 元素召唤</span>
         </div>
@@ -28,8 +35,8 @@
             <!-- 登录页装饰卡用 WebP 缩略图：这三张原来是 551KB + 363KB + 143KB = 约 1.0 MB，
                  比首屏全部 JS+CSS 还大；换成 thumb 档后合计约 91 KB。 -->
             <div class="auth-ignition-card" data-auth-rotate="-14"><img src="assets/cards/webp/thumb/picture-extension/picture_070.webp" alt="" decoding="async"></div>
-            <div class="auth-ignition-card" data-auth-rotate="9"><img src="assets/cards/webp/thumb/complete/source_spell_021.webp" alt="" decoding="async"></div>
-            <div class="auth-ignition-card" data-auth-rotate="-5"><img src="assets/cards/webp/thumb/picture-extension/picture_071.webp" alt="" decoding="async"></div>
+            <div class="auth-ignition-card" data-auth-rotate="9"><img src="assets/cards/webp/thumb/picture-ssr7/picture_ssr7_017.webp" alt="" decoding="async"></div>
+            <div class="auth-ignition-card" data-auth-rotate="-5"><img src="assets/cards/webp/thumb/picture-ssr7/picture_ssr7_025.webp" alt="" decoding="async"></div>
         </div>
         <div class="auth-panel">
             <div class="auth-brand"><span class="brand-mark">SG</span><strong>次元决斗</strong><small>元素召唤</small></div>
@@ -83,6 +90,7 @@
     <aside class="sidebar" aria-label="主要导航">
         <button data-route="home" class="nav-item active" type="button"><span>首页</span></button>
         <button data-route="shop" class="nav-item" type="button"><span>招募</span></button>
+        <button data-route="artshop" class="nav-item" type="button"><span>卡面商店</span></button>
         <button data-route="collection" class="nav-item" type="button"><span>图鉴</span></button>
         <button data-route="decks" class="nav-item" type="button"><span>编成</span></button>
     </aside>
@@ -230,7 +238,7 @@
 
     const entry = document.createElement("script");
     entry.type = "module";
-    entry.src = "./js/main.js?v=3.16.3-independent-atlases";
+    entry.src = "./js/main.js?v=3.9.2-lp-motion";
     entry.addEventListener("error", () => {
         document.getElementById("app-loading")?.classList.add("is-hidden");
         document.getElementById("auth-screen")?.classList.remove("hidden");

@@ -48,7 +48,27 @@ const autoLeftEl = $("autoLeft");
 const storageKey = "sekai2048.current";
 const settingsKey = "sekai2048.settings";
 const slotKey = "sekai2048.slot";
-const dailySeed = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+
+function shanghaiDateSeed() {
+    try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: "Asia/Shanghai",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+        }).formatToParts(new Date());
+        const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+        return `${values.year}${values.month}${values.day}`;
+    } catch (error) {
+        return new Date().toISOString().slice(0, 10).replaceAll("-", "");
+    }
+}
+
+const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || "";
+
+function csrfHeaders(headers = {}) {
+    return csrfToken ? { ...headers, "X-CSRF-TOKEN": csrfToken } : headers;
+}
 
 const missions = [
     { id: "score1000", title: "初次爆发", text: "分数达到 1000", done: () => score >= 1000 },
@@ -92,6 +112,7 @@ let scanLeft = 3;
 let autoLeft = 5;
 let boardSize = 4;
 let targetTile = 2048;
+let winShown = false;
 const vipActive = document.body?.dataset.vip === "true";
 let vipGiftClaimed = false;
 const prefersReducedMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
@@ -248,10 +269,11 @@ function startGame() {
     applyVipBoosts();
     achieved = new Set();
     paused = false;
+    winShown = false;
     previousBoardSnapshot = null;
     pendingRender = "reset";
     lastScoreGain = 0;
-    rngState = mode === "daily" ? Number(dailySeed) : Date.now();
+    rngState = mode === "daily" ? Number(shanghaiDateSeed()) : Date.now();
     overlay.classList.add("hidden");
     addRandomTile();
     addRandomTile();
@@ -290,6 +312,7 @@ function continueGame() {
         saved = false;
         history = [];
         paused = false;
+        winShown = false;
         previousBoardSnapshot = null;
         pendingRender = "restore";
         lastScoreGain = 0;
@@ -380,7 +403,8 @@ function render() {
     lastScoreGain = 0;
     lastSpawnIndex = null;
     pendingRender = "steady";
-    if (hasWon() && !paused) {
+    if (hasWon() && !paused && !winShown) {
+        winShown = true;
         showOverlay(`已达成 ${targetTile}`, "可以保存成绩，也可以继续挑战更高分。", false);
     } else if (mode !== "zen" && isGameOver() && !paused) {
         showOverlay("游戏结束", "已经没有可移动方向了。保存成绩后再来一局吧。", false);
@@ -455,8 +479,8 @@ async function loadServerStats() {
             <div><strong>${stats.bestTile}</strong><small>最大方块</small></div>
             <div><strong>${formatTime(stats.totalSeconds || 0)}</strong><small>总用时</small></div>
             <div><strong>${stats.totalMoves}</strong><small>总步数</small></div>
-            <div><strong>${stats.bestCharacter || "暂无"}</strong><small>最佳角色</small></div>
-            <div><strong>${stats.favoriteCharacter || "暂无"}</strong><small>常见角色</small></div>
+            <div><strong>${escapeHtml(stats.bestCharacter || "暂无")}</strong><small>最佳角色</small></div>
+            <div><strong>${escapeHtml(stats.favoriteCharacter || "暂无")}</strong><small>常见角色</small></div>
         `;
     } catch (error) {
         box.innerHTML = "<span>统计数据加载失败。</span>";
@@ -712,8 +736,10 @@ function showHint() {
 function analyzeBoard() {
     const empty = board.flat().filter((value) => value === 0).length;
     const mergeOptions = ["left", "right", "up", "down"].map(simulateMove).filter((item) => item.changed).length;
-    const cornerMax = [board[0][0], board[0][3], board[3][0], board[3][3]].includes(maxTile());
-    const snakeScore = board.flat().reduce((total, value, index) => total + value * (16 - index), 0);
+    const last = boardSize - 1;
+    const cornerMax = [board[0][0], board[0][last], board[last][0], board[last][last]].includes(maxTile());
+    const totalCells = boardSize * boardSize;
+    const snakeScore = board.flat().reduce((total, value, index) => total + value * (totalCells - index), 0);
     const risk = Math.max(0, 100 - empty * 12 - mergeOptions * 10 - (cornerMax ? 18 : 0));
     let advice = "局面比较稳定。尽量把最大方块固定在角落，慢慢合成。";
     if (risk >= 70) advice = "风险偏高。优先保留空格，不要把大方块拆散。";
@@ -744,7 +770,7 @@ async function runVipProCoach() {
     try {
         const response = await fetch("/vip/pro-coach", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: csrfHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({ board, score, moves, boardSize, targetTile, mode })
         });
         const result = await response.json();
@@ -985,7 +1011,7 @@ async function saveRecord() {
     };
     const response = await fetch("/game2048/record", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
     });
     const result = await response.json();
@@ -1153,6 +1179,7 @@ function applyRunData(data) {
     rngState = data.rngState || Date.now();
     achieved = new Set(data.achieved || []);
     startedAt = Date.now() - (data.elapsedSeconds || 0) * 1000;
+    winShown = false;
     modeSelect.value = mode;
     boardSizeSelect.value = String(boardSize);
     targetTileSelect.value = String(targetTile);
@@ -1199,7 +1226,7 @@ async function saveVipCloudSlot() {
     try {
         const response = await fetch("/vip/cloud-saves", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: csrfHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(cloudSavePayload(slotName))
         });
         const result = await response.json();
@@ -1224,7 +1251,7 @@ async function loadVipCloudSaves(openDialog = true) {
         const response = await fetch("/vip/cloud-saves");
         const result = await response.json();
         if (!result.success) {
-            cloudSaveList.innerHTML = `<span class="muted">${result.message || "云端存档暂时不可用。"}</span>`;
+            cloudSaveList.innerHTML = `<span class="muted">${escapeHtml(result.message || "云端存档暂时不可用。")}</span>`;
             return;
         }
         renderVipCloudSaves(result.data || []);
@@ -1272,7 +1299,7 @@ async function deleteVipCloudSave(id) {
         return;
     }
     try {
-        const response = await fetch(`/vip/cloud-saves/${id}`, { method: "DELETE" });
+        const response = await fetch(`/vip/cloud-saves/${id}`, { method: "DELETE", headers: csrfHeaders() });
         const result = await response.json();
         hintEl.textContent = result.message || "云端存档已删除。";
         await loadVipCloudSaves(false);
@@ -1309,7 +1336,7 @@ async function claimVipGift() {
     const button = $("vipGiftBtn");
     if (button) button.disabled = true;
     try {
-        const response = await fetch("/vip/daily-gift", { method: "POST" });
+        const response = await fetch("/vip/daily-gift", { method: "POST", headers: csrfHeaders() });
         const result = await response.json();
         if (!result.success) {
             hintEl.textContent = result.message || "VIP 礼包领取失败。";
@@ -1381,6 +1408,7 @@ async function loadBestRecord() {
         targetTileSelect.value = String([1024, 2048, 4096].includes(targetTile) ? targetTile : 2048);
         startedAt = Date.now() - (result.data.durationSeconds || 0) * 1000;
         achieved = new Set();
+        winShown = false;
         saved = false;
         render();
         saveProgress();
@@ -1556,7 +1584,7 @@ modeSelect.addEventListener("change", () => {
     mode = modeSelect.value;
     localStorage.removeItem(storageKey);
     startGame();
-    hintEl.textContent = mode === "daily" ? `每日挑战种子 ${dailySeed}。今天所有人都是同一套棋盘。` : `已切换到${formatMode(mode)}模式。`;
+    hintEl.textContent = mode === "daily" ? `每日挑战种子 ${shanghaiDateSeed()}。今天所有人都是同一套棋盘。` : `已切换到${formatMode(mode)}模式。`;
 });
 boardSizeSelect.addEventListener("change", () => {
     localStorage.removeItem(storageKey);
@@ -1565,6 +1593,7 @@ boardSizeSelect.addEventListener("change", () => {
 });
 targetTileSelect.addEventListener("change", () => {
     targetTile = Number(targetTileSelect.value || 2048);
+    winShown = false;
     saveProgress();
     render();
     hintEl.textContent = `目标已切换为 ${targetTile}。`;

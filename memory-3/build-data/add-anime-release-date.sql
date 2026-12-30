@@ -5,7 +5,7 @@ SET @schema_name = DATABASE();
 SET @sql = (
     SELECT IF(
         COUNT(*) = 0,
-        'ALTER TABLE sekai_memory_book_anime ADD COLUMN release_date DATE DEFAULT NULL COMMENT ''上映/开播日�?'',
+        'ALTER TABLE sekai_memory_book_anime ADD COLUMN release_date DATE DEFAULT NULL COMMENT ''涓婃槧/寮€鎾棩鏈?'',
         'SELECT 1'
     )
     FROM information_schema.COLUMNS

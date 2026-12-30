@@ -8,4 +8,6 @@ public interface UserService {
     Result<User> register(User user);
 
     Result<User> login(String userName, String password);
+
+    User findById(Long id);
 }

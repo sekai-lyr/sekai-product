@@ -1,0 +1,27 @@
+<Slide style={{ width: 1280, height: 720, background: '#F5F5F5', padding: 60, fontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 88, flexDirection: 'column', gap: 10 }}>
+    <Text style={{ fontSize: 14, color: '#2A5E96', fontWeight: 'bold' }}>12 / 实测效果</Text>
+    <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#081F5C', lineHeight: 1.2 }}>80/80 请求成功，P95 不超过 34 ms</Text>
+  </Box>
+  <Box style={{ height: 1, background: '#D4D7E0', marginBottom: 32 }} />
+  <Box style={{ flexDirection: 'row', gap: 24, height: 440 }}>
+  <Box style={{ width: 520, height: 440, flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16 }}>
+      <Text style={{ fontSize: 110, fontWeight: 'bold', color: '#334EAC', lineHeight: 1.1 }}>100%</Text>
+    </Box>
+    <Text style={{ fontSize: 20, color: '#20346B', lineHeight: 1.55 }}>4 个关键端点各 20 次请求，共 80 次全部成功。</Text>
+    <Text style={{ fontSize: 18, color: '#737FA1', lineHeight: 1.5 }}>环境：Windows / JDK 21 / 本机 MySQL 8 / 默认 profile，Redis 未启动。</Text>
+  </Box>
+  <Box style={{ width: 616, height: 440, flexDirection: 'column', gap: 16, background: '#ECECEC', padding: 28, borderRadius: 8 }}>
+    <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#081F5C' }}>可复跑的实测数据</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.6 }}>离线打包 6.73 s　·　冷启动 10.34 s</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.6 }}>首页 P50 14.75 ms　·　P95 26.03 ms</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.6 }}>健康检查 P50 30.54 ms　·　P95 33.24 ms</Text>
+    <Text style={{ fontSize: 18, color: '#20346B', lineHeight: 1.6 }}>104 个源文件 / 44 个测试 / 7 个页面 / 仓库 218 文件 · 14 MB</Text>
+    <Text style={{ fontSize: 18, color: '#737FA1', lineHeight: 1.6 }}>复跑：python tools/benchmark.py --build</Text>
+  </Box>
+  </Box>
+  <Box style={{ position: 'absolute', top: 670, left: 60, width: 1160, height: 20 }}>
+    <Text style={{ fontSize: 14, color: '#737FA1' }}>SekaiAI 多 Agent 助手平台 · 第十一届华为 ICT 大赛创新赛 · 赛题 1</Text>
+  </Box>
+</Slide>

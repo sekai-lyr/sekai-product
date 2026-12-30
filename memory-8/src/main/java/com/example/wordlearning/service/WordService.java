@@ -15,7 +15,7 @@ public interface WordService {
 
     List<RandomWordResponse> smartQueue(Long userId, int count);
 
-    CheckAnswerResponse checkAnswer(CheckAnswerRequest request);
+    CheckAnswerResponse checkAnswer(Long userId, CheckAnswerRequest request);
 
     List<WordResponse> search(String keyword, Long userId, int limit);
 

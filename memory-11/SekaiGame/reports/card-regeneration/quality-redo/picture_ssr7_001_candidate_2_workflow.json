@@ -1,0 +1,135 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "REPLACED_FROM_MANIFEST"
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "text, watermark, logo, border, collage, identical pose, extra person, fused faces, merged bodies, extra limbs, malformed hands, flat empty background, plastic skin, low detail"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1536,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "12",
+        0
+      ],
+      "positive": [
+        "11",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612012101,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_001_candidate_2"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "quality-garden-style.jpg"
+    }
+  },
+  "11": {
+    "class_type": "TextEncodeKrea2Reference",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "Create an entirely new standalone vertical illustration, title concept White Garden Twins: Final Curtain. Exactly two young adult twin sisters, matching ivory-white hair and amber eyes, distinct hairstyles: one long loose hair, the other a braided updo. Their faces and both bodies clearly separated and anatomically coherent. One wears a tailored ivory stage jacket with fine gold embroidery, the other wears a layered black stage dress with ivory lace. The final performance has ended in an abandoned white marble garden theatre: weathered carved columns, empty velvet seats, white roses, fallen script pages without readable writing, a thin red curtain caught on a rose thorn. Bittersweet reunion, subtle human emotion. Use style1 ONLY for nuanced brushwork, luminous atmospheric depth, material richness, finely controlled organic linework and complex reflected light; do not copy its person, pose or layout. No lettering, no logo, no border, no collage. Detailed professional anime illustration, richly painted architecture and foliage, delicate embroidery, natural hands, subtle face shading, varied edge sharpness, believable cloth weight, beautiful environmental storytelling, balanced portrait 2:3 composition. An overhead diagonal view from a garden balcony: both sisters stand back to back beneath a broken circular marble arch, one looks upward while the other turns in profile, their hands loosely linked at their sides. A spiral of white rose petals traces a path through deep blue evening shadows and pale golden footlights. Strong architectural perspective, luminous embroidered cloth, melancholy calm rather than action.",
+      "image1": [
+        "10",
+        0
+      ],
+      "image1_detail": "normal",
+      "layout_split": 0.125
+    }
+  },
+  "12": {
+    "class_type": "Krea2ReferenceLoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_style_reference.safetensors",
+      "strength_text_fusion": 1.0,
+      "strength_dit_body": 0.0
+    }
+  }
+}

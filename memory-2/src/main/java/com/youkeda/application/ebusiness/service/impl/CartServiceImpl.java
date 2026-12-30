@@ -78,7 +78,10 @@ public class CartServiceImpl implements CartService {
             quantity = 1;
         }
         ProductDO product = productDAO.selectById(cart.getProductId());
-        if (product != null && quantity > product.getStock()) {
+        if (product == null) {
+            return fail("400", "商品已不存在，请从购物车移除该条目");
+        }
+        if (quantity > product.getStock()) {
             return fail("400", "库存不足，当前仅剩 " + product.getStock() + " 件");
         }
         cartDAO.updateQuantity(cartId, quantity);

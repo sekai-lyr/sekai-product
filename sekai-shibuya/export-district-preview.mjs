@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {buildDistrictWorld} from './district-world.mjs';
+import {buildCharacter} from './characters.mjs';
+import {PLACES,SPAWN} from './district-layout.mjs';
+const folder='district-preview';fs.mkdirSync(folder,{recursive:true});
+const root=buildDistrictWorld();for(const p of PLACES){const c=buildCharacter(p.character);c.root.position.set(p.x,.005,p.z);c.root.rotation.y=p.x>0?-Math.PI/2:Math.PI/2;root.add(c.root);}const player=buildCharacter();player.root.position.set(SPAWN.x,.025,SPAWN.z);player.root.rotation.y=Math.PI;root.add(player.root);root.updateMatrixWorld(true);
+let offset=0;const chunks=[],entries=[];
+root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,a=new Float32Array(p.count*8);for(let i=0;i<p.count;i++)a.set([p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),uv?.getX(i)??0,uv?.getY(i)??0],i*8);entries.push({offset,bytes:a.byteLength,color:o.material.color.toArray(),sign:o.material.userData.sign??null});chunks.push(Buffer.from(a.buffer));offset+=a.byteLength;g.dispose();});
+fs.writeFileSync(folder+'/world.bin',Buffer.concat(chunks));fs.writeFileSync(folder+'/world.json',JSON.stringify(entries));fs.writeFileSync(folder+'/places.json',JSON.stringify(PLACES));console.log({meshes:entries.length,bytes:offset});

@@ -1,0 +1,25 @@
+Poly Haven | CC0 | https://polyhaven.com/license
+Rectilinear projections and color grading for SekaiMusic.
+disc   https://polyhaven.com/a/venice_sunset
+drift   https://polyhaven.com/a/flower_hillside
+matrix   https://polyhaven.com/a/dresden_station_night
+bloom   https://polyhaven.com/a/ivy_beach_moonrise
+sonnet   https://polyhaven.com/a/alps_field
+tempera   https://polyhaven.com/a/glasshouse_interior
+lumiere   https://polyhaven.com/a/glass_passage
+classic   https://polyhaven.com/a/cobblestone_street_night
+cadenza   https://polyhaven.com/a/cinema_hall
+partita   https://polyhaven.com/a/fouriesburg_mountain_lookout
+fume   https://polyhaven.com/a/chinese_garden
+tilt   https://polyhaven.com/a/sunny_rose_garden
+claddagh   https://polyhaven.com/a/kloppenheim_06_puresky
+monet   https://polyhaven.com/a/autumn_meadow
+pendolo   https://polyhaven.com/a/music_hall_01
+cappella   https://polyhaven.com/a/frozen_lake
+diorama   https://polyhaven.com/a/mosaic_tunnel
+still   https://polyhaven.com/a/ivy_beach_high_tide
+stars   https://polyhaven.com/a/rogland_clear_night
+fold   https://polyhaven.com/a/bamboo_tunnel
+sea   https://polyhaven.com/a/venice_sunset + https://polyhaven.com/a/kloppenheim_06_puresky
+dialogue   https://polyhaven.com/a/lakeside_night
+gather   https://polyhaven.com/a/rooftop_night

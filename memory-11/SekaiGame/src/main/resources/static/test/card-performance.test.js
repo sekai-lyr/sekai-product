@@ -7,9 +7,10 @@ import { GameState, Player, createCardInstance } from "../js/model.js";
 import { GameEngine } from "../js/engine.js";
 
 test("every card has renderable, distinct geometry and choreography including N/R", () => {
+    const playable = ALL_CARDS.filter(card => card.type !== "rule");
     assert.equal(CARD_PERFORMANCES.length, ALL_CARDS.length);
     assert.equal(new Set(CARD_PERFORMANCES.map(performanceGeometry)).size, ALL_CARDS.length);
-    for (const card of ALL_CARDS) {
+    for (const card of playable) {
         const p = getCardPerformance(card);
         assert.ok(PERFORMANCE_SHAPES.includes(p.motif), card.id);
         assert.ok(PERFORMANCE_SHAPES.includes(p.accent), card.id);

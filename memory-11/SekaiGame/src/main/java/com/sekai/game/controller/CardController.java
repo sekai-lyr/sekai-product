@@ -2,6 +2,8 @@ package com.sekai.game.controller;
 
 import com.sekai.game.entity.Card;
 import com.sekai.game.service.CardService;
+import com.sekai.game.service.RuleDiversityService;
+import com.sekai.game.service.RuleResolutionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,6 +18,22 @@ public class CardController {
 
     @Autowired
     private CardService cardService;
+
+    @Autowired
+    private RuleDiversityService ruleDiversityService;
+
+    @Autowired
+    private RuleResolutionService ruleResolutionService;
+
+    @GetMapping("/rules/diversity")
+    public ResponseEntity<Map<String, Object>> ruleDiversity() {
+        return ResponseEntity.ok(ruleDiversityService.audit());
+    }
+
+    @PostMapping("/rules/resolve")
+    public ResponseEntity<Map<String, Object>> resolveRule(@RequestBody Map<String, Object> request) {
+        return ResponseEntity.ok(ruleResolutionService.resolve(request));
+    }
 
     @GetMapping
     public ResponseEntity<List<Card>> getAllCards() {

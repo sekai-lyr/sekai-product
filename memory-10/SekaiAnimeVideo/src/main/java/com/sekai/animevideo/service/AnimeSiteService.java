@@ -12,6 +12,7 @@ public interface AnimeSiteService {
     int countByUserId(Long userId, Long categoryId, String keyword);
     void incrementClick(Long id);
     List<AnimeSite> listHotByUserId(Long userId, int limit);
+    List<AnimeSite> listFavoriteByUserId(Long userId);
     Result<Void> deleteById(Long id, Long userId);
     Result<AnimeSite> update(AnimeSite site);
     int countTotalClicksByUserId(Long userId);

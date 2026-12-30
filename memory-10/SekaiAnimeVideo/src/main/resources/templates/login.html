@@ -43,6 +43,7 @@ FORM: 深夜录像租赁店的索引柜，第 6 个自定义方向，seed cae937
             <div class="server-message success" th:if="${message}" th:text="${message}"></div>
             <div class="server-message error" th:if="${error}" th:text="${error}"></div>
             <form action="/user/login" method="post" id="loginForm" class="auth-form">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <label for="userName">用户名或昵称</label>
                 <input id="userName" name="userName" type="text" placeholder="请输入用户名" autocomplete="username" required>
                 <label for="password">密码</label>

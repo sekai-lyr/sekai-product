@@ -80,6 +80,24 @@ body{font-family:var(--font-body);color:var(--warm-white);background:var(--night
 .bubble img{max-width:280px;max-height:200px;border-radius:8px;margin-bottom:8px;display:block}
 .bubble a{color:#8FC1E8;text-decoration:underline;text-underline-offset:3px}
 .bubble strong{color:var(--warm-white);font-weight:600}
+.bubble p{margin:0 0 9px}
+.bubble p:last-child{margin-bottom:0}
+.bubble .md-h{font-family:var(--font-title);font-size:15.5px;font-weight:600;color:var(--warm-white);margin:13px 0 7px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.10)}
+.bubble .md-h:first-child{margin-top:0}
+.bubble ul,.bubble ol{margin:5px 0 9px;padding-left:20px}
+.bubble li{margin:3px 0}
+.bubble li::marker{color:rgba(143,193,232,.85)}
+.bubble blockquote{margin:8px 0;padding:8px 12px;border-left:2px solid rgba(143,193,232,.55);background:rgba(255,255,255,.045);border-radius:0 8px 8px 0;font-size:14px;color:rgba(226,233,240,.9)}
+.bubble code{font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.88em;background:rgba(255,255,255,.10);padding:1px 5px;border-radius:4px}
+.bubble pre{margin:8px 0;padding:10px 12px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.14);border-radius:8px;overflow-x:auto}
+.bubble pre code{background:none;padding:0;font-size:12.5px;line-height:1.65}
+.bubble hr{border:none;border-top:1px solid rgba(255,255,255,.16);margin:12px 0}
+.bubble .md-table{overflow-x:auto;margin:8px 0;-webkit-overflow-scrolling:touch}
+.bubble table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.7}
+.bubble th,.bubble td{border:1px solid rgba(255,255,255,.17);padding:6px 10px;text-align:left;vertical-align:top}
+.bubble th{background:rgba(255,255,255,.07);font-weight:600;white-space:nowrap}
+.bubble tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
+.bubble .md-img{display:block;max-width:100%;height:auto;margin:10px 0;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
 .typing{display:flex;gap:4px;padding:4px 0}
 .typing i{width:6px;height:6px;border-radius:50%;background:rgba(194,204,213,.5);animation:typingBounce 1.4s ease-in-out infinite}
 .typing i:nth-child(2){animation-delay:.2s}
@@ -97,6 +115,11 @@ body{font-family:var(--font-body);color:var(--warm-white);background:var(--night
 .composer .attach,.composer .send{flex-shrink:0;width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .22s ease}
 .composer .attach{background:rgba(255,255,255,.1);color:rgba(216,225,234,.85)}
 .composer .attach:hover{background:rgba(255,255,255,.16);color:var(--warm-white)}
+.file-chip{display:none;align-items:center;gap:8px;margin-bottom:8px;padding:6px 12px;border-radius:10px;background:rgba(86,136,181,.18);border:1px solid rgba(134,176,214,.35);color:var(--warm-white);font-size:13px;max-width:100%}
+.file-chip.show{display:inline-flex}
+.file-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.file-chip button{background:none;border:none;color:rgba(216,225,234,.8);cursor:pointer;font-size:15px;line-height:1;padding:0}
+.file-chip button:hover{color:var(--warm-white)}
 .composer .send{background:linear-gradient(135deg,var(--sky-blue),var(--deep-blue));color:var(--warm-white);box-shadow:0 4px 14px rgba(86,136,181,.2)}
 .composer .send:hover{transform:scale(1.05);box-shadow:0 6px 20px rgba(86,136,181,.3)}
 .composer .send:disabled{opacity:.35;cursor:not-allowed;transform:none}
@@ -118,6 +141,20 @@ body{font-family:var(--font-body);color:var(--warm-white);background:var(--night
   .bg-video{display:none}
   .bg-fallback{display:block}
 }
+/* 问题定位卡片：只在 AI 调用失败时出现，用来区分限流/额度/欠费/超时 */
+.diag{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,183,110,.38);background:rgba(255,160,70,.09);font-size:13px;line-height:1.62}
+.diag-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:5px}
+.diag-badge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,183,110,.18);border:1px solid rgba(255,183,110,.45);color:#FFD7A8;letter-spacing:.4px;white-space:nowrap}
+.diag-where{font-size:12px;color:var(--muted-white);opacity:.8}
+.diag-narr{color:#FFE7CB;font-size:13.5px;line-height:1.7;margin-bottom:6px}
+.diag-title{color:#FFE7CB;font-weight:600;margin-bottom:4px}
+.diag-sug{color:var(--muted-white);font-size:12.5px}
+.diag details{margin-top:7px}
+.diag summary{cursor:pointer;color:#9EC5E8;font-size:12px;list-style:none}
+.diag summary::-webkit-details-marker{display:none}
+.diag summary::before{content:"▸ ";opacity:.75}
+.diag details[open] summary::before{content:"▾ "}
+.diag pre{margin:6px 0 0;padding:8px 10px;background:rgba(0,0,0,.28);border-radius:8px;color:#C8D6E2;font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace}
 </style>
 <link rel="stylesheet" href="/css/plant-chat.css">
 <style>
@@ -192,9 +229,10 @@ body{font-family:var(--font-body);color:var(--warm-white);background:var(--night
         <img id="previewImage" alt="待发送图片">
         <button class="remove-image" id="removeImage">×</button>
       </div>
+      <div class="file-chip" id="fileChip"><span id="fileName"></span><button id="removeFile" title="移除文件">×</button></div>
       <div class="composer">
-        <input hidden type="file" id="imageFile" accept="image/*">
-        <button class="attach" id="attach" title="上传图片">＋</button>
+        <input hidden type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.txt,.md,.json,.csv,.log">
+        <button class="attach" id="attach" title="上传图片或文档（pdf/docx/txt/md/csv）">＋</button>
         <textarea id="input" rows="1" placeholder="写下你的问题，或上传一张动画截图…"></textarea>
         <button class="send" id="send" title="发送">➤</button>
       </div>
@@ -216,20 +254,54 @@ v.addEventListener('error',function(){v.classList.add('failed')});
 v.addEventListener('loadeddata',function(){v.style.opacity='1'});
 document.addEventListener('visibilitychange',function(){if(document.hidden)v.pause();else if(!reducedMotion)v.play().catch(function(){})});
 
-const $=id=>document.getElementById(id);let imageData=null;let busy=false;
+const $=id=>document.getElementById(id);let imageData=null;let pendingFile=null;let busy=false;
 const assistant=document.documentElement.dataset.assistant==='travel'?'travel':(plantChat?'plant':'anime');
-const apiBase=assistant==='travel'?'/api/travel':'/api/ai';
+const apiBase='/api/ai';
 document.querySelector('[data-assistant-option="'+assistant+'"]').setAttribute('aria-current','page');
 const conversationKey='sekaiConversationId:'+assistant+':v2';
 const conversationId=localStorage.getItem(conversationKey)||(()=>{const id=assistant+'-'+crypto.randomUUID();localStorage.setItem(conversationKey,id);return id})();
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
-function markdown(value){let s=escapeHtml(value);s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/^#{1,6}\s*(.+)$/gm,'<strong>$1</strong>').replace(/\n/g,'<br>');return s}
+function mdInline(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/!\[([^\]]*)\]\(((?:https?:\/\/|\/uploads\/)[^\s)]+)\)/g,'<img class="md-img" src="$2" alt="$1" loading="lazy">').replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/uploads\/)[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}
+/* 三个助手共用：表格、列表、代码块、引用、分隔线都按 Markdown 渲染 */
+function markdown(value){
+const lines=escapeHtml(value||'').split('\n'),out=[];let i=0,para=[];
+const flush=()=>{if(para.length){out.push('<p>'+para.join('<br>')+'</p>');para=[]}};
+const isRow=l=>/^\s*\|.*\|\s*$/.test(l);
+const isSep=l=>/^\s*\|[\s:|-]+\|\s*$/.test(l)&&l.indexOf('-')>-1;
+const cells=r=>r.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>mdInline(c.trim()));
+while(i<lines.length){
+const line=lines[i];
+if(/^\s*```/.test(line)){flush();const buf=[];i++;while(i<lines.length&&!/^\s*```/.test(lines[i])){buf.push(lines[i]);i++}i++;out.push('<pre><code>'+buf.join('\n')+'</code></pre>');continue}
+if(isRow(line)&&i+1<lines.length&&isSep(lines[i+1])){
+flush();const head=cells(line);i+=2;const rows=[];
+while(i<lines.length&&isRow(lines[i])){rows.push(cells(lines[i]));i++}
+out.push('<div class="md-table"><table><thead><tr>'+head.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');continue}
+const h=/^(#{1,6})\s+(.*)$/.exec(line);
+if(h){flush();out.push('<div class="md-h">'+mdInline(h[2])+'</div>');i++;continue}
+if(/^&gt;\s?/.test(line)){flush();out.push('<blockquote>'+mdInline(line.replace(/^&gt;\s?/,''))+'</blockquote>');i++;continue}
+if(/^\s*[-*+]\s+/.test(line)){flush();const items=[];while(i<lines.length&&/^\s*[-*+]\s+/.test(lines[i])){items.push('<li>'+mdInline(lines[i].replace(/^\s*[-*+]\s+/,''))+'</li>');i++}out.push('<ul>'+items.join('')+'</ul>');continue}
+if(/^\s*\d+[.)]\s+/.test(line)){flush();const items=[];while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i])){items.push('<li>'+mdInline(lines[i].replace(/^\s*\d+[.)]\s+/,''))+'</li>');i++}out.push('<ol>'+items.join('')+'</ol>');continue}
+if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){flush();out.push('<hr>');i++;continue}
+if(!line.trim()){flush();i++;continue}
+para.push(mdInline(line));i++;
+}
+flush();
+return out.join('');
+}
 function hideWelcome(){const welcome=$('welcome');if(welcome)welcome.remove()}
-function addMessage(role,content,image){hideWelcome();const row=document.createElement('div');row.className='message '+role;const bubble=document.createElement('div');bubble.className='bubble';if(image){const img=document.createElement('img');img.src=image;img.alt='用户上传的图片';bubble.appendChild(img)}const text=document.createElement('div');text.innerHTML=role==='ai'?markdown(content):escapeHtml(content).replace(/\n/g,'<br>');bubble.appendChild(text);row.appendChild(bubble);$('messages').appendChild(row);$('messages').scrollTop=$('messages').scrollHeight;return row}
+function failureCard(f){const box=document.createElement('div');box.className='diag';const where=[f.stageLabel||'',f.provider||''].filter(Boolean).join(' · ');
+/* 主文案用大白话（后端 narration，缺省退回规则版 summary）；结论/建议/错误码全部收进折叠区，避免把技术细节摆到脸上 */
+const narr=f.narration||f.summary||'这次请求没成功，可以再试一次。';
+const tech=[f.suggestion?'建议：'+f.suggestion:'',f.summary?'结论：'+f.summary:'',f.detail||''].filter(Boolean).join('\n\n');
+box.innerHTML='<div class="diag-head"><span class="diag-badge">'+escapeHtml(f.badge||'调用失败')+'</span><span class="diag-where">'+escapeHtml(where)+'</span></div>'
++'<div class="diag-narr">'+escapeHtml(narr)+'</div>'
++(tech?'<details><summary>建议与详情 · trace '+escapeHtml(f.traceId||'-')+'</summary><pre>'+escapeHtml(tech)+'</pre></details>':'');
+return box}
+function addMessage(role,content,image,failure){hideWelcome();const row=document.createElement('div');row.className='message '+role;const bubble=document.createElement('div');bubble.className='bubble';if(image){const img=document.createElement('img');img.src=image;img.alt='用户上传的图片';bubble.appendChild(img)}const text=document.createElement('div');text.innerHTML=role==='ai'?markdown(content):escapeHtml(content).replace(/\n/g,'<br>');bubble.appendChild(text);if(failure){bubble.appendChild(failureCard(failure))}row.appendChild(bubble);$('messages').appendChild(row);$('messages').scrollTop=$('messages').scrollHeight;return row}
 function typing(){hideWelcome();const row=document.createElement('div');row.className='message ai';row.innerHTML='<div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';$('messages').appendChild(row);$('messages').scrollTop=$('messages').scrollHeight;return row}
-async function send(){const message=$('input').value.trim();if(busy||(!message&&!imageData))return;busy=true;$('send').disabled=true;const pendingImage=imageData;addMessage('user',message||'请识别这张图片',pendingImage);$('input').value='';clearImage();const wait=typing();try{
-if(pendingImage){const response=await fetch(apiBase+'/analyze-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({assistant,image:pendingImage,question:message,conversationId})});const data=await response.json();wait.remove();if(data.success)addMessage('ai',data.content||'我完成了查询，但暂时没有可展示的内容。');else addMessage('ai','请求失败：'+(data.error||data.message||'未知错误'))}
-else{await sendStream(message,wait)}
+async function send(){const message=$('input').value.trim();if(busy||(!message&&!imageData&&!pendingFile))return;busy=true;$('send').disabled=true;const pendingImage=imageData;const pendingDoc=pendingFile;addMessage('user',pendingDoc?('📎 '+pendingDoc.name+(message?'\n'+message:'')):(message||'请识别这张图片'),pendingImage);$('input').value='';clearImage();clearFile();const wait=typing();try{
+if(pendingImage){const response=await fetch(apiBase+'/analyze-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({assistant,image:pendingImage,question:message,conversationId})});const data=await response.json();wait.remove();if(data.success)addMessage('ai',data.content||'我完成了查询，但暂时没有可展示的内容。');else if(data.failure)addMessage('ai',data.narration?'':'请求失败：'+(data.error||data.message||'未知错误'),null,data.failure);else addMessage('ai','请求失败：'+(data.error||data.message||'未知错误'))}
+else{await sendStream(pendingDoc?('已上传文件：'+pendingDoc.name+'，路径 '+pendingDoc.url+(message?'\n用户问题：'+message:'')):message,wait)}
 }catch(error){wait.remove();addMessage('ai','连接暂时中断，请稍后再试。')}finally{busy=false;$('send').disabled=false;$('input').focus()}}
 async function sendStream(message,wait){
 const response=await fetch(apiBase+'/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({assistant,message,conversationId})});
@@ -237,27 +309,32 @@ if(!response.ok||!response.body)throw new Error('stream unavailable');
 wait.remove();
 const row=addMessage('ai','');
 const text=row.querySelector('.bubble div');
-let buf='',acc='',failed=false;
+let buf='',acc='',failed=false,diag=null;
 const reader=response.body.getReader();const decoder=new TextDecoder();
 while(true){const{done,value}=await reader.read();if(done)break;buf+=decoder.decode(value,{stream:true});
 let boundary;while((boundary=/\r?\n\r?\n/.exec(buf))){const raw=buf.slice(0,boundary.index);buf=buf.slice(boundary.index+boundary[0].length);
 let eventName='message';const dataLines=[];
 raw.split(/\r?\n/).forEach(line=>{if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))dataLines.push(line.slice(5).replace(/^ /,''))});
 if(!dataLines.length)continue;const payload=dataLines.join('\n');
-if(eventName==='error'){failed=true;acc+=(acc?'\n':'')+'⚠️ '+payload}
+if(eventName==='diagnosis'){try{diag=JSON.parse(payload)}catch(e){}}
+else if(eventName==='narration'){try{const n=JSON.parse(payload);if(diag&&n&&n.text)diag.narration=n.text}catch(e){}}
+else if(eventName==='error'){if(!diag){failed=true;acc+=(acc?'\n':'')+'⚠️ '+String(payload).replace(/^⚠️\s*/,'')}}
 else if(eventName==='done'||payload==='[DONE]'){continue}
 else{acc+=payload}
 text.innerHTML=markdown(acc);$('messages').scrollTop=$('messages').scrollHeight}}
-if(!acc&&!failed)text.innerHTML=markdown('我完成了查询，但暂时没有可展示的内容。');
+if(diag){row.querySelector('.bubble').appendChild(failureCard(diag))}
+if(!acc&&!failed&&!diag)text.innerHTML=markdown('我完成了查询，但暂时没有可展示的内容。');
 }
 function clearImage(){imageData=null;$('imageFile').value='';$('imagePreview').classList.remove('show');$('previewImage').src=''}
-$('attach').onclick=()=>$('imageFile').click();$('removeImage').onclick=clearImage;$('imageFile').onchange=()=>{const file=$('imageFile').files[0];if(!file)return;if(file.size>10*1024*1024){alert('图片请小于 10MB');return clearImage()}const reader=new FileReader();reader.onload=()=>{imageData=reader.result;$('previewImage').src=imageData;$('imagePreview').classList.add('show')};reader.readAsDataURL(file)};
+function clearFile(){pendingFile=null;$('fileChip').classList.remove('show');$('fileName').textContent='';$('imageFile').value=''}
+async function uploadDocument(file){const form=new FormData();form.append('file',file);$('attach').disabled=true;try{const response=await fetch('/api/file/upload',{method:'POST',body:form});const data=await response.json().catch(()=>({}));if(!response.ok||!data.url){alert(data.error||'文件上传失败，请重试');return}pendingFile={name:data.fileName||file.name,url:data.url};$('fileName').textContent=pendingFile.name;$('fileChip').classList.add('show')}catch(error){alert('文件上传失败，请检查网络后重试')}finally{$('attach').disabled=false;$('imageFile').value=''}}
+$('attach').onclick=()=>$('imageFile').click();$('removeImage').onclick=clearImage;$('removeFile').onclick=clearFile;$('imageFile').onchange=()=>{const file=$('imageFile').files[0];if(!file)return;if(!file.type.startsWith('image/')){if(file.size>10*1024*1024){alert('文件请小于 10MB');return clearFile()}uploadDocument(file);return}if(file.size>10*1024*1024){alert('图片请小于 10 MB');return clearImage()}const reader=new FileReader();reader.onload=()=>{imageData=reader.result;$('previewImage').src=imageData;$('imagePreview').classList.add('show')};reader.readAsDataURL(file)};
 $('send').onclick=send;$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};$('input').oninput=()=>{$('input').style.height='auto';$('input').style.height=Math.min($('input').scrollHeight,150)+'px'};
 document.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{$('input').value=button.dataset.prompt;$('input').focus();if(innerWidth<851)$('sidebar').classList.remove('open')});
 $('newChat').onclick=()=>{if(busy)return;localStorage.removeItem(conversationKey);location.reload()};$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('logout').onclick=async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/login'};
 fetch('/api/auth/me').then(response=>response.json()).then(data=>{if(data.code!==200||!data.data)return location.href='/login';const name=data.data.userName;$('userName').textContent=name;$('avatar').textContent=name.slice(0,1).toUpperCase()}).catch(()=>{});
-async function pollReminders(){try{const endpoint=assistant==='travel'?'/api/travel/reminders/pending':'/api/reminders/pending';const response=await fetch(endpoint+'?assistant='+assistant+'&conversationId='+encodeURIComponent(conversationId));if(!response.ok)return;const data=await response.json();(data.messages||[]).forEach(message=>{addMessage('ai',message);if('Notification'in window&&Notification.permission==='granted')new Notification('SekaiAI 提醒',{body:message.replace(/[*#]/g,'')})})}catch{}}
+async function pollReminders(){try{const endpoint='/api/reminders/pending';const response=await fetch(endpoint+'?assistant='+assistant+'&conversationId='+encodeURIComponent(conversationId));if(!response.ok)return;const data=await response.json();(data.messages||[]).forEach(message=>{addMessage('ai',message);if('Notification'in window&&Notification.permission==='granted')new Notification('SekaiAI 提醒',{body:message.replace(/[*#]/g,'')})})}catch{}}
 setInterval(pollReminders,5000);pollReminders();if('Notification'in window&&Notification.permission==='default')setTimeout(()=>Notification.requestPermission(),12000);
 </script>
 <script>
@@ -297,13 +374,13 @@ setInterval(pollReminders,5000);pollReminders();if('Notification'in window&&Noti
       ['定制每日行程','我想定制一份每日行程，请先确认目的地、日期和天数。'],
       ['查询交通路线','帮我查询交通路线，请先确认起点和终点。'],
       ['亲子旅行建议','我想带孩子旅行，请先确认目的地、出行日期和游玩天数。'],
-      ['查看我的行程','列出我之前保存的旅行行程。']
+      ['目的地指南','帮我查一下目的地的离线旅行资料，先确认是哪个城市。']
     ];
     document.querySelectorAll('[data-prompt]').forEach((button,index)=>{button.textContent=prompts[index][0];button.dataset.prompt=prompts[index][1]});
     $('input').placeholder='说说你的旅行计划，也可以上传一张照片…';
-    $('imageFile').accept='image/png,image/jpeg,image/webp,image/gif';
+    $('imageFile').accept='image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.txt,.md,.json,.csv,.log';
     document.querySelector('#welcome .orb').textContent='行';
-    document.querySelector('.composer-note').textContent='行程与预订信息以查询时结果为准，价格、余票和营业时间请在出发前再次确认';
+    document.querySelector('.composer-note').textContent='行程、票价与营业时间以查询时结果为准；本助手不提供订票、订房与支付能力';
   }
   if(key==='plant'){
     document.querySelector('.chat-logo svg').innerHTML='<path d="M17 28V17M17 22C8 22 5 16 6 9c8 0 12 4 11 13ZM17 17C17 9 22 5 29 6c0 7-4 12-12 11Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="rgba(162,204,132,.12)"/>';

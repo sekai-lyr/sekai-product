@@ -1,43 +1,9 @@
-const CACHE_NAME = "sekai-memory-book-v1";
-const APP_SHELL = [
-  "/",
-  "/login",
-  "/home",
-  "/css/app.css",
-  "/css/login.css",
-  "/css/register.css",
-  "/images/yinghua.png"
-];
-
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys
-        .filter(key => key !== CACHE_NAME)
-        .map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") {
-    return;
-  }
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        return response;
-      })
-      .catch(() => caches.match(event.request).then(cached => cached || caches.match("/login")))
-  );
+const id="sekai-memory-book-v2";
+self.addEventListener("install",e=>e.waitUntil(caches.open(id).then(c=>c.addAll(["./login","./css/login.css","./css/app.css","./images/yinghua.png"])).then(()=>self.skipWaiting())));
+self.addEventListener("activate",e=>e.waitUntil(caches.delete("sekai-memory-book-v1").then(()=>self.clients.claim())));
+self.addEventListener("fetch",e=>{
+ const u=new URL(e.request.url);
+ if(e.request.method!=="GET" || !u.href.startsWith(self.registration.scope))return;
+ if(e.request.mode==="navigate" || ["style","image","script"].includes(e.request.destination))
+ e.respondWith(fetch(e.request).catch(()=>caches.open(id).then(c=>c.match(e.request.mode==="navigate"?"./login":e.request)).then(r=>r||Response.error())));
 });

@@ -1,0 +1,23 @@
+<!doctype html><html data-show="skills" lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="/"><title>角色技能预览</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/summon-cinema.css">
+<style>body{margin:0;background:#111521;color:#eee;font:16px system-ui;overflow:auto}main{text-align:center;padding:32vh 12px 40px}button{background:#242c3d;color:white;border:1px solid #66728a;padding:12px;margin:5px;cursor:pointer;border-radius:6px}button[aria-pressed=true]{border-color:#ffda95;color:#ffda95}p{color:#b6bdcf}</style>
+<script defer src="/js/astral-orbit.js?v=3"></script>
+<link rel="stylesheet" href="/css/showcase.css?v=1">
+<main><h2>角色技能预览</h2><p>点击角色可重播技能横幅</p><nav></nav><p id="move"></p></main>
+<script type="module">
+import {getCardById} from './js/catalog.js';
+import {showSkillBanner} from './js/effects.js';
+const buttons=[];
+for(const id of ['picture_ssr7_005','picture_ex_048','picture_ex_030','picture_ssr7_043']){
+ const card=getCardById(id), skill=card.effects[0],button=document.createElement('button');
+ button.textContent=card.name;
+ button.onclick=()=>{
+ document.querySelectorAll('.skill-banner').forEach(el=>el.remove());
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+ document.querySelector('#move').textContent=skill.skillName;
+ showSkillBanner(skill.skillName,skill.skillLabel,skill.action,card);
+ };
+ buttons.push(button);document.querySelector('nav').append(button);
+}
+buttons[0].click();
+</script></html>

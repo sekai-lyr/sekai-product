@@ -28,9 +28,30 @@
 ## 运行
 
 ```powershell
+# 数据库口令不再写进仓库，请先设置环境变量
+$env:SEKAI_DB_USERNAME = "sekai"
+$env:SEKAI_DB_PASSWORD = "你的数据库密码"
+
 cd SekaiAnimeVideo
 mvn spring-boot:run
 ```
+
+可选环境变量：
+
+| 变量 | 默认值 |
+|------|--------|
+| `SEKAI_DB_URL` | `jdbc:mysql://127.0.0.1:3306/sekai_friend?...` |
+| `SEKAI_DB_USERNAME` | `sekai` |
+| `SEKAI_DB_PASSWORD` | 无，必须设置 |
+
+## 安全说明
+
+- 代理入口 `/proxy/**`、`/direct/**`、`/_nuxt/**`、`/_next/**` 现在必须登录后才能访问。
+- 代理目标只允许 `http/https`，并会拒绝回环、内网、链路本地地址与非常规端口，避免 SSRF。
+- 应用自身的 Session Cookie 不会转发给外部站点；上游 Cookie 与缓存按登录用户隔离。
+- 所有 POST 表单启用 CSRF Token；退出登录改为 POST。
+- 密码使用 PBKDF2-HMAC-SHA256 存储，登录时自动升级旧的 SHA-256 / 明文种子密码。
+- 本项目仍是作品集/学习项目，代理第三方站点的版权与合规风险需要自行评估。
 
 ## 说明
 

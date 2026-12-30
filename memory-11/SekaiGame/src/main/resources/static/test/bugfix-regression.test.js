@@ -1109,7 +1109,7 @@ describe("预设卡组与建议卡组", () => {
     });
 
     it("buildSuggestedDeck 在卡牌足够时返回 40 张合法卡组", () => {
-        const owned = ALL_CARDS.filter(card => card.series !== "starter_ygo").slice(0, 20);
+        const owned = ALL_CARDS.filter(card => card.enabled !== false && card.series !== "starter_ygo").slice(0, 20);
         const profile = ownedProfile(owned);
         const suggested = buildSuggestedDeck({ collection: profile, cardDatabase: ALL_CARDS, size: 40 });
         assert.equal(suggested.length, 40, `应为40张，实际${suggested.length}`);

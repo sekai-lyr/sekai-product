@@ -1,6 +1,8 @@
 package com.sekai.learn.service;
 
+import com.sekai.learn.model.CoinLog;
 import com.sekai.learn.model.User;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -12,4 +14,5 @@ public interface UserService {
     Map<String, Object> getUserStats(Long userId);
     Map<String, Object> checkin(Long userId);
     User addExp(Long userId, int exp);
+    List<CoinLog> getCoinLogs(Long userId);
 }

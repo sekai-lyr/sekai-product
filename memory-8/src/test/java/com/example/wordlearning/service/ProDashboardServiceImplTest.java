@@ -13,9 +13,9 @@ import com.example.wordlearning.repository.FavoriteWordRepository;
 import com.example.wordlearning.repository.LearningStatusRepository;
 import com.example.wordlearning.repository.StudyRecordRepository;
 import com.example.wordlearning.repository.UserWordRepository;
-import com.example.wordlearning.repository.WordRepository;
 import com.example.wordlearning.repository.WrongWordRepository;
 import com.example.wordlearning.service.impl.ProDashboardServiceImpl;
+import com.example.wordlearning.service.RandomWordPicker;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,13 +39,13 @@ class ProDashboardServiceImplTest {
     private UserWordRepository userWordRepository;
 
     @Mock
-    private WordRepository wordRepository;
-
-    @Mock
     private FavoriteWordRepository favoriteWordRepository;
 
     @Mock
     private StudyRecordRepository studyRecordRepository;
+
+    @Mock
+    private RandomWordPicker randomWordPicker;
 
     private ProDashboardService proDashboardService;
 
@@ -56,9 +56,9 @@ class ProDashboardServiceImplTest {
                 learningStatusRepository,
                 wrongWordRepository,
                 userWordRepository,
-                wordRepository,
                 favoriteWordRepository,
-                studyRecordRepository
+                studyRecordRepository,
+                randomWordPicker
         );
     }
 

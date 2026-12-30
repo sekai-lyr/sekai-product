@@ -83,6 +83,11 @@
         WHERE id = #{id}
     </delete>
 
+    <delete id="deleteBySeriesId" parameterType="java.lang.Long">
+        DELETE FROM sekai_dataobject_anime_character
+        WHERE series_id = #{seriesId}
+    </delete>
+
     <insert id="insert"
             parameterType="com.sekai.dataobject.dataobject.SekaiDataObjectCharacterDO"
             useGeneratedKeys="true"

@@ -1,0 +1,148 @@
+/* Card-first library and compact lobby hierarchy, scoped to the game shell. */
+body#sekai-game .game-shell .collection-layout .filter-bar { grid-template-columns:minmax(150px,1.6fr) repeat(2,minmax(95px,1fr)); background:var(--panel); border-color:var(--line); }
+body#sekai-game .game-shell .collection-layout .filter-bar .search-control { grid-column:1 / -1; }
+.collection-view-tools { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.collection-size-control { display:inline-flex; padding:3px; gap:3px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+body#sekai-game .game-shell .collection-size-control button { border:0; background:transparent; color:var(--text-3); padding:6px 10px; font-size:11px; border-radius:3px; min-height:30px; }
+body#sekai-game .game-shell .collection-size-control button[aria-pressed="true"] { background:var(--accent); color:var(--bg,#101423); }
+body#sekai-game .game-shell .collection-layout[data-card-size="standard"] .collection-grid { grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:12px; }
+body#sekai-game .game-shell .collection-grid .catalog-card.is-current { border-color:var(--gold,#e0c18c); outline:2px solid var(--gold,#e0c18c); outline-offset:2px; box-shadow:0 8px 24px #0006; }
+body#sekai-game .game-shell .collection-detail { border-radius:10px; scrollbar-width:thin; scrollbar-color:var(--accent) transparent; }
+body#sekai-game .game-shell .collection-detail .detail-copy { padding:16px; }
+body#sekai-game .game-shell .collection-detail .detail-copy h2 { font-size:19px; line-height:1.5; overflow-wrap:anywhere; }
+body#sekai-game .game-shell .collection-detail .detail-stats > div { border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; padding:10px 4px; }
+body#sekai-game .game-shell .collection-detail .detail-art-wide { width:min(100%,300px); }
+body#sekai-game .game-shell .lobby-sub { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+body#sekai-game .game-shell .lobby-sub > .lobby-adventure { grid-column:auto; min-width:0; flex-direction:row; align-items:center; gap:10px; padding:12px; border-radius:6px; }
+body#sekai-game .game-shell .lobby-adventure svg { flex-shrink:0; }
+body#sekai-game .game-shell .lobby-adventure strong { font-weight:500; letter-spacing:.04em; }
+body#sekai-game .game-shell .lobby-sub .lobby-deck { grid-column:1 / -1; border-radius:6px; }
+body#sekai-game .game-shell .lobby-battle { min-height:90px; border-radius:8px; }
+body#sekai-game .game-shell .lobby-battle strong { font-size:25px; }
+body#sekai-game .game-shell .lobby-daily { border-radius:6px; }
+body#sekai-game .game-shell .lobby-change { border-radius:5px; }
+body#sekai-game .game-shell :is(.collection-size-control button,.lobby-adventure,.lobby-battle,.lobby-deck):focus-visible { outline:2px solid var(--accent-2); outline-offset:3px; }
+@media(max-width:700px) { .collection-results { flex-wrap:wrap; align-items:flex-start; } .collection-view-tools { width:100%; justify-content:space-between; gap:8px; } body#sekai-game .game-shell .collection-layout .filter-bar { grid-template-columns:repeat(2,minmax(0,1fr)); } body#sekai-game .game-shell .collection-layout[data-card-size="standard"] .collection-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } body#sekai-game .game-shell .collection-layout[data-card-size="standard"] .catalog-stats { display:none; } body#sekai-game .game-shell .lobby-sub > .lobby-adventure { padding:10px; } body#sekai-game .game-shell .lobby-battle { min-height:74px; } body#sekai-game .game-shell .lobby-battle strong { font-size:22px; } }
+/* Menu surfaces use the selected skin. The match has its own HUD. */
+html[data-site-theme] :is(#auth-screen,#app-shell,#modal-root) {
+    --title-face:"Songti SC","STSong","SimSun",serif;
+    --edge:color-mix(in srgb,var(--site-accent) 30%,var(--site-line));
+    --paper:color-mix(in srgb,var(--site-panel-strong) 94%,transparent);
+    --muted:color-mix(in srgb,var(--site-text) 68%,var(--site-bg));
+}
+html[data-site-theme] body#sekai-game #auth-screen {
+    background:linear-gradient(100deg,#070d22dc, #0c11243b 58%,#080b1eab),url("../assets/duel-scenes/moon-shrine.webp") center/cover;
+}
+#sekai-game #auth-screen .auth-ignition { background:none; }
+#sekai-game #auth-screen .auth-ignition-copy strong {
+    font:700 clamp(32px,4vw,68px)/1.25 var(--title-face); letter-spacing:.04em; color:#fff5dc;
+    text-shadow:0 5px 24px #000b;
+}
+#sekai-game #auth-screen .auth-ignition-copy :is(p,.eyebrow,.auth-ignition-code) { color:#fff0cd; text-shadow:0 2px 6px #070715; }
+#sekai-game #auth-screen .auth-ignition-card { border:1px solid #ffe6ae; border-radius:9px; box-shadow:0 25px 45px #06081bab; }
+#sekai-game #auth-screen .auth-panel {
+    background:var(--paper); border:1px solid var(--edge); border-top:3px solid var(--site-accent);
+    border-radius:4px 4px 20px 20px; box-shadow:0 28px 70px #03051666;
+}
+#sekai-game #auth-screen .auth-panel :is(.auth-panel-copy,.auth-field span,.auth-panel-footer,.auth-brand small) { color:var(--muted); }
+#sekai-game #auth-screen .auth-panel .auth-panel-title { font-family:var(--title-face); letter-spacing:.08em; }
+#sekai-game #auth-screen .auth-submit, #sekai-game #app-shell .primary-action {
+    color:var(--site-on-accent); background:var(--site-accent); border:1px solid var(--edge); border-radius:6px; box-shadow:none;
+}
+#sekai-game #auth-screen .auth-submit small { color:inherit; }
+#sekai-game #app-shell[data-page=shop] { --vista:url("../assets/duel-scenes/aurora-palace.webp"); }
+#sekai-game #app-shell[data-page=artshop] { --vista:url("../assets/duel-scenes/sakura-academy.webp"); }
+#sekai-game #app-shell[data-page=collection] { --vista:url("../assets/duel-scenes/abyssal-temple.webp"); }
+#sekai-game #app-shell[data-page=decks] { --vista:url("../assets/duel-scenes/gothic-castle.webp"); }
+#sekai-game #app-shell[data-page=rules] { --vista:url("../assets/duel-scenes/moon-shrine.webp"); }
+#sekai-game #app-shell[data-page=settings] { --vista:url("../assets/duel-scenes/spirit-forest.webp"); }
+html[data-site-theme] #sekai-game #app-shell:not([data-page=home]) {
+    background:linear-gradient(110deg,var(--site-bg) 4%,color-mix(in srgb,var(--site-bg) 76%,transparent) 74%,color-mix(in srgb,var(--site-bg) 90%,transparent)),var(--vista,none) center/cover;
+}
+#sekai-game #app-shell :is(.topbar,.sidebar) {
+    color:var(--text); background:var(--paper); border:0; border-radius:0; box-shadow:0 6px 24px #03071b18;
+}
+#sekai-game #app-shell .topbar { border-bottom:1px solid var(--edge); }
+#sekai-game #app-shell .sidebar { border-top:1px solid var(--edge); }
+#sekai-game #app-shell .nav-item { color:var(--muted); border:0; border-radius:0; box-shadow:none; }
+#sekai-game #app-shell .nav-item:is(.active,:hover) {
+    color:var(--text); background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent);
+}
+#sekai-game #app-shell .nav-item.active::after { left:20%; right:20%; bottom:0; height:3px; background:var(--accent); box-shadow:none; }
+#sekai-game #app-shell :is(.currency-chip,.profile-chip,.rank-chip,.hud-rail button) {
+    color:var(--text); border:1px solid var(--line); background:var(--panel); box-shadow:none; border-radius:8px;
+}
+#sekai-game #app-shell .lobby-battle {
+    color:#251b13; background:linear-gradient(110deg,#fff1cc,#eac181);
+    border:1px solid #ffebbf; border-radius:5px 18px 5px 5px; box-shadow:0 12px 30px #130c213d;
+}
+#sekai-game #app-shell .lobby-battle :is(strong,small,svg) { color:inherit; text-shadow:none; }
+#sekai-game #app-shell .lobby-battle strong { font-family:var(--title-face); letter-spacing:.12em; }
+#sekai-game #app-shell .lobby-character-name { padding-left:16px; border-left:2px solid #ffe1ac; text-shadow:0 2px 8px #050912; }
+#sekai-game #app-shell .lobby-actions :is(.lobby-daily,.lobby-deck,.lobby-adventure) {
+    background:var(--paper); border:1px solid var(--edge); border-radius:6px; box-shadow:0 6px 16px #07081526; color:var(--text);
+}
+#sekai-game #app-shell .lobby-actions :is(.lobby-daily,.lobby-deck,.lobby-adventure) strong { color:var(--text); }
+#sekai-game #app-shell .lobby-actions :is(.lobby-daily,.lobby-deck,.lobby-adventure) small { color:var(--muted); font-size:11px; }
+#sekai-game #app-shell :is(.screen-heading,.skin-shop-heading,.recruit-heading) h1 {
+    font:700 clamp(26px,3vw,44px)/1.18 var(--title-face); letter-spacing:.08em; text-shadow:none; color:var(--text);
+}
+#sekai-game #app-shell .recruit-heading h1 { color:#fff2cf; text-shadow:0 3px 14px #060915; }
+#sekai-game #app-shell :is(.screen-heading,.skin-shop-heading) .eyebrow { color:var(--accent); letter-spacing:.19em; }
+#sekai-game #app-shell :is(.screen-heading,.skin-shop-heading) p { color:var(--muted); }
+#sekai-game #app-shell :is(.screen-heading,.skin-shop-heading)>div:first-child { padding-inline-start:16px; border-inline-start:3px solid var(--accent); }
+#sekai-game #app-shell :is(.collection-browser,.collection-detail,.deck-workspace,.deck-source,.manual-index,.manual-pages .rule-panel,.settings-panel,.skin-product,.recruit-pools) {
+    background:var(--paper); color:var(--text); border:1px solid var(--edge); border-radius:10px; box-shadow:0 12px 36px #04092014;
+}
+#sekai-game #app-shell :is(.collection-detail,.deck-workspace,.manual-index,.recruit-pools) { border-top:3px solid var(--accent); }
+#sekai-game #app-shell :is(.manual-index,.rule-panel,.settings-panel,.recruit-pools,.skin-product-copy) h2 { font-family:var(--title-face); letter-spacing:.05em; }
+#sekai-game #app-shell :is(.setting-row,.deck-list-item,.skin-product-copy) { border-color:var(--line); }
+#sekai-game #app-shell :is(.setting-row,.deck-list-item,.recruit-pool-item,.manual-index button):hover { background:color-mix(in srgb,var(--accent) 10%,var(--panel)); color:var(--text); }
+#sekai-game #app-shell :is(.deck-filter-btn,.recruit-pool-item,.manual-index button).active {
+    color:var(--text); background:color-mix(in srgb,var(--accent) 15%,var(--panel-strong)); box-shadow:inset 3px 0 var(--accent);
+}
+#sekai-game #app-shell .settings-portrait { border-radius:10px; border:1px solid var(--edge); box-shadow:none; }
+#sekai-game #app-shell .rule-panel p { line-height:1.85; color:var(--text-2); }
+#sekai-game #app-shell :is(.skin-product,.catalog-card,.lobby-adventure,.lobby-deck):hover { border-color:var(--accent); box-shadow:var(--site-shadow); }
+#sekai-game:not(.battle-active) #modal-root .modal-panel {
+    border:1px solid var(--edge); border-top:3px solid var(--site-accent); border-radius:10px; box-shadow:0 22px 64px #04071666;
+}
+#sekai-game:not(.battle-active) #modal-root .modal-panel h2 { font-family:var(--title-face); }
+#sekai-game :is(#app-shell,#auth-screen) :focus-visible { outline:2px solid var(--site-accent); outline-offset:3px; }
+@media(max-width:700px) {
+    #sekai-game #app-shell :is(.screen-heading,.skin-shop-heading,.recruit-heading) h1 { font-size:23px; }
+    #sekai-game #app-shell :is(.screen-heading,.skin-shop-heading)>div:first-child { padding-inline-start:9px; }
+    #sekai-game #app-shell .lobby-character-name { padding-left:8px; }
+    #sekai-game #app-shell .lobby-actions :is(.lobby-deck,.lobby-adventure) small { font-size:10px; }
+}
+#sekai-game #app-shell .recruit-pool-item { border-color:var(--line); border-radius:6px; background:var(--panel); color:var(--text); }
+#sekai-game #app-shell .recruit-pools :is(p,small) { color:var(--muted); }
+
+/* Keep the sign-in form above the full-screen particle layer. */
+#sekai-game #auth-screen .auth-ignition-copy { max-width:100%; min-width:0; container-type:inline-size; }
+#sekai-game #auth-screen .auth-ignition-copy strong {
+    font-size:min(4vw,18cqi,68px); word-break:keep-all; line-height:1.28;
+}
+
+#sekai-game #auth-screen.has-phoenix {
+    background:radial-gradient(ellipse at 36% 42%,#19133799,transparent 58%),
+        linear-gradient(#030719bc,#050718ed),url("../assets/duel-scenes/moon-shrine.webp") center/cover;
+}
+#sekai-game #auth-screen.has-phoenix .auth-ignition { z-index:1; }
+#sekai-game #auth-screen.has-phoenix .auth-card-orbit { visibility:hidden; pointer-events:none; }
+#sekai-game #auth-screen.has-phoenix .auth-ignition-copy { padding-bottom:3vh; text-shadow:0 2px 10px #05071c; }
+@media (min-width:760px) {
+    #sekai-game #auth-screen.has-phoenix .auth-ignition {
+        display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,26vw,440px);
+        grid-template-rows:auto; align-items:center; padding:clamp(20px,4vw,70px);
+    }
+    #sekai-game #auth-screen.has-phoenix .auth-panel { grid-area:1 / 2; width:100%; align-self:center; }
+    #sekai-game #auth-screen.has-phoenix .auth-card-orbit { display:none; }
+    #sekai-game #auth-screen.has-phoenix .auth-ignition-copy { grid-area:1 / 1; align-self:end; width:100%; }
+    #sekai-game #auth-screen.has-phoenix .auth-ignition-copy strong { font-size:clamp(25px,3.3vw,58px); }
+    #sekai-game #auth-screen.has-phoenix .auth-ignition-code { display:none; }
+}
+@media (max-width:759px) {
+    #sekai-game #auth-screen.has-phoenix .auth-ignition { display:flex; flex-direction:column; justify-content:flex-start; }
+    #sekai-game #auth-screen.has-phoenix .auth-card-orbit { order:-1; min-height:53vw; flex:none; }
+}

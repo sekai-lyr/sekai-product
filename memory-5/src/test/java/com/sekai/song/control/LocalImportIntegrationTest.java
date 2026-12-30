@@ -45,7 +45,8 @@ class LocalImportIntegrationTest {
         assertEquals("[00:01.000]测试歌词",jdbc.queryForObject("SELECT lyric_text FROM sekai_song_track WHERE id=?",String.class,songId));
         String html=mvc.perform(get("/playlists/"+playlistId).session(session)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(html.contains("导入测试歌曲"));
-        String songsHtml=mvc.perform(get("/songs").param("keyword","导入测试歌曲").session(session)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        // 歌曲库页面已下线：改用全局搜索验证导入的歌曲可见
+        String songsHtml=mvc.perform(get("/search").param("q","导入测试歌曲").session(session)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(songsHtml.contains("导入测试歌曲"));
         mvc.perform(get("/player/"+songId).session(session)).andExpect(status().isOk())
                 .andExpect(model().attribute("playbackPage",true))

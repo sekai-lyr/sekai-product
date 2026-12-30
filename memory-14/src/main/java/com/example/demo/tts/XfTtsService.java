@@ -56,7 +56,7 @@ public class XfTtsService {
         }
 
         String websocketUrl = buildWebSocketUrl();
-        logger.info("TTS WebSocket URL: {}", websocketUrl);
+        logger.info("Connecting to TTS WebSocket service");
 
         String requestBody = buildRequestBody(text);
         logger.debug("TTS request body length: {}", requestBody.length());

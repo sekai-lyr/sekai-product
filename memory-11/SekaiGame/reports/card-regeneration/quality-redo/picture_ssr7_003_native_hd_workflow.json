@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Skadi the Corrupting Heart from Arknights, an adult woman with very long flowing silver-white hair and vivid crimson eyes, wearing a small black headpiece and an elegant crimson and black evening gown, black gloves and fine silver jewelry. A lonely singer at a midnight banquet inside a vast partially submerged gothic palace beneath the ocean. She stands in calm side profile near the left third of the image, her gloved hands gently holding a silver chalice at waist level, head turned just enough to see her red eyes. Long white hair drifts horizontally in the slow current. A curving deserted banquet table recedes through the right side, dark polished silver, crystal goblets and scarlet coral, tall arched windows reveal immense shadowy sea creatures and shafts of teal moonlight through deep water. Tiny luminous plankton, drowned white roses, reflections in wet black marble. Dramatic deep crimson versus cold petrol teal, sharply controlled lost-and-found ink edges, intricate gothic fashion, subtle expressive brushwork, highly finished dark fantasy anime illustration. Face, hands, gown embroidery and crystal reflections carefully resolved, dense environmental detail with clear hierarchy, no frontal reaching pose, no weapon. Cinematic vertical composition with immense architectural depth. Full bleed 2:3, no text, no card frame, no logo."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612020202,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_003_native_hd"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.6
+    }
+  }
+}

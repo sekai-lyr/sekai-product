@@ -1,0 +1,52 @@
+/* 随行页面：触控、刘海安全区、键盘焦点及小屏重排。 */
+.live-travel{margin-bottom:24px;scroll-margin-top:90px}
+.live-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.live-title .st-eyebrow{margin:0}
+.live-title h2{font-size:clamp(22px,5vw,30px)}
+.live-travel button,.live-travel input,.live-travel summary{min-height:48px;font-size:17px;touch-action:manipulation}
+.live-travel button{white-space:normal;line-height:1.4}
+.live-travel :focus-visible{outline:3px solid #ffd36c;outline-offset:4px}
+.live-travel button:disabled{opacity:.55;cursor:wait}
+.live-travel summary{display:list-item;cursor:pointer;padding:12px 8px;font-weight:600}
+.live-travel details{border-top:1px solid #52637a;margin-top:12px;padding:4px}
+.live-travel details[open]>summary{color:#a9d7ff}
+.live-travel label{min-width:0;flex:1}
+.live-travel input{width:100%;min-width:0}
+.live-travel .check{padding:12px 0;align-items:flex-start}
+.live-travel .check input{width:24px;height:24px;min-height:24px;flex:none;margin-top:3px}
+.live-current{background:#17304c;border-left:4px solid #8fc1e8;padding:16px;border-radius:10px;margin:16px 0}
+.live-travel [hidden]{display:none!important}
+.live-current .live-target{font-size:16px;font-weight:400;color:#c2ccd5}
+.live-current h3{margin:0;font-size:16px;color:#c2ccd5}
+.live-current p{font-size:clamp(19px,4.5vw,25px);font-weight:600}
+#liveStatus{font-weight:600;margin-top:12px}
+#liveNotice,#liveMapLegend{font-size:15px;color:#c2ccd5}
+#liveMap{width:100%;display:block;background:#10223c;border-radius:12px}
+#liveVideo{display:block;width:100%;max-height:50vh;background:#10223c;border-radius:12px;object-fit:contain}
+#liveVideo:not([data-preview]){display:none}
+.live-output{white-space:pre-wrap;overflow-wrap:anywhere}
+.live-travel ol{padding-left:30px}
+.live-travel li{margin:12px 0}
+.live-inline{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.live-actions{display:flex;gap:10px;margin-top:20px}
+.live-actions button{flex:1;min-width:0}
+@media(max-width:640px){
+ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+ .st-main{padding:20px 12px 30px}
+ .st-top{position:static;align-items:flex-start;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px}
+ .st-nav{gap:2px}
+ .st-nav a{padding:10px;font-size:14px}
+ .st-hero{margin-bottom:18px}
+ .st-hero p{font-size:16px}
+ .lab-card{padding:16px}
+ .lab-grid{grid-template-columns:minmax(0,1fr)}
+ .lab-card input,.lab-card textarea,.lab-card select{font-size:17px}
+ .live-title{align-items:flex-start}
+ .live-title button{max-width:100px}
+ .live-travel form{flex-direction:column;align-items:stretch}
+ .live-travel form>*{width:100%}
+ .live-actions{position:fixed;z-index:30;bottom:0;left:0;right:0;margin:0;background:#0d1f3c;border-top:1px solid #52637a;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+ .live-actions button{margin:0;min-height:56px;padding:10px 4px;font-size:17px}
+ .live-travel{scroll-margin-top:12px}
+ .live-travel :is(input,button,summary){scroll-margin-bottom:120px}
+}

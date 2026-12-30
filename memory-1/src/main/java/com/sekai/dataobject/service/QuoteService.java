@@ -25,4 +25,8 @@ public interface QuoteService {
     boolean update(Quote quote);
 
     boolean delete(Long id);
+
+    boolean deleteBySeriesId(Long seriesId);
+
+    boolean clearCharacterId(Long characterId);
 }

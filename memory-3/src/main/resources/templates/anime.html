@@ -36,7 +36,7 @@
         </section>
 
         <div class="content-grid">
-            <form class="form-card" action="/anime/add" method="post">
+            <form class="form-card" th:action="@{/anime/add}" method="post">
                 <input type="hidden" name="returnTo" th:value="@{/anime(keyword=${keyword}, page=${currentPage}, mode=${viewMode}, sort=${sortOrder})}">
                 <h3>快速添加番剧</h3>
                 <p class="form-hint">输入番剧名称或季数（例如“排球少年 第一季”），点击“匹配资料”，核对候选的封面、日期和集数后保存。</p>
@@ -51,7 +51,7 @@
                 <div class="form-group"><label for="add-tags">标签</label><input id="add-tags" name="tags" type="text"></div>
                 <div class="form-group"><label for="add-release">上映/开播日期</label><input id="add-release" name="releaseDate" type="date"></div>
                 <div class="form-group"><label for="add-total">总集数</label><input id="add-total" name="totalEpisodes" type="number" min="0"></div>
-                <div class="form-group"><label for="score">我的评价</label><select id="score" name="score" required><option value="10">5 星</option><option value="8">4 星</option><option value="6">3 星</option><option value="4">2 星</option><option value="2">1 星</option></select></div>
+                <div class="form-group"><label for="score">我的评价</label><select id="score" name="score"><option value="">暂不评分</option><option value="10">5 星</option><option value="8">4 星</option><option value="6">3 星</option><option value="4">2 星</option><option value="2">1 星</option></select></div>
                 <button class="primary-btn" type="submit">保存番剧</button>
             </form>
 
@@ -135,6 +135,7 @@
                                 <div class="form-group">
                                     <label th:for="'edit-status-' + ${anime.id}">观看状态</label>
                                     <select th:id="'edit-status-' + ${anime.id}" name="status">
+                                        <option value="未标记" th:selected="${anime.status == null or anime.status == '未标记'}">未标记</option>
                                         <option value="想看" th:selected="${anime.status == '想看'}">想看</option>
                                         <option value="在看" th:selected="${anime.status == '在看'}">在看</option>
                                         <option value="看完" th:selected="${anime.status == '看完'}">看完</option>

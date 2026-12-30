@@ -39,6 +39,7 @@
             <div class="server-message error" role="alert" th:if="${error}" th:text="${error}"></div>
 
             <form th:action="@{/user/register}" action="/user/register" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <label class="field">
                     <span>用户名</span>
                     <input id="userName" type="text" name="userName" placeholder="例如 sekai_player" autocomplete="username" required>
@@ -50,7 +51,7 @@
                 <label class="field">
                     <span>密码</span>
                     <div class="input-wrap">
-                        <input id="password" type="password" name="password" placeholder="至少 6 位" autocomplete="new-password" required>
+                        <input id="password" type="password" name="password" placeholder="至少 8 位" autocomplete="new-password" required>
                         <button class="password-toggle" id="passwordToggle" type="button" aria-controls="password" aria-pressed="false">显示</button>
                     </div>
                 </label>

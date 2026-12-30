@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface Live2DChatConfigMapper {
     Live2DChatConfigDO getByModelId(Long modelId);
+    Live2DChatConfigDO getDefault();
     int insert(Live2DChatConfigDO config);
     int update(Live2DChatConfigDO config);
 }

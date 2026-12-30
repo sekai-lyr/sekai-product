@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="zh-CN">
+<html data-show="draw" lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <base href="../">
     <title>世界回响 · 演出预览</title>
     <link rel="stylesheet" href="css/style.css?v=2.3.0-echo">
+    <link rel="stylesheet" href="css/summon-cinema.css?v=1.0.0">
     <style>
         body { background:#f7f1e9; color:#58495d; font-family:system-ui,sans-serif; }
         main { max-width:640px; margin:12vh auto; padding:24px; }
@@ -15,6 +16,8 @@
         select,button { padding:12px 20px; background:white; color:#58495d; border:1px solid #bba6b8; border-radius:4px; }
         #preview-message { min-height:2em; }
     </style>
+<script defer src="/js/astral-orbit.js?v=3"></script>
+<link rel="stylesheet" href="/css/showcase.css?v=1">
 </head>
 <body>
     <main>
@@ -29,14 +32,27 @@
         <p id="preview-message" role="status"></p>
     </main>
     <div class="modal-root" id="modal-root"></div>
+    <div class="overlay" id="detail-overlay">
+        <div class="detail-panel"><div id="detail-card-display"></div><div class="detail-info"><div class="detail-name" id="detail-name"></div><div class="detail-type" id="detail-type"></div><div class="detail-desc" id="detail-desc"></div><button class="secondary-action" data-detail-close>关闭详情</button></div></div>
+    </div>
     <script type="module">
         import { CardGameApp } from './js/app.js?v=2.3.0-echo';
         import { ALL_CARDS, hydrateCardArt } from './js/catalog.js?v=1.8.6-original';
         const app = Object.create(CardGameApp.prototype);
         app.modalRoot = document.getElementById('modal-root');
         app.collection = { settings: {} };
+        app.renderShop = () => {};
+        app.modalRoot.addEventListener('click', event => {
+            if (event.target === app.modalRoot || event.target.closest('[data-close-modal]')) app.closeModal();
+        });
+        document.getElementById('detail-overlay').addEventListener('click', event => {
+            if (event.target.id === 'detail-overlay' || event.target.closest('[data-detail-close]')) {
+                document.getElementById('detail-overlay').classList.remove('active');
+                document.body.classList.remove('battle-modal-open');
+            }
+        });
         app.showPackResults = (reveals, count) => {
-            app.closeModal();
+            CardGameApp.prototype.showPackResults.call(app, reveals, count);
             document.getElementById('preview-message').textContent = `演出结束：${count} 张卡牌（仅预览）`;
             document.getElementById('play').focus();
         };

@@ -1,5 +1,7 @@
 package com.youkeda.application.ebusiness.param;
 
+import java.util.List;
+
 public class BasePageParam {
 
     private int pagination = 1;
@@ -7,6 +9,12 @@ public class BasePageParam {
     private int pageSize = 10;
 
     private Long userId;
+
+    private String keyword;
+
+    private String sort;
+
+    private List<Long> categoryIds;
 
     public int getPagination() {
         return pagination;
@@ -38,6 +46,30 @@ public class BasePageParam {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+
+    public String getKeyword() {
+        return keyword;
+    }
+
+    public void setKeyword(String keyword) {
+        this.keyword = keyword;
+    }
+
+    public String getSort() {
+        return sort;
+    }
+
+    public void setSort(String sort) {
+        this.sort = sort;
+    }
+
+    public List<Long> getCategoryIds() {
+        return categoryIds;
+    }
+
+    public void setCategoryIds(List<Long> categoryIds) {
+        this.categoryIds = categoryIds;
     }
 
     public int getStart() {

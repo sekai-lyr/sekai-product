@@ -2,6 +2,7 @@
 // over a mobile tunnel fans out into dozens of requests and can leave the auth
 // screen waiting before the application module is evaluated.
 import { createTimeline, splitText, stagger, waapi } from "./vendor/anime.esm.js";
+import { createSummonScene, SUMMON_INTRO_MS } from "./summon-scene.js";
 import { ELEMENT_NAMES } from "./cards.js";
 import { cardArtHtml } from "./card-view.js";
 
@@ -31,7 +32,7 @@ const PACK_TIMING = Object.freeze({
 const REDUCED_PACK_TIMING = Object.freeze({ cardStagger: 0, total: 0, tear: 0, reveal: 0 });
 
 // 稀有度 → 色彩（pjsk 式：用颜色预告稀有度，抽卡前先给一道对应色的全屏闪光）
-const RARITY_COLOR = { N: "#9aa3b2", R: "#5b8bff", SR: "#c77dff", SSR: "#ffd66e", UR: "#ff86e0" };
+const RARITY_COLOR = { N: "#9aa3b2", R: "#5b8bff", SR: "#c77dff", SSR: "#ffd66e", UR: "#ff86e0", PR: "#78ead6" };
 // 属性 → 色彩（SSR/UR 全屏接管时把整屏染成该卡属性色）
 const ATTR_COLOR = {
     fire: "#ff6b3d", water: "#46aaff", wind: "#6ef0aa",
@@ -500,6 +501,8 @@ export function playPackOverload(root, options = {}) {
     timeline.call(() => {
         root.classList.remove("is-pack-opening");
         root.classList.add("is-pack-open");
+        const status = root.querySelector(".echo-phase");
+        if (status) status.textContent = "招募完成";
         onComplete();
     }, isSpotlight ? 2320 : 1720);
     timeline.play();
@@ -524,7 +527,7 @@ export function playDimensionRecruitment(root, options = {}) {
     if (!root) return noopHandle();
     const onComplete = typeof options.onComplete === "function" ? options.onComplete : () => {};
     const highest = options.highestRarity || "N";
-    const high = highest === "SSR" || highest === "UR";
+    const high = highest === "SSR" || highest === "UR" || highest === "PR";
     const reduced = options.reducedMotion === true || prefersReducedMotion(root);
     const all = selector => [...root.querySelectorAll(selector)];
     const cards = all(".pack-flip-card");
@@ -536,8 +539,10 @@ export function playDimensionRecruitment(root, options = {}) {
     const finish = () => {
         if (cancelled || complete) return;
         complete = true;
-        root.classList.remove("is-recruiting");
+        root.classList.remove("is-recruiting", "is-front-scene", "is-showing-feature");
         root.classList.add("is-pack-open");
+        const status = root.querySelector(".echo-phase");
+        if (status) status.textContent = "招募完成";
         onComplete();
     };
     root.classList.add("is-recruiting");
@@ -551,69 +556,74 @@ export function playDimensionRecruitment(root, options = {}) {
         finish();
         return noopHandle();
     }
+    const canvas = root.querySelector(".echo-scene");
+    const attribute = options.heroCard?.attribute || options.heroCard?.element;
+    const accent = attribute && ATTR_COLOR[attribute];
+    root.style.setProperty("--echo-element", accent || finalColor);
+    const scene = canvas ? createSummonScene(canvas, accent || finalColor, high, attribute, cards.length, root.querySelector(".melody-reveal-picture img")) : null;
     const timeline = createTimeline({ autoplay: false, defaults: { ease: "outCubic" } });
     const shot = (selector, params, time) => {
         const elements = all(selector);
         if (elements.length) timeline.add(elements, params, time);
     };
-    // Opening: an illustrated character and a moving musical staff share the frame.
-    shot(".melody-opening", { opacity: [0, 1], duration: 380 }, 0);
-    shot(".melody-host", { translateX: ["-12vw", "0vw"], rotate: [-5, -2], opacity: [0, 1], duration: 1250 }, 100);
-    shot(".melody-host-shadow", { translateX: ["-5vw", "0vw"], opacity: [0, .22], duration: 1500 }, 100);
-    shot(".melody-title", { translateY: [24, 0], opacity: [0, 1], duration: 800 }, 360);
-    shot(".melody-staff", { translateX: ["-18vw", "0vw"], opacity: [0, .75], duration: 1600 }, 300);
-    shot(".melody-petals i", { translateY: [100, -120], translateX: [0, 100], rotate: [0, 160], opacity: [0, .8, 0], delay: stagger(60), duration: 5700, ease: "linear" }, 0);
-    // Each element has an organic silhouette and its own route toward the note.
-    shot(".melody-gather", { opacity: [0, 1], duration: 220 }, 1100);
-    shot(".melody-title", { opacity: [1, 0], duration: 450 }, 1150);
-    all(".melody-element").forEach((element, index) => {
-        const angle = (index * 60 - 90) * Math.PI / 180;
-        const x = Math.cos(angle) * 25;
-        const y = Math.sin(angle) * 25;
-        timeline.add(element, { translateX: [`${x * 1.4}vmin`, `${x}vmin`], translateY: [`${y * 1.4}vmin`, `${y}vmin`], scale: [.3, 1], opacity: [0, 1], rotate: [-25, 0], duration: 650 }, 1100 + index * 70);
-        timeline.add(element, { translateX: "0vmin", translateY: "0vmin", scale: [1, .08], opacity: [1, 0], duration: 600, ease: "inCubic" }, 2140 + index * 55);
-    });
-    shot(".melody-orb", { scale: [0, 1.12, 1], opacity: [0, 1], duration: 750 }, 2250);
-    shot(".melody-opening", { opacity: [1, 0], scale: [1, 1.06], duration: 550 }, 2460);
-    shot(".melody-gather", { scale: [1, 1.5], opacity: [1, 0], duration: 460, ease: "inCubic" }, 2920);
-    // A card follows a broad curved flight through a pastel sky.
-    shot(".melody-flight", { opacity: [0, 1], duration: 450 }, 2900);
-    shot(".melody-cloud", { translateX: ["8vw", "-24vw"], scale: [1, 1.2], duration: 2500, ease: "inCubic" }, 2900);
-    shot(".melody-flying-card", { translateX: ["-35vw", "-9vw", "14vw"], translateY: ["18vh", "-8vh", "-3vh"], rotate: [-32, 14, 6], scale: [.25, .7, 1], opacity: [0, 1], duration: 1750, ease: "inOutCubic" }, 3050);
-    shot(".melody-trail", { scaleX: [0, 1.1], opacity: [0, .85], duration: 1300 }, 3120);
-    // Two cropped character shots punctuate the last beat before the card turns.
-    shot(".melody-cutins > div", { translateX: ["-110%", "0%"], opacity: [0, 1], delay: stagger(160), duration: 420 }, 3980);
-    shot(".melody-cutins", { translateX: ["0vw", "110vw"], duration: 420, ease: "inCubic" }, 4570);
-    if (high) {
-        // Start blue, then reveal the actual precomputed rarity on the final beat.
-        timeline.call(() => root.classList.add("is-upgraded"), 4790);
-        shot(".melody-flying-card", { scale: [1, .96, 1.13], rotate: [6, -4, 0], duration: 490 }, 4660);
-        shot(".melody-white", { opacity: [0, .8, 0], duration: 430 }, 4840);
+    const phase = label => { const el = root.querySelector(".echo-phase"); if (el) el.textContent = label; };
+    const revealAt = scene ? SUMMON_INTRO_MS : 0;
+    if (scene) {
+        root.classList.add("is-front-scene");
+        const clock = { milliseconds: 0 };
+        timeline.add(clock, {
+            milliseconds: [0, SUMMON_INTRO_MS], duration: SUMMON_INTRO_MS, ease: "linear",
+            onUpdate: () => scene.render(clock.milliseconds),
+        }, 0);
+        timeline.call(() => phase("星轨展开"), 1100);
+        timeline.call(() => phase("回响降临"), 4360);
+        timeline.call(() => { root.classList.add("is-upgraded"); phase("契约显现"); }, 6350);
+        shot(".echo-scene", { opacity: [1, 0], duration: 180 }, revealAt + 70);
     }
-    shot(".melody-flying-card", { scale: [1.1, 2.7], rotateY: [0, 180], opacity: [1, 0], duration: 580, ease: "inCubic" }, 5090);
-    shot(".melody-white", { opacity: [0, 1, 0], duration: 680 }, 5330);
-    shot(".melody-flight", { opacity: [1, 0], duration: 280 }, 5540);
-    // A full-viewport illustration, with a deliberately readable name and rarity.
-    shot(".melody-reveal", { opacity: [0, 1], duration: 240 }, 5530);
-    shot(".melody-reveal-picture", { translateX: ["9vw", "0vw"], scale: [1.1, 1], duration: 1200 }, 5540);
-    shot(".melody-reveal-echo", { translateX: ["-5vw", "0vw"], scale: [1.04, 1], duration: 1400 }, 5540);
-    shot(".melody-reveal-caption", { translateY: [35, 0], opacity: [0, 1], duration: 600 }, 5910);
-    const resultsAt = high ? 7700 : 7200;
-    shot(".melody-reveal", { opacity: [1, 0], translateY: [0, -24], duration: 450 }, resultsAt);
-    shot(".melody-result-title", { opacity: [0, 1], translateY: [12, 0], duration: 450 }, resultsAt + 250);
+    timeline.call(() => { root.classList.remove("is-front-scene"); phase("与你相遇"); }, revealAt);
+    shot(".melody-reveal", { opacity: [0, 1], duration: 220 }, revealAt);
+    shot(".echo-hero-halo", { scale: [.45, high ? 1.65 : 1.35], rotate: [-40, 15], opacity: [0, .65], duration: 1500 }, revealAt);
+    shot(".echo-reveal-sweep", { translateX: ["-120%", "160%"], opacity: [0, .65, 0], duration: 700, ease: "inOutCubic" }, revealAt + 100);
+    shot(".melody-reveal-caption > span", { scale: [1.35, 1], opacity: [0, 1], duration: 450 }, revealAt + 320);
+    shot(".melody-reveal-caption h2", { translateY: [28, 0], opacity: [0, 1], duration: 550 }, revealAt + 470);
+    shot(".melody-reveal-caption p", { translateY: [12, 0], opacity: [0, 1], duration: 450 }, revealAt + 650);
+    shot(".melody-reveal-caption", { opacity: [0, 1], duration: 200 }, revealAt + 250);
+    shot(".echo-stats", { translateX: [-22, 0], opacity: [0, 1], duration: 500 }, revealAt + 860);
+    timeline.call(() => {
+        root.classList.add("is-showing-feature");
+        options.onFeature?.();
+    }, revealAt + 1050);
+    shot(".echo-skills strong", { translateX: [-32, 0], opacity: [0, 1], delay: stagger(230), duration: 540 }, revealAt + 1120);
+    shot(".melody-reveal-echo", { scale: [1.16, 1], duration: high ? 4600 : 3400, ease: "outQuad" }, revealAt);
+    const resultsAt = revealAt + (high ? 4600 : 3400);
+    shot(".melody-reveal-picture", { scale: [1, 1.06], duration: high ? 3200 : 2000, ease: "inOutSine" }, revealAt + 1050);
+    shot(".melody-reveal", { opacity: [1, 0], duration: 350 }, resultsAt);
+    timeline.call(() => root.classList.remove("is-showing-feature"), resultsAt + 350);
+    timeline.call(() => phase("招募完成"), resultsAt + 300);
+    shot(".melody-result-title", { opacity: [0, 1], translateY: [12, 0], duration: 400 }, resultsAt + 250);
     if (cards.length) timeline.add(cards, {
         translateX: el => Number(el.dataset.packX || 0),
         translateY: el => Number(el.dataset.packY || 0),
-        scale: [.7, 1], opacity: [0, 1], delay: stagger(50), duration: 500,
+        scale: [.8, 1], opacity: [0, 1], delay: stagger(65), duration: 400,
     }, resultsAt + 260);
-    if (inners.length) timeline.add(inners, { rotateY: [0, 180], delay: stagger(65), duration: 500, ease: "inOutCubic" }, resultsAt + 550);
-    timeline.call(finish, resultsAt + 1200 + Math.max(0, cards.length - 1) * 65);
+    // Save the lead card for the last beat without changing the reward order.
+    const lead = cards.findIndex(card => card.dataset.featured === "true");
+    const revealOrder = inners.slice();
+    if (lead >= 0) revealOrder.push(...revealOrder.splice(lead, 1));
+    const lastBeat = resultsAt + 550 + Math.max(0, cards.length - 1) * 120;
+    if (inners.length) timeline.add(revealOrder, { rotateY: [0, 180], delay: stagger(120), duration: 620, ease: "inOutCubic" }, resultsAt + 550);
+    timeline.call(() => options.onReveal?.(), lastBeat + 300);
+    shot('.pack-flip-card[data-featured="true"]', { scale: [1, 1.065, 1], duration: 620 }, lastBeat + 260);
+    shot(".echo-card-name", { opacity: [0, 1], translateY: [6, 0], duration: 280 }, lastBeat + 380);
+    timeline.call(() => scene?.dispose(), revealAt + 260);
+    timeline.call(finish, lastBeat + 890);
     timeline.play();
     return {
         cancel() {
             cancelled = true;
             timeline.pause();
-            root.classList.remove("is-recruiting");
+            scene?.dispose();
+            root.classList.remove("is-recruiting", "is-front-scene", "is-showing-feature");
         },
         play() { if (!cancelled) timeline.play(); },
     };

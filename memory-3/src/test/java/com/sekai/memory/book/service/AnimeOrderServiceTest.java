@@ -21,7 +21,14 @@ class AnimeOrderServiceTest {
         jdbc = new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:order" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", ""));
         animeService = mock(AnimeService.class);
         service = new AnimeOrderService(jdbc, animeService);
-        service.initialize();
+        jdbc.execute("""
+                CREATE TABLE IF NOT EXISTS sekai_memory_book_anime_order (
+                    user_id BIGINT NOT NULL,
+                    anime_id BIGINT NOT NULL,
+                    position_index INT NOT NULL,
+                    PRIMARY KEY (user_id, anime_id)
+                )
+                """);
         anime = List.of(anime(1L), anime(2L), anime(3L));
         when(animeService.listByUserId(7L)).thenReturn(anime);
     }

@@ -23,6 +23,9 @@ public class WeatherResponse {
 
     private String updateTime;
 
+    /** 数据来源（心知天气 / Open-Meteo）。境外城市心知免费档不覆盖，会切到 Open-Meteo，标注出来便于排查。 */
+    private String provider;
+
     private CurrentWeather current;
 
     private List<ForecastDay> forecast;

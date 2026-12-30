@@ -12,6 +12,10 @@ import org.springframework.context.annotation.Configuration;
 public class AmapConfig {
 
     private String apiKey;
+    private String securitySecret;
+    private String jsApiKey;
+    public String getJsApiKey(){return jsApiKey;}
+    public void setJsApiKey(String value){jsApiKey=value;}
     private String baseUrl = "https://restapi.amap.com/v3";
     private String webNavBaseUrl = "https://uri.amap.com";
 
@@ -21,6 +25,14 @@ public class AmapConfig {
 
     public void setApiKey(String apiKey) {
         this.apiKey = apiKey;
+    }
+
+    public String getSecuritySecret() {
+        return securitySecret;
+    }
+
+    public void setSecuritySecret(String securitySecret) {
+        this.securitySecret = securitySecret;
     }
 
     public String getBaseUrl() {

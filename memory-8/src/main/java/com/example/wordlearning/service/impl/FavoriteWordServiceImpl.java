@@ -7,6 +7,7 @@ import com.example.wordlearning.repository.FavoriteWordRepository;
 import com.example.wordlearning.service.FavoriteWordService;
 import jakarta.transaction.Transactional;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,10 +19,14 @@ public class FavoriteWordServiceImpl implements FavoriteWordService {
     }
 
     @Override
-    public List<WordResponse> list(Long userId) {
-        return favoriteWordRepository.findByUserIdOrderByCreatedTimeDesc(userId).stream()
+    public List<WordResponse> list(Long userId, int page, int size) {
+        return favoriteWordRepository.findByUserIdOrderByCreatedTimeDesc(userId, pageRequest(page, size)).stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    private PageRequest pageRequest(int page, int size) {
+        return PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 500)));
     }
 
     @Override

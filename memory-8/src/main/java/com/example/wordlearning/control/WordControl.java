@@ -44,7 +44,7 @@ public class WordControl extends BaseControl {
 
     @PostMapping("/check")
     public ApiResponse<CheckAnswerResponse> check(@Valid @RequestBody CheckAnswerRequest request) {
-        return ApiResponse.success(wordService.checkAnswer(request));
+        return ApiResponse.success(wordService.checkAnswer(requireUserId(), request));
     }
 
     @GetMapping("/search")

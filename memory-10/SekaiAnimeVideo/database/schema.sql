@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS sekai_anime_mode_favorite (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO sekai_anime_mode_user (user_name, password, nick_name, avatar_url)
-VALUES ('sekai', '123456', 'Sekai', NULL);
+VALUES ('sekai', 'pbkdf2$210000$sj18pQ22jhRkso2CH1L/5Q==$Hjjo4IKupwvwGsPL2vR81SDXePdXpRxTOGGlL3t9hpw=', 'Sekai', NULL);
 
 SET @anime_user_id = (SELECT id FROM sekai_anime_mode_user WHERE user_name = 'sekai' LIMIT 1);
 

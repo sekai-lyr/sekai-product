@@ -50,9 +50,17 @@ mvn spring-boot:run -Dspring-boot.run.jvmArguments="-Dsekai.externalUploadRoot=D
 
 表都创建在 `sekai_friend` 数据库中，前缀为 `sekai_song_`。
 
+首次初始化可以手动执行：
+
 ```sql
 SOURCE build-data/sekai-song.sql;
 ```
+
+启动时由 **Flyway** 按版本执行 `src/main/resources/db/migration` 下的脚本：
+
+- 新库：执行 `V1__baseline.sql` 建表。
+- 既有库：自动建立基线版本 0，再执行 `V1`/`V2` 增量脚本（脚本均为幂等）。
+- 如需关闭自动迁移，设置 `DB_MIGRATION_ENABLED=false`，由 DBA 预先执行迁移。
 
 默认测试账号：
 
@@ -61,7 +69,7 @@ SOURCE build-data/sekai-song.sql;
 
 ## 启动
 
-启动前设置本机 MySQL 凭据：
+启动前必须注入数据库口令。仓库**不再提供默认密码**：
 
 ```powershell
 $env:DB_URL="jdbc:mysql://127.0.0.1:3306/sekai_friend?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true"
@@ -69,13 +77,39 @@ $env:DB_USERNAME="root"
 $env:DB_PASSWORD="你的数据库密码"
 ```
 
-如果使用 IntelliJ IDEA，请将上述变量填入运行配置的 **Environment variables**。
+如果使用 IntelliJ IDEA，请将上述变量填入运行配置的 **Environment variables**；生产环境建议使用 systemd `EnvironmentFile`、Docker Secret 或云密钥管理。
 
 ```bash
 mvn spring-boot:run
 ```
 
 默认端口：`8085`
+
+## 测试
+
+### 容器化数据库（推荐）
+
+集成测试默认连接 MySQL，并依赖 QA 账号 `3`、`31`。使用一次性容器运行：
+
+```powershell
+pwsh tools/test-db/run-tests.ps1
+```
+
+脚本会启动 MySQL 8.4、执行基线/种子脚本、设置数据库环境变量、运行 `mvn test`，最后删除容器和卷。详见 [`tools/test-db/README.md`](tools/test-db/README.md)。
+
+### 使用本机数据库
+
+```powershell
+$env:DB_URL="jdbc:mysql://127.0.0.1:3306/sekai_friend?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true"
+$env:DB_USERNAME="root"
+$env:DB_PASSWORD="你的数据库密码"
+mvn test
+```
+
+## 更多文档
+
+- [多实例部署说明](docs/multi-instance-deployment.md)
+- [静态舞台资源与按需加载](docs/static-asset-optimization.md)
 
 ---
 

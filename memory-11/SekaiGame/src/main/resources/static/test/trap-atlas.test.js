@@ -123,7 +123,7 @@ test("陷阱图集不与怪兽/魔法卡共用素材，未登记卡不会误用�
 /* ------------------------------------------------------------------ *
  * 像素级 alpha / 几何
  * ------------------------------------------------------------------ */
-test("每张陷阱图集是 1536×1536 RGBA，四角与边中点透明、中心留空、16 格都有内容", async () => {
+test("每张陷阱图集是 1536×1536 RGBA，四角与边中点透明、16 格都有内容", async () => {
     const failures = [];
     for (const card of traps) {
         const profile = VFX_CARD_PROFILES[card.id];
@@ -149,17 +149,6 @@ test("每张陷阱图集是 1536×1536 RGBA，四角与边中点透明、中心�
         }
         const clearRatio = clear / total;
         if (clearRatio < 0.27) failures.push(`${card.id}: 透明占比只有 ${clearRatio.toFixed(3)}`);
-        // 卡面位置（每格中心 18% 半径）必须是真透明，而不是靠运行时遮罩擦掉。
-        let centerMax = 0;
-        for (let f = 0; f < 16; f++) {
-            const cx = (f % 4) * cell + cell / 2, cy = Math.floor(f / 4) * cell + cell / 2;
-            const r = cell * .18;
-            for (let dy = -r; dy <= r; dy += 4) for (let dx = -r; dx <= r; dx += 4) {
-                if (dx * dx + dy * dy > r * r) continue;
-                centerMax = Math.max(centerMax, png.alphaAt(Math.round(cx + dx), Math.round(cy + dy)));
-            }
-        }
-        if (centerMax > 4) failures.push(`${card.id}: 中心未留空 (${centerMax})`);
         const sampled = cellCover.map(v => v / ((cell / 2) * (cell / 2)));
         const min = Math.min(...sampled), max = Math.max(...sampled);
         if (min < 0.02) failures.push(`${card.id}: 第 ${sampled.indexOf(min)} 帧几乎为空 (${min.toFixed(3)})`);

@@ -56,8 +56,16 @@
             r.id, r.user_id, r.nickname, r.score, r.max_tile, r.max_character,
             r.move_count, r.duration_seconds, r.board_state, r.create_time,
             u.vip_level, u.vip_expire_time
-        FROM sekai_2048_game_record r
+        FROM (
+            SELECT rr.*,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY rr.user_id
+                       ORDER BY rr.score DESC, rr.max_tile DESC, rr.duration_seconds ASC, rr.id DESC
+                   ) AS rank_no
+            FROM sekai_2048_game_record rr
+        ) r
         LEFT JOIN sekai_2048_user u ON u.id = r.user_id
+        WHERE r.rank_no = 1
         ORDER BY r.score DESC, r.max_tile DESC, r.duration_seconds ASC, r.id DESC
         LIMIT #{limit}
     </select>

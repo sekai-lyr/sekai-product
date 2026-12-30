@@ -33,7 +33,7 @@
             <div>
                 <p class="eyebrow">YEARLY MEMORY REPORT</p>
                 <h2 th:text="${report.year + ' 年回忆报告'}">2026 年回忆报告</h2>
-                <p>把这一年收藏、看完、喜欢过的作品整理成一张可以复盘的年鉴。</p>
+                <p>按番剧、角色和台词各自的收录日期统计，缺少收录时间的记录不计入。评分与看完状态取当前值，旧记录可能含系统默认值。</p>
             </div>
             <form class="year-picker" action="/yearly-report" method="get">
                 <label for="year">切换年份</label>
@@ -48,12 +48,12 @@
         </section>
 
         <section class="report-metrics">
-            <div class="stat-card"><span>年度番剧</span><strong th:text="${report.animeCount}">0</strong></div>
-            <div class="stat-card"><span>看完数量</span><strong th:text="${report.watchedCount}">0</strong></div>
+            <div class="stat-card"><span>当年收录番剧</span><strong th:text="${report.animeCount}">0</strong></div>
+            <div class="stat-card"><span>其中标记看完</span><strong th:text="${report.watchedCount}">0</strong></div>
             <div class="stat-card"><span>平均评分</span><strong th:text="${report.averageScore != null ? report.averageScore : '-'}">-</strong></div>
             <div class="stat-card"><span>角色收藏</span><strong th:text="${report.characterCount}">0</strong></div>
             <div class="stat-card"><span>台词摘录</span><strong th:text="${report.quoteCount}">0</strong></div>
-            <div class="stat-card"><span>高光月份</span><strong class="text-stat" th:text="${report.topMonth}">暂无</strong></div>
+            <div class="stat-card"><span>收录最多的月份</span><strong class="text-stat" th:text="${report.topMonth}">暂无</strong></div>
         </section>
 
         <section class="report-grid">
@@ -105,19 +105,19 @@
 
             <article class="report-panel spotlight-panel">
                 <div class="section-heading">
-                    <h3>年度角色</h3>
+                    <h3>收藏等级最高的角色</h3>
                 </div>
                 <div th:if="${report.favoriteCharacter != null}">
                     <h4 th:text="${report.favoriteCharacter.characterName}">角色</h4>
                     <p th:if="${report.favoriteCharacter.favoriteLevel != null}" th:text="${report.favoriteCharacter.favoriteLevel + ' 星喜欢'}">5 星喜欢</p>
                     <p th:if="${report.favoriteCharacter.reason}" th:text="${report.favoriteCharacter.reason}">喜欢理由</p>
                 </div>
-                <div class="empty-state compact" th:if="${report.favoriteCharacter == null}">今年还没有收藏角色</div>
+                <div class="empty-state compact" th:if="${report.favoriteCharacter == null}">暂无带收藏等级的角色</div>
             </article>
 
             <article class="report-panel quote-report-panel">
                 <div class="section-heading">
-                    <h3>年度台词</h3>
+                    <h3>最后收录的台词</h3>
                     <span th:text="${#lists.isEmpty(report.quoteTagRanks) ? '暂无标签' : report.quoteTagRanks[0].text}">暂无标签</span>
                 </div>
                 <blockquote th:if="${report.memorableQuote != null}">
@@ -135,5 +135,9 @@
     </main>
 </div>
 <script src="/js/pwa.js"></script>
+<script>
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); });
+</script>
 </body>
 </html>

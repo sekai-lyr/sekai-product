@@ -1,0 +1,112 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Japanese 2D anime character illustration, expressive stylized anime face and eyes, delicate drawn nose and mouth, intentional hand-drawn lines, richly painted anime background. No photographic people, no live-action face, no realistic portrait. A luxurious intimate musical anime illustration of an original adult golden-garden singer, shoulder-length honey-blonde bob, violet eyes, refined black off-shoulder evening dress with modest neckline, embroidered gold vine patterns and sheer dark gloves. She sings a nocturne inside a small glass garden recital room, one hand gently holding a silver microphone near her lips and the other resting naturally on a closed grand piano. No visible piano keys or complex playing hands. Candlelight, dark green leaves, white jasmine blossoms, golden reflections on old glass panes, deep midnight city lights beyond. Detailed fashion editorial illustration with beautiful soft chiaroscuro, fine face and eye detail, individual hair strands, tactile black silk and woven embroidery, nuanced skin tones, subtle grain and elegant shadow edges. Warm honey highlights against bottle-green and deep charcoal, quiet expressive mood, environment as a real garden rather than a blank spotlight. Native 2:3 portrait, full-bleed original scene. High professional finish, selective crisp face and hands, coherent anatomy, complex material light, strong environmental depth, no text, no logo, no frame, no collage. Eye-level side view across foreground jasmine flowers, singer seated on a tall stool beside the closed piano with microphone at her lips and free hand relaxed on her lap, tiny candles form a deep diagonal into the night garden."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "low resolution, blurry focal subject, malformed hands, extra fingers, duplicated limbs, stretched anatomy, text, watermark, signature, logo, collage, horizontal layout"
+    }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1536,
+      "height": 2304,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 202612022401,
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "sekai_quality_redo/picture_ssr7_024_v2"
+    }
+  },
+  "13": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_DetailSlider.safetensors",
+      "strength_model": 0.5
+    }
+  }
+}

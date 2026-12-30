@@ -1,3 +1,6 @@
+import { ruleAttackBlockReason } from "./distinct-rule-runtime.js";
+import { hasRule } from "./rule-cards.js";
+import { soloAttackAllowed } from "./rule-cards.js";
 // Scoring sees public information only. Unknown cards have a fixed risk estimate,
 // never their printed stats, effects, identity or order in the deck.
 export function publicCard(card) {
@@ -23,6 +26,8 @@ export function legalMaterials(player) {
         .sort((a, b) => materialValue(a) - materialValue(b));
 }
 export function attackReady(card, state) {
-    return card.faceUp && card.position === 'attack' && card.canAttack && !card.cannotAttack
+    const replay = state.pendingBattleReplay;
+    if (replay && replay.attackerId !== card.instanceId) return false;
+    return (replay || !ruleAttackBlockReason(state, state.currentPlayer, card, hasRule(state, "reverse_scale") ? card.currentDefense : card.currentAttack)) && soloAttackAllowed(state, state.currentPlayer, card) && card.faceUp && card.position === 'attack' && (replay || card.canAttack) && !card.cannotAttack
         && !(card.themedState?.frozenUntil >= state.turn) && !(card.themedState?.paralyzedUntil >= state.turn);
 }

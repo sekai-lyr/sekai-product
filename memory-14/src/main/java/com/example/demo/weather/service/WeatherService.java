@@ -31,14 +31,24 @@ public class WeatherService {
 
     private final OkHttpClient okHttpClient;
     private final WeatherApiProperties weatherApiProperties;
+    private final WttrWeatherService wttrWeatherService;
 
     /** 天气结果缓存：城市+日 为键，30 分钟过期，避免重复调用外部 API */
     private final TtlCache<String, WeatherResponse> weatherCache =
             new TtlCache<>(30 * 60 * 1000L, 256);
 
-    public WeatherService(OkHttpClient okHttpClient, WeatherApiProperties weatherApiProperties) {
+    /**
+     * 心知免费档不覆盖的城市（境外）。命中后直接走 Open-Meteo，省掉一次必然失败的请求，
+     * 也避免每次查东京都在日志里刷一条 403。
+     */
+    private final TtlCache<String, Boolean> uncoveredCities =
+            new TtlCache<>(6 * 60 * 60 * 1000L, 512);
+
+    public WeatherService(OkHttpClient okHttpClient, WeatherApiProperties weatherApiProperties,
+                          WttrWeatherService wttrWeatherService) {
         this.okHttpClient = okHttpClient;
         this.weatherApiProperties = weatherApiProperties;
+        this.wttrWeatherService = wttrWeatherService;
     }
 
     public WeatherResponse getWeatherByCity(String city) {
@@ -53,6 +63,11 @@ public class WeatherService {
 
         log.info("查询城市天气: {}", city);
 
+        if (uncoveredCities.get(cacheKey) != null) {
+            log.debug("{} 不在心知覆盖范围，直接使用 wttr.in", city);
+            return fromFallback(city, cacheKey, null);
+        }
+
         String url = buildWeatherUrl(city);
         log.debug("请求 URL: {}", maskApiKey(url));
 
@@ -62,9 +77,30 @@ public class WeatherService {
             WeatherResponse response = convertToWeatherResponse(apiResponse);
             weatherCache.put(cacheKey, response);
             return response;
-        } catch (IOException e) {
-            log.error("获取天气数据失败，城市: {}", city, e);
-            throw new WeatherApiException("获取天气数据失败: " + e.getMessage(), e);
+        } catch (WeatherApiException | IOException e) {
+            // 境外城市会拿到 403 "You don't have access to data of this city"，免费档的地域限制，
+            // 不是 key 问题。换 Open-Meteo 兜底，保证工具不把 403 当最终答案抛给用户。
+            log.info("心知天气不可用（{}），改用 wttr.in 兜底: {}", e.getMessage(), city);
+            return fromFallback(city, cacheKey, e);
+        }
+    }
+
+    /**
+     * @param primaryFailure 心知那次失败的原因；兜底也失败时把它作为附件，便于定位到底哪一层坏了
+     */
+    private WeatherResponse fromFallback(String city, String cacheKey, Exception primaryFailure) {
+        try {
+            WeatherResponse response = wttrWeatherService.getWeatherByCity(city);
+            weatherCache.put(cacheKey, response);
+            uncoveredCities.put(cacheKey, Boolean.TRUE);
+            return response;
+        } catch (Exception fallbackFailure) {
+            log.error("天气兜底同样失败，城市: {}", city, fallbackFailure);
+            if (primaryFailure instanceof WeatherApiException wae) {
+                throw new WeatherApiException("获取天气数据失败: " + wae.getMessage()
+                        + "；wttr.in 兜底亦失败: " + fallbackFailure.getMessage(), wae.getStatusCode());
+            }
+            throw new WeatherApiException("获取天气数据失败: " + fallbackFailure.getMessage(), fallbackFailure);
         }
     }
 
@@ -191,6 +227,7 @@ public class WeatherService {
                 .city(location.getName())
                 .country(location.getCountry())
                 .updateTime(result.getLastUpdate())
+                .provider("心知天气")
                 .current(currentWeather)
                 .forecast(forecastDays)
                 .build();

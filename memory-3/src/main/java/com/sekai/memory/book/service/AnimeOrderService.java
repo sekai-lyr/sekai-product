@@ -1,7 +1,6 @@
 package com.sekai.memory.book.service;
 
 import com.sekai.memory.book.model.Anime;
-import jakarta.annotation.PostConstruct;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,18 +20,6 @@ public class AnimeOrderService {
     public AnimeOrderService(JdbcTemplate jdbc, AnimeService animeService) {
         this.jdbc = jdbc;
         this.animeService = animeService;
-    }
-
-    @PostConstruct
-    public void initialize() {
-        jdbc.execute("""
-                CREATE TABLE IF NOT EXISTS sekai_memory_book_anime_order (
-                    user_id BIGINT NOT NULL,
-                    anime_id BIGINT NOT NULL,
-                    position_index INT NOT NULL,
-                    PRIMARY KEY (user_id, anime_id)
-                )
-                """);
     }
 
     public List<Anime> sort(Long userId, List<Anime> anime) {
