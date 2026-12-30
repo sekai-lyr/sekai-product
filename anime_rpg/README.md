@@ -1,71 +1,49 @@
-# 异世界冒险 - 二次元RPG
+<div align="center">
 
-一款使用Godot 4开发的二次元风格异世界转生RPG冒险游戏。
+# ⚔️ 异世界冒险 · 二次元 RPG (`anime_rpg`)
 
-## 游戏特色
+一款使用 **Godot 4 + Live2D Cubism** 开发的二次元异世界转生 RPG 游戏原型，融合 **ATB 即时回合制战斗** 与 **多分支表情对话系统**。
 
-- **即时回合制战斗 (ATB系统)**: 速度影响行动条填充，战斗节奏紧张刺激
-- **Live2D角色**: 使用Live2D Cubism技术的角色动画
-- **异世界转生故事**: 主角穿越到异世界，展开冒险之旅
-- **丰富的探索内容**: 村庄、野外、地下城等多个区域
+![Godot 4](https://img.shields.io/badge/Godot-4.x-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
+![GDScript](https://img.shields.io/badge/Language-GDScript-355570?style=for-the-badge)
+![Live2D](https://img.shields.io/badge/Live2D-Cubism%20Native-ff69b4?style=for-the-badge)
 
-## 角色介绍
+</div>
 
-- **主角 (aidang_2)**: 从现代穿越到异世界的勇者
-- **haru**: 异世界的神秘少女，主角的向导和伙伴
+---
 
-## 游戏系统
+## ✨ 游戏特色
 
-### 战斗系统
-- ATB行动条：速度越快，行动越频繁
-- 五种指令：攻击、技能、防御、道具、逃跑
-- 多样化的技能系统
+- **ATB 即时回合制战斗**：角色速度实时影响行动条填充，支持攻击、技能、防御、道具、逃跑五类指令。
+- **Live2D 动态角色**：集成 Live2D Cubism，支持剧情对话中的角色实时表情切换与互动演出。
+- **自由探索与随机遇敌**：支持 WASD / 方向键移动、空格交互，串联村庄、野外与地下城区域。
+- **分支好感度对话**：打字机文本演出 + 选项分支影响角色好感度。
 
-### 探索系统
-- WASD/方向键移动
-- 空格键交互
-- 随机遇敌
+## 👤 登场角色
 
-### 对话系统
-- 打字机效果
-- 角色表情切换
-- 选项分支影响好感度
+- **主角 (`aidang_2`)**：从现代穿越至异世界的勇者。
+- **Haru (`haru`)**：异世界的神秘少女，主角的向导与冒险伙伴。
 
-## 开发环境
+## 📁 项目结构
 
-- **引擎**: Godot 4.x
-- **语言**: GDScript
-- **Live2D SDK**: Cubism SDK for Native
-
-## 项目结构
-
-```
+```text
 anime_rpg/
-├── assets/          # 游戏资源
-├── scenes/          # 场景文件
-├── scripts/         # 脚本文件
-├── data/            # 数据文件
-├── resources/       # Godot资源
-└── addons/          # 插件
+├── assets/          # 美术与 Live2D 资源
+├── scenes/          # Godot 场景文件
+├── scripts/         # 核心系统脚本（GameManager / EventBus / SaveSystem / ATB）
+├── data/            # 角色、技能与剧情数据
+├── resources/       # Godot 自定义资源
+└── addons/          # 引擎插件
 ```
 
-## 运行方法
+## 🚀 运行方法
 
-1. 使用Godot 4打开 `project.godot`
-2. 按F5运行游戏
+1. 使用 **Godot 4.x** 打开 `anime_rpg/project.godot`
+2. 按 `F5` 运行项目
 
-## 开发进度
+## 📌 开发进度
 
-- [x] 项目基础结构
-- [x] 核心系统 (GameManager, EventBus, SaveSystem)
-- [x] 角色数据系统
-- [x] ATB战斗系统
-- [x] 主菜单
-- [x] 对话系统
-- [ ] 完整关卡设计
-- [ ] 音效和音乐
-- [ ] 更多敌人和技能
-
-## 许可证
-
-本项目仅供学习和个人使用。
+- [x] 项目基础架构与核心管理器（`GameManager` / `EventBus` / `SaveSystem`）
+- [x] 角色数据与 ATB 即时回合制战斗系统
+- [x] 主菜单与分支表情对话系统
+- [ ] 完整多区域关卡设计、音效 BGM 与更多敌人技能
