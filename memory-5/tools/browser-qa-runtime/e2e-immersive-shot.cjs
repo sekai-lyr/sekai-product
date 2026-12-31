@@ -3,7 +3,7 @@
 const {chromium}=require('playwright-core');
 const fs=require('fs'),path=require('path');
 const base='https://sekaisong.com';
-const USER='sekai',PASS='20070831miku';
+const USER='sekai',PASS=(process.env.SEKAI_DB_PASSWORD || "");
 const ROOT='D:/Sekai_Song/SeKai（从网易云导入）';
 const PLAYLIST_ID=6;
 (async()=>{

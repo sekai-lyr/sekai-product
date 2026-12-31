@@ -73,6 +73,13 @@ memory-5/logs/
 **/.easyclaw/
 **/application-local.properties
 memory-12/SekaiLearning/seed/seed_8_lessons.sql
+memory-5/outputs/
+**/.env
+**/.env.local
+!**/.env.example
+!**/.env.sample
+!**/.env.template
+!**/.env.development
 
 # staging bundles, archives, caches & fetched 3D city tiles (2026-12)
 deployment-staging-*/

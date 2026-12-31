@@ -76,29 +76,29 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
     // Per-mode curated palette & spatial composition layout (breaks uniform left-text/right-model template!)
     // pos: [xFrac(-0.5..0.5), yFrac(-0.5..0.5)] relative to stage center in 1000-unit coords
     const DESIGN = {
-        press:    { fg: '#fff6e2', ac: '#ff4732', bg: '#160d0c', sub: '#f0d8b2', pos: [0.0, -0.29], chorusPos: [0.0, -0.27], scrim: 0.36 },
-        eclipse:  { fg: '#fff5e0', ac: '#ff8a47', bg: '#0c091a', sub: '#ffd2a8', pos: [0.0, 0.28],  chorusPos: [0.0, 0.26],  scrim: 0.26 },
+        press:    { fg: '#fff6e2', ac: '#ff4732', bg: '#160d0c', sub: '#f0d8b2', pos: [0.0, -0.34], chorusPos: [0.0, -0.32], scrim: 0.36 },
+        eclipse:  { fg: '#ffffff', ac: '#ffb85c', bg: '#14161a', sub: '#ebe0cf', pos: [0.0, 0.28],  chorusPos: [0.0, 0.26],  scrim: 0.34 },
         loom:     { fg: '#fff2d8', ac: '#f49368', bg: '#0b2220', sub: '#d8e6cc', pos: [0.0, 0.27],  chorusPos: [0.0, 0.25],  scrim: 0.34 },
         piano:    { fg: '#fffaf0', ac: '#ffb35c', bg: '#100c18', sub: '#e2d5c4', pos: [0.0, -0.29], chorusPos: [0.0, -0.27], scrim: 0.34 },
         telegram: { fg: '#dcffeb', ac: '#55f2c1', bg: '#0a1820', sub: '#9cd8c8', pos: [0.0, -0.24], chorusPos: [0.0, -0.22], scrim: 0.32 },
         petal:    { fg: '#fff3f0', ac: '#ff8fb0', bg: '#260b1d', sub: '#f6cad6', pos: [-0.26, 0.0], chorusPos: [-0.24, 0.0], scrim: 0.30 },
-        ribbon:   { fg: '#f6fcff', ac: '#5ce4ff', bg: '#0a1030', sub: '#b8dcff', pos: [0.0, 0.0],   chorusPos: [0.0, 0.0],   scrim: 0.28 },
+        ribbon:   { fg: '#f6fcff', ac: '#5ce4ff', bg: '#0a1030', sub: '#b8dcff', pos: [0.0, -0.28], chorusPos: [0.0, -0.26], scrim: 0.28 },
         split:    { fg: '#fff9f0', ac: '#ff5252', bg: '#140c1f', sub: '#9fd0ff', pos: [0.0, 0.29],  chorusPos: [0.0, 0.27],  scrim: 0.34 },
         orbit:    { fg: '#fff8e8', ac: '#f5be66', bg: '#071126', sub: '#cbd8f0', pos: [0.0, 0.29],  chorusPos: [0.0, 0.27],  scrim: 0.28 },
         cutout:   { fg: '#fff8ea', ac: '#ff8c54', bg: '#1f1512', sub: '#ecd6b4', pos: [0.0, 0.29],  chorusPos: [0.0, 0.27],  scrim: 0.38 },
         vinyl:    { fg: '#fff0d4', ac: '#ff857c', bg: '#170f20', sub: '#e2c5a6', pos: [0.0, -0.30], chorusPos: [0.0, -0.28], scrim: 0.34 },
         ticker:   { fg: '#ffe380', ac: '#ff6a2b', bg: '#100d10', sub: '#d8b878', pos: [0.0, 0.0],   chorusPos: [0.0, 0.0],   scrim: 0.38 },
         rain:     { fg: '#e6f8ff', ac: '#7de0ff', bg: '#081e2e', sub: '#b9dce8', pos: [-0.25, -0.02],chorusPos:[-0.23, -0.02],scrim: 0.32 },
-        prism:    { fg: '#ffffff', ac: '#ffe078', bg: '#13263d', sub: '#e6f4ff', pos: [0.0, 0.14],  chorusPos: [0.0, 0.12],  scrim: 0.32 },
+        prism:    { fg: '#ffffff', ac: '#ffe078', bg: '#13263d', sub: '#e6f4ff', pos: [0.0, 0.30],  chorusPos: [0.0, 0.28],  scrim: 0.34 },
         seal:     { fg: '#fff5e0', ac: '#e03e2d', bg: '#1a120d', sub: '#e8d0ad', pos: [-0.29, -0.02],chorusPos:[-0.28, -0.02],scrim: 0.38 },
         pulse:    { fg: '#f4ffff', ac: '#26f7e0', bg: '#07121e', sub: '#ff6ab0', pos: [0.0, -0.32], chorusPos: [0.0, -0.30], scrim: 0.30 },
         fans:     { fg: '#fff4d8', ac: '#f6c45c', bg: '#220b10', sub: '#e8c89c', pos: [0.0, 0.29],  chorusPos: [0.0, 0.27],  scrim: 0.34 },
-        film:     { fg: '#fff5dc', ac: '#ffaa4f', bg: '#0e1116', sub: '#d6c6a6', pos: [0.18, -0.04],chorusPos: [0.16, -0.04],scrim: 0.32 },
+        film:     { fg: '#fff5dc', ac: '#ffaa4f', bg: '#0e1116', sub: '#d6c6a6', pos: [0.22, -0.26],chorusPos: [0.20, -0.24],scrim: 0.32 },
         bloom:    { fg: '#f4ffea', ac: '#c8f274', bg: '#0b221c', sub: '#cde2c2', pos: [0.0, -0.29], chorusPos: [0.0, -0.27], scrim: 0.34 },
         stairs:   { fg: '#fff4e6', ac: '#ffaa64', bg: '#171238', sub: '#d6c4f2', pos: [-0.16, -0.26],chorusPos:[-0.14, -0.24],scrim: 0.32 },
         radar:    { fg: '#d6ffe6', ac: '#38ffa4', bg: '#051a1b', sub: '#84d8be', pos: [0.0, -0.32], chorusPos: [0.0, -0.30], scrim: 0.34 },
         tiles:    { fg: '#fff7e4', ac: '#f2b857', bg: '#18110c', sub: '#dfd0b8', pos: [0.0, -0.32], chorusPos: [0.0, -0.30], scrim: 0.36 },
-        brush:    { fg: '#1a2024', ac: '#c23424', bg: '#f2ebdb', sub: '#3e4a4c', pos: [0.0, -0.27], chorusPos: [0.0, -0.25], scrim: 0.22, lightBg: true },
+        brush:    { fg: '#1a2024', ac: '#c23424', bg: '#f2ebdb', sub: '#3e4a4c', pos: [-0.22, -0.22],chorusPos:[-0.20, -0.20],scrim: 0.20, lightBg: true },
         tide:     { fg: '#f4fdff', ac: '#ffc066', bg: '#071b30', sub: '#a9e2e8', pos: [0.0, -0.30], chorusPos: [0.0, -0.28], scrim: 0.30 },
         comet:    { fg: '#faf4ff', ac: '#dfa6ff', bg: '#140c28', sub: '#e2c4f6', pos: [0.0, 0.29],  chorusPos: [0.0, 0.27],  scrim: 0.32 },
         iris:     { fg: '#fff7e2', ac: '#6ce2eb', bg: '#0c0f16', sub: '#d8cfa8', pos: [0.0, 0.29],  chorusPos: [0.0, 0.27],  scrim: 0.32 },
@@ -108,7 +108,7 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
 
     let profile = null;
     let cachedText = null, letters = [];
-    let cachedContrast = 0.065, lastSampleLine = -999, sampleCountdown = 0;
+    let energySum = null;
 
     // 12-dimensional real audio feature extractor with deterministic fallback
     function computeAudio(time, index, still, rowSection) {
@@ -154,18 +154,12 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
             beatPulse = clamp(transient * 1.15 + max(0, bass - 0.55) * 0.8);
         }
 
-        // Section macro energy over an 8-second rolling window
+        // Integrate the full eight-second window without aliasing the kick pattern.
         let sectionEnergy = rms;
-        if (profile?.bass?.length) {
-            const halfWin = Math.floor(fps * 4);
-            const s0 = max(0, bin - halfWin), s1 = min(profile.bass.length - 1, bin + halfWin);
-            let sum = 0, cnt = 0;
-            const step = max(1, Math.floor((s1 - s0) / 16));
-            for (let i = s0; i <= s1; i += step) {
-                sum += sqrt(energy(i));
-                cnt++;
-            }
-            sectionEnergy = cnt ? clamp(sum / cnt) : 0.5;
+        if (energySum) {
+            const from = max(0, bin - Math.round(4*fps));
+            const to = min(count, bin + Math.round(4*fps) + 1);
+            sectionEnergy = clamp((energySum[to]-energySum[from])/(to-from));
         }
         const isChorusTag = rowSection === 'chorus' || rowSection === 'peak';
         const isChorus = isChorusTag ? 1.0 : clamp((sectionEnergy - 0.58) * 3.2);
@@ -184,30 +178,43 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
         const isInterlude = index < 0;
         const q = still ? 0.55 : clamp(cue?.position?.(time, start + span)?.fill ?? (time - start) / max(0.01, span));
 
-        const audio = computeAudio(time, index, still, row?.section);
+        const audio = computeAudio(time, index, freeze, row?.section);
         const duration = profile?.duration || timeline.at(-1)?.cue?.end || (timeline.at(-1)?.time ?? 175) + 5;
         const song = clamp(time / max(1, duration));
         const intro = isInterlude && start === 0;
-        const outro = song > 0.94 && !next;
+        const outro = song > 0.94 && (isInterlude || !next);
+        const ending = outro ? sampleCurve(settle, (song-0.94)/0.06) : 0;
+        const titleIn = sampleCurve(settle, (time-start)/min(1.1,span*0.32));
+        const titleOut = sampleCurve(settle, (start+span-time)/min(0.66,span*0.24));
         if (isInterlude || outro) audio.isChorus = 0;
-        const enter = still || isInterlude ? 1 : clamp(progress + progress * (1 - progress) * 0.45 * (speed - 1));
+        const enter = still ? 1 : isInterlude ? titleIn :
+            clamp(progress + progress*(1-progress)*(0.45*(speed-1)+0.38*audio.isChorus));
         const travel = sampleCurve(settle, enter);
         const rest = 1 - travel;
         const release = (style === 'ticker' || style === 'iris' || style === 'film' || style === 'confetti') ? 0.28 : 0.20;
-        const exit = still || !next || span < 1.1 || isInterlude ? 0 : clamp((time - start - span + release) / release);
+        const exit = still ? 0 : isInterlude ? (outro ? 0 : 1-titleOut) :
+            !next || span < 1.1 ? 0 : clamp((time-start-span+release)/release);
         const leave = exit * exit;
 
         // 1. Render 3D WebGL2 Scene full-screen with 12-dim audio uniforms
         c.save();
         c.setTransform(canvas.height / 1000, 0, 0, canvas.height / 1000, canvas.width / 2, canvas.height / 2);
-        const spatial = volume(c, still ? 0 : time * speed, audio, q, {
+        // Short cues simplify glyph animation, never rewind the camera to time zero.
+        const clock = freeze ? 0 : time*speed;
+        const spatial = volume(c, clock, audio, q, {
             enter, exit, song, interlude: isInterlude ? 1 : 0, lineIndex: max(0, index)
         });
         if (!spatial) {
             c.fillStyle = cfg.bg;
             c.fillRect(-half, -500, w, 1000);
         }
-        time = still ? 0 : time * speed;
+        time = clock;
+        if (ending > 0 && !freeze) {
+            c.fillStyle = cfg.bg;
+            c.globalAlpha = 0.62 * ending;
+            c.fillRect(-half,-500,w,1000);
+            c.globalAlpha = 1;
+        }
 
         // 2. Prepare grapheme layout
         const safeText = text || '';
@@ -232,28 +239,38 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
         if (!tall && style === 'ticker') anchorY = 235;
         if (!tall && style === 'pulse') {anchorX = -w*0.29; anchorY = -30;}
         if (isInterlude && !tall) anchorY += (intro ? 32 : -24);
-        if (tall) anchorY = intro ? 85 : isInterlude ? 116 : 143;
+        if (tall) anchorY = isInterlude ? 127 : 143;
+        if (isInterlude) anchorY += 22*rest;
+        if (!tall && style === 'split') anchorY = 265;
+        if (!tall && style === 'ribbon') anchorY = -248;
 
         // Vertical Chinese/Japanese calligraphy layout for specific artistic modes in verse
         const isCJK = !/[a-zA-Z]{2,}/.test(safeText);
         const vertical = !isInterlude && !tall && isCJK && n >= 4 && n <= 20
             && (style === 'seal' || style === 'rain' || (style === 'petal' && audio.isChorus < 0.5));
 
-        const maxBoxW = tall ? w * 0.78 : min(w * 0.73, (half - abs(anchorX) - 52)*1.68, abs(anchorX)>w*0.14 ? w*0.39 : w);
+        const maxBoxW = tall ? w * (style === 'split' || style === 'stairs' ? 0.72 : 0.78) : min(w * 0.73, (half - abs(anchorX) - 52)*1.68, abs(anchorX)>w*0.14 ? w*0.39 : w);
         const units = letters.reduce((s, g) => s + g.width, 0);
         const rows = vertical
             ? clamp(Math.ceil(n / 8), 1, 3)
             : (units <= 16 && abs(anchorX) <= w * 0.14 && !tall ? 1 : clamp(Math.round(sqrt(max(0.5, units) * (tall ? 240 : 280) / max(240, maxBoxW))), 1, tall ? 4 : 3));
 
         const boundary = r => {
-            const at = Math.ceil(r * n / rows);
+            let at = Math.ceil(r * n / rows);
+            if (r>0 && r<rows && !isCJK) {
+                const radius = min(7, Math.floor(n/rows*0.32));
+                for (let step=0; step<=radius; step++) {
+                    if (letters[at-step-1]?.ch === ' ') { at -= step; break; }
+                    if (letters[at+step-1]?.ch === ' ') { at += step; break; }
+                }
+            }
             return at < n && at > 0 && /[，。、！？：；…,.!?]/.test(letters[at].ch) ? at + 1 : at;
         };
         const runs = Array.from({ length: rows }, (_, r) => letters.slice(boundary(r), boundary(r + 1))).filter(r => r.length);
         const rowCount = max(1, runs.length);
         const widths = runs.map(run => run.reduce((s, g) => s + g.width, 0));
         const maxUnits = max(1, ...widths);
-        const chorusBoost = outro ? 0.84 : 0.92 + 0.22 * audio.isChorus + 0.045 * audio.beatPulse;
+        const chorusBoost = 0.92 + 0.22*audio.isChorus - 0.08*ending;
         const captionCount = isInterlude ? Number(!!next) : min(2,cue?.extra?.length || 0);
         const size = vertical
             ? min(74 * zoom, 480 / max(4, ...runs.map(r => r.length)), maxBoxW / (rowCount * 1.48))
@@ -265,15 +282,8 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
         const captionSpace = captionCount * (tall ? 30 : 41) + 24;
         anchorY = clamp(anchorY, -396 + blockH/2, (tall ? 301 : 345) - captionSpace - blockH/2);
         const scrimRad = max(blockW * 0.72, blockH * 0.92, 220);
-        if (index !== lastSampleLine || sampleCountdown <= 0) {
-            ink.sample();
-            cachedContrast = ink.outline(0.5 + anchorX/w, 0.5 + anchorY/1000, cfg.fg);
-            lastSampleLine = index;
-            sampleCountdown = 45;
-        } else {
-            sampleCountdown--;
-        }
-        const localContrast = cachedContrast;
+        ink.sample();
+        const localContrast = ink.outline(0.5 + anchorX/w, 0.5 + anchorY/1000, cfg.fg);
         const grad = c.createRadialGradient(anchorX, anchorY, size * 0.25, anchorX, anchorY, scrimRad);
         const scrimRGB = cfg.lightBg ? '245,239,224' : '6,10,18';
         grad.addColorStop(0, `rgba(${scrimRGB},${(min(.86,cfg.scrim + 0.12 * audio.isChorus + 2.2*max(0,localContrast-.045))).toFixed(3)})`);
@@ -333,12 +343,17 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
         if (enter < 1 || exit > 0) {
             c.beginPath();
             const rev = 0.04 + 0.96 * travel;
-            if (style === 'iris') {
+            if (style === 'vinyl') {
+                const radius = Math.hypot(blockW,blockH);
+                c.moveTo(0,blockH);
+                c.arc(0,blockH,radius,PI+leave*PI,PI+rev*PI);
+                c.closePath();
+            } else if (style === 'iris') {
                 const r = max(blockW, blockH) * 0.85 * rev * (1 - leave);
                 c.arc(0, 0, max(1, r), 0, tau);
             } else if (style === 'film' || style === 'confetti') {
                 // Cinema shutter / velvet curtain clip
-                const spanH = blockH * 1.4 * rev * (1 - leave);
+                const spanH = blockH * 1.4 * (style === 'film' ? rev * (1-leave) : 1);
                 const spanW = style === 'confetti' ? blockW * 1.5 * rev * (1 - leave) : w;
                 c.rect(-spanW / 2, -spanH / 2, spanW, spanH);
             } else if (style === 'radar' || style === 'press' || style === 'prism' || style === 'brush' || style === 'tide') {
@@ -392,7 +407,7 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
                 let x = cursorX + dx / 2;
                 let y = (r - (rowCount - 1) / 2) * size * 1.30;
                 let rotA = 0, scX = 1, scY = 1;
-                let alpha = (1 - f * 0.85) * (outro ? 1-0.65*clamp((song-0.97)/0.03) : 1);
+                let alpha = (1 - f * 0.85) * (1-0.65*ending);
                 if (vertical) {
                     x = ((rowCount - 1) / 2 - r) * size * 1.42;
                     y = (j - (run.length - 1) / 2) * size * 1.15;
@@ -522,6 +537,30 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
                 c.scale(scX, scY);
 
                 // Special character carriers & optical effects
+                if (style === 'loom' && f>0) {
+                    c.beginPath();
+                    for (let strip=0; strip<6; strip++) {
+                        const breadth = size*0.21;
+                        c.rect(-dx, (strip-3)*breadth, dx*2, breadth*(1-f)+0.6);
+                    }
+                    c.clip();
+                }
+                if (style === 'comet' || style === 'bloom') {
+                    // A folded edge travels along each glyph, then clears the reading area.
+                    const fold = dx*(0.5-f);
+                    if (f>0) {
+                        c.fillStyle = cfg.ac;
+                        c.globalAlpha = alpha*0.68;
+                        c.beginPath();
+                        c.moveTo(fold,-size*0.54);
+                        c.lineTo(fold+0.24*dx,-size*0.31);
+                        c.lineTo(fold,size*0.54);
+                        c.fill();
+                        c.beginPath();
+                        c.rect(-dx,-size,dx+fold,size*2);
+                        c.clip();
+                    }
+                }
                 if (style === 'ticker') {
                     // Authentic split-flap mechanical tile with center hinge line
                     c.globalAlpha = alpha * 0.94;
@@ -567,7 +606,7 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
                     c.fillText(ch, -off, 0);
                     c.fillStyle = style === 'press' ? '#1c88a8' : '#32f2ff';
                     c.fillText(ch, off, 0);
-                } else if (style === 'tide' || style === 'brush') {
+                } else if ((style === 'tide' || style === 'brush') && r===rowCount-1 && !captionCount) {
                     // Water / lake mirror reflection beneath active lyric
                     c.save();
                     c.translate(0, size * 0.92);
@@ -583,6 +622,9 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
                     c.globalAlpha = alpha;
                     c.strokeStyle = cfg.ac; c.lineWidth = 2;
                     const e = size * 0.52;
+                    c.fillStyle = cfg.ac;
+                    c.globalAlpha = alpha*0.68;
+                    c.fillRect((q*n-i-0.5)*dx,-e,max(1, size*0.022),2*e);
                     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
                         c.beginPath();
                         c.moveTo(sx * dx * 0.28, sy * e); c.lineTo(sx * dx * 0.48, sy * e); c.lineTo(sx * dx * 0.48, sy * e * 0.62);
@@ -634,7 +676,7 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
             const captionWidth = min(w*0.86, (half-abs(anchorX))*1.8);
             subLines.forEach((line, k) => {
                 const sy = safeSubY + k * (subSize * 1.32);
-                c.globalAlpha = 0.92 * travel * (1 - leave);
+                c.globalAlpha = 0.96 * travel * (1 - leave) * (1-ending*0.7);
                 c.lineJoin = 'round';
                 c.lineWidth = max(4, subSize * 0.22);
                 c.strokeStyle = cfg.lightBg ? 'rgba(246,240,226,0.92)' : 'rgba(6,10,18,0.88)';
@@ -647,7 +689,15 @@ window.SekaiTypeStage = function (canvas, c, mode, timeline) {
     }
 
     draw.seconds = 0.42;
-    draw.applyAudioProfile = data => { profile = data; draw.music = data; };
+    draw.applyAudioProfile = data => {
+        profile = draw.music = data;
+        const count = data?.bass?.length;
+        energySum = count ? new Float64Array(count+1) : null;
+        for (let i=0; i<count; i++) {
+            const mid = data.vocal?.[i] ?? 0, high = data.treble?.[i] ?? 0;
+            energySum[i+1] = energySum[i] + sqrt(0.42*data.bass[i]**2 + 0.38*mid**2 + 0.2*high**2);
+        }
+    };
     draw.interlude = (t, start, end, title, artist, next, freeze, zoom, speed) =>
         draw(t, -1, 1, title, artist || next, freeze, zoom, speed, 0, '', start, '', max(0.01, end - start));
     return draw;

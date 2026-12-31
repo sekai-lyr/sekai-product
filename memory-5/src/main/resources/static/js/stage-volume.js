@@ -612,7 +612,7 @@ ${cfg.post || ''}
     vec3 ro = vec3(0.35*sin(uTime*0.28), 0.25*cos(uTime*0.22), 5.0 - 0.35*chorus);
     vec3 ta = vec3(0.0, 0.0, 0.0);
     mat3 cam = lookAt(ro, ta, 0.08*sin(uTime*0.21));
-    vec2 sc = (uv - (tall ? vec2(0.5, 0.686) : vec2(0.5, 0.57))) * vec2(ar, 1.0);
+    vec2 sc = (uv - (tall ? vec2(0.5, 0.686) : vec2(0.5, 0.41))) * vec2(ar, 1.0);
     float lens = (tall ? min(0.58*ar/0.462, 0.58*1.35) : 1.24) *
         (1.0 + 0.14*chorus + 0.016*rms - 0.065*interlude);
     vec3 rd = normalize(cam * vec3(sc, lens));`,
@@ -1106,15 +1106,16 @@ ${cfg.post || ''}
     vec3 qv = p; qv.xz = rot(-0.18)*qv.xz;
     // Thick carved rosewood Xiangqi board on study table
     opU(m, sdRoundBox(qv - vec3(0.0, -0.72, 0.0), vec3(2.02, 0.16, 2.24), 0.035), 1.0);
-    // 9 authentic carved wooden Xiangqi pieces on intersections + 1 animated falling piece on beat/line change
-    float drop = pow(1.0 - sat(uStage.y*1.4), 3.0) * 0.75;
+    // The move and capture share an absolute timeline, including during instrumental breaks.
+    float capture = smoothstep(0.46, 0.51, uSong);
+    float drop = 1.65*capture*(1.0-capture);
     for(int i=0;i<13;i++){
         vec2 loc = i==0?vec2(0.0, 0.5) : i==1?vec2(-2.0, 1.5) : i==2?vec2(2.0, 1.5)
                  : i==3?vec2(-3.0, 3.5) : i==4?vec2(3.0, 3.5) : i==5?vec2(-1.0, -1.5)
                  : i==6?vec2(2.0, -2.5) : i==7?vec2(-3.0, -3.5) : i==8?vec2(0.0,-3.5)
                  : i==9?vec2(4.0,-4.5):i==10?vec2(-4.0,-4.5):i==11?vec2(1.0,4.5):vec2(-1.0,4.5);
-        if(i==0)loc.y-=mod(uLine,2.0)*3.0*smoothstep(0.0,0.75,uStage.y);
-        if(i==6)loc.x=2.0*(1.0-mod(uLine,2.0)) + mod(uLine,2.0)*6.8*smoothstep(0.48,0.95,uStage.y);
+        if(i==0)loc.y-=3.0*capture;
+        if(i==6)loc.x=5.45*smoothstep(0.55,0.96,capture);
         vec3 cp = qv - vec3(loc.x*0.42, -0.49 + (i==0 ? drop : 0.0), loc.y*0.42);
         // Thick chamfered wooden disc
         float disc = sdCyl(cp, 0.172, 0.068) - 0.016;
@@ -1156,6 +1157,8 @@ ${cfg.post || ''}
         rough = 0.32;
     } else if(matId==2.0 || matId==3.0){
         vec2 u = qv.xz;
+        if(abs(u.x)<0.20 && matId==2.0)u.y+=1.26*smoothstep(0.46,0.51,uSong);
+        if(abs(u.y+1.05)<0.20 && matId==3.0)u.x-=2.289*smoothstep(0.55,0.96,smoothstep(0.46,0.51,uSong));
         vec2 v = (fract(u/0.42 + vec2(0.0, 0.5) + 0.5) - 0.5)*0.42;
         albedo = vec3(0.92, 0.76, 0.48);
         if(n.y > 0.65){
@@ -1778,14 +1781,15 @@ float sdTaperCap(vec3 p, vec3 a, vec3 b, float r1, float r2){
     opU(m, sdRoundBox(qv - vec3(0.0, -0.68, 0.0), vec3(1.88, 0.28, 1.98), 0.035), 1.0);
     // Gradually placed Go stones on 19x19 intersections
     vec2 cell = clamp(round(qv.xz / 0.185), vec2(-9.0), vec2(9.0));
-    float sSeed = hash21(cell + 41.7);
-    if(sSeed > 0.68 && hash21(cell+7.31)<0.16+0.84*uSong && length(cell) > 0.8){
-        vec3 sp = qv - vec3(cell.x*0.185, -0.355, cell.y*0.185);
-        opU(m, sdEllipsoid(sp, vec3(0.088, 0.044, 0.088)), sSeed > 0.84 ? 2.0 : 3.0);
+    float move = uSong*134.0 + 14.0;
+    float keyY = mod(cell.y + cell.x*cell.x + 9.0,19.0)-9.0;
+    float keyX = mod(cell.x + keyY*keyY + 9.0,19.0)-9.0;
+    float ordinal = mod((keyX + 19.0*keyY)*272.0,361.0);
+    if(ordinal <= move){
+        float lift = 0.43*pow(1.0-smoothstep(0.0,0.44,move-ordinal),2.0);
+        vec3 sp = qv - vec3(cell.x*0.185, -0.355+lift, cell.y*0.185);
+        opU(m,sdEllipsoid(sp,vec3(0.088,0.044,0.088)),mod(ordinal,2.0)<0.5?3.0:2.0);
     }
-    // Currently dropping stone on center/active intersection
-    float drop = pow(1.0 - sat(uStage.y*1.5), 4.0) * 0.65;
-    opU(m, sdEllipsoid(qv - vec3(0.0, -0.355 + drop, 0.0), vec3(0.088, 0.044, 0.088)), mod(uLine, 2.0) < 0.5 ? 3.0 : 2.0);
     // Two authentic wooden Go bowls (Goke) beside the board
     vec3 b1 = qv - vec3(-2.45, -0.78, -0.55);
     opU(m, max(length(b1) - 0.46, b1.y - 0.18), 4.0);
@@ -1817,7 +1821,13 @@ float sdTaperCap(vec3 p, vec3 a, vec3 b, float r1, float r2){
             if(length(star) < 0.032) albedo *= 0.12;
         }
         // Subtle ripple ring around center drop
-        float rip = exp(-abs(length(qv.xz) - max(0.0,uStage.y-0.46)*1.9)*24.0) * (1.0 - uStage.y);
+        float move = uSong*134.0 + 14.0;
+        float key = mod(floor(move)*73.0+180.0,361.0);
+        vec2 stone = vec2(mod(key,19.0),floor(key/19.0))-9.0;
+        stone.x=mod(stone.x-stone.y*stone.y+9.0,19.0)-9.0;
+        stone.y=mod(stone.y-stone.x*stone.x+9.0,19.0)-9.0;
+        float impact=smoothstep(0.34,1.0,fract(move));
+        float rip=exp(-38.0*abs(length(qv.xz-stone*0.185)-impact*0.69))*(1.0-impact)*smoothstep(0.0,0.12,impact);
         albedo += vec3(0.25, 0.20, 0.12) * rip * 0.6;
     } else if(matId==2.0){
         // Clam-shell white stone with subtle nacre sheen
@@ -2159,8 +2169,45 @@ float sdTaperCap(vec3 p, vec3 a, vec3 b, float r1, float r2){
                 if (meshRender) return meshRender;
             } catch (e) { console.warn('SekaiDivaMesh fallback:', e); }
         }
+        if (window.SekaiMotionSitesA) {
+            try {
+                const msA = window.SekaiMotionSitesA(canvas, mode);
+                if (msA) return msA;
+            } catch (e) { console.warn('SekaiMotionSitesA fallback:', e); }
+        }
+        if (window.SekaiMotionSitesB) {
+            try {
+                const msB = window.SekaiMotionSitesB(canvas, mode);
+                if (msB) return msB;
+            } catch (e) { console.warn('SekaiMotionSitesB fallback:', e); }
+        }
+        if (mode.id === 'derived-eclipse' && window.SekaiLattice3D) {
+            try {
+                const latRender = window.SekaiLattice3D(canvas, mode);
+                if (latRender) return latRender;
+            } catch (e) { console.warn('SekaiLattice3D fallback:', e); }
+        }
+        if (mode.id === 'derived-petal' && window.SekaiParticles3D) {
+            try {
+                const ptRender = window.SekaiParticles3D(canvas, mode);
+                if (ptRender) return ptRender;
+            } catch (e) { console.warn('SekaiParticles3D fallback:', e); }
+        }
+        if ((mode.id === 'derived-ticker' || mode.id === 'derived-bloom' || mode.id === 'derived-comet') && window.SekaiShowroom3D) {
+            try {
+                const showroomRender = window.SekaiShowroom3D(canvas, mode);
+                if (showroomRender) return showroomRender;
+            } catch (e) { console.warn('SekaiShowroom3D fallback:', e); }
+        }
         const fragSrc = SHADERS[mode.id];
-        const fallback = () => false;
+        let alternate;
+        const fallback = (...args) => {
+            if (alternate === undefined) {
+                const factory = window.SekaiParticles3D || window.SekaiShowroom3D || window.SekaiLattice3D;
+                alternate = factory ? factory(canvas, mode) : null;
+            }
+            return alternate ? alternate(...args) : false;
+        };
         if (!fragSrc) return fallback;
 
         const surface = document.createElement('canvas');
@@ -2174,6 +2221,7 @@ float sdTaperCap(vec3 p, vec3 a, vec3 b, float r1, float r2){
             });
             if (!gl) return fallback;
 
+            gl.disable(gl.DITHER);
             const program = gl.createProgram();
             const compile = (type, src) => {
                 const s = gl.createShader(type);
@@ -2203,33 +2251,16 @@ float sdTaperCap(vec3 p, vec3 a, vec3 b, float r1, float r2){
             const locSong = gl.getUniformLocation(program, 'uSong');
             const locLine = gl.getUniformLocation(program, 'uLine');
 
-            let dynScale = 1.0;
-            let smoothDeltaMs = 16.0;
-            let prevRenderTs = 0;
-
             return (ctx, time, audioOrBass, q = 0, extra = null) => {
                 if (gl.isContextLost()) return false;
                 const { width, height } = canvas;
                 if (!width || !height) return false;
 
-                // Measure real end-to-end rAF interval to adapt 3D resolution smoothly for integrated GPUs & mobile
-                const now = performance.now();
-                if (prevRenderTs > 0) {
-                    const frameDt = now - prevRenderTs;
-                    if (frameDt > 2.0 && frameDt < 220.0) {
-                        smoothDeltaMs = smoothDeltaMs * 0.88 + frameDt * 0.12;
-                        if (smoothDeltaMs > 20.0 && dynScale > 0.44) dynScale = Math.max(0.44, dynScale - 0.045);
-                        else if (smoothDeltaMs < 14.5 && dynScale < 1.0) dynScale = Math.min(1.0, dynScale + 0.015);
-                    }
-                }
-                prevRenderTs = now;
-
-                // Smart pixel budget for the 3D background (~380k px desktop, ~210k px mobile/low-core);
-                // typography & vector HUD above still render at 100% native crisp DPR.
+                // A seek must reconstruct the same projection regardless of preceding frame times.
                 const isLowTier = Math.min(width, height) < 620 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-                const pixelBudget = isLowTier ? 210000 : 380000;
+                const pixelBudget = isLowTier ? 280000 : 921600;
                 const baseCap = Math.min(1.0, Math.sqrt(pixelBudget / (width * height)));
-                const scale = Math.max(0.30, Math.min(1.0, baseCap * dynScale));
+                const scale = baseCap;
                 const w = Math.max(1, Math.round(width * scale));
                 const h = Math.max(1, Math.round(height * scale));
                 if (surface.width !== w || surface.height !== h) {

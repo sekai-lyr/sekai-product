@@ -3,7 +3,7 @@ const base='https://sekaisong.com';
 (async()=>{
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   const ctx=await browser.newContext({viewport:{width:1440,height:810}});
-  await ctx.request.post(base+'/user/login',{form:{userName:'sekai',password:'20070831miku'},maxRedirects:0});
+  await ctx.request.post(base+'/user/login',{form:{userName:'sekai',password:(process.env.SEKAI_DB_PASSWORD || "")},maxRedirects:0});
   const page=await ctx.newPage();
   await page.goto(base+'/player/129',{waitUntil:'domcontentloaded'});
   await page.waitForTimeout(1200);

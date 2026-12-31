@@ -218,10 +218,10 @@ def build_assets():
     a["capB2"] = text_img("四步一合成，越玩越上头", 60, WHITE, stroke=7)
     a["capC1"] = text_img("全站排行榜，卷起来了！", 84, CYAN, stroke=8)
     a["capC2"] = text_img("还能领每日 VIP 礼包", 60, WHITE, stroke=7)
-    a["wm"] = text_img("@20070831miku", 46, (255, 255, 255, 215), stroke=4)
+    a["wm"] = text_img("@<your-db-password>", 46, (255, 255, 255, 215), stroke=4)
     a["logo"] = glow_text("Sekai 2048", 168, CYAN, blur=12)
     a["logo_sub"] = text_img("原创角色 · 合成进化", 66, WHITE, stroke=6)
-    a["acc"] = text_img("@20070831miku", 100, YELLOW, stroke=8)
+    a["acc"] = text_img("@<your-db-password>", 100, YELLOW, stroke=8)
     a["acc2"] = text_img("关注不迷路 · 电脑网页直接玩", 62, WHITE, stroke=7)
     a["acc3"] = text_img("点赞 · 关注 · 评论区扣「想玩」", 58, CYAN, stroke=7)
     return a

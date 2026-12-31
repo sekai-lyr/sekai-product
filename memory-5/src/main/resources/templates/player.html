@@ -389,9 +389,14 @@
 <script th:if="${stageMode == 'disc'}" th:src="@{/js/player-stage.js(v=20270108)}" src="/js/player-stage.js?v=20270108" defer></script>
 <script th:if="${stageMode != 'disc'}" src="/js/sekai-scene.js?v=orig23" defer></script>
 <th:block th:if="${#strings.startsWith(stageMode,'derived-') and stageMode != 'derived-stars' and stageMode != 'derived-fold' and stageMode != 'derived-sea' and stageMode != 'derived-dialogue' and stageMode != 'derived-gather'}">
-<script th:if="${stageMode == 'derived-pulse'}" src="/js/stage-diva-mesh.js?v=20261230m1" defer></script>
-<script src="/js/stage-volume.js?v=20261230m1" defer></script>
-<script src="/js/type-stage.js?v=20261230m1" defer></script>
+<script th:if="${stageMode == 'derived-pulse'}" src="/js/stage-diva-mesh.js?v=20261231p1" defer></script>
+<script th:if="${stageMode == 'derived-eclipse'}" src="/js/stage-lattice-3d.js?v=20261231p1" defer></script>
+<script th:if="${stageMode == 'derived-petal'}" src="/js/stage-particles-3d.js?v=20261231p1" defer></script>
+<script th:if="${stageMode == 'derived-ticker' or stageMode == 'derived-bloom' or stageMode == 'derived-comet'}" src="/js/stage-showroom-3d.js?v=20261231p1" defer></script>
+<script th:if="${stageMode == 'derived-press' or stageMode == 'derived-loom' or stageMode == 'derived-telegram' or stageMode == 'derived-ribbon' or stageMode == 'derived-split' or stageMode == 'derived-orbit' or stageMode == 'derived-cutout' or stageMode == 'derived-rain'}" src="/js/stage-motionsites-a.js?v=20261231p1" defer></script>
+<script th:if="${stageMode == 'derived-prism' or stageMode == 'derived-fans' or stageMode == 'derived-film' or stageMode == 'derived-stairs' or stageMode == 'derived-brush' or stageMode == 'derived-iris' or stageMode == 'derived-confetti'}" src="/js/stage-motionsites-b.js?v=20261231p1" defer></script>
+<script src="/js/stage-volume.js?v=20261231p1" defer></script>
+<script src="/js/type-stage.js?v=20261231p1" defer></script>
 </th:block>
 <script th:if="${stageMode != 'disc'}" src="/js/lyrics-stage.js?v=pv50" defer></script>
 <script src="/js/stage-mode.js?v=20261101-localbg" defer></script>

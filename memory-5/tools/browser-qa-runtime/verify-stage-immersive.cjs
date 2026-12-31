@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 
 const base = 'https://sekaisong.com';
-const USER = 'sekai', PASS = '20070831miku';
+const USER = 'sekai', PASS = (process.env.SEKAI_DB_PASSWORD || "");
 const OUT = path.resolve(__dirname, '../../qa-output');
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
 

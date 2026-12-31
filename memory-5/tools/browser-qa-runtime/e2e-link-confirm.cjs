@@ -3,7 +3,7 @@
 // 不改服务端数据：选了歌单时 persistBinding 不发 POST，无 LRC/封面则 persistLyrics 不发 POST。
 const {chromium}=require('playwright-core');
 const base='https://sekaisong.com';
-const USER=process.argv[2]||'sekai',PASS=process.argv[3]||'20070831miku';
+const USER=process.argv[2]||'sekai',PASS=process.argv[3]||(process.env.SEKAI_DB_PASSWORD || "");
 const PLAYLIST_NAME=process.argv[4]||'SeKai（从网易云导入）';
 const N_FILES=Number(process.argv[5]||30);
 (async()=>{

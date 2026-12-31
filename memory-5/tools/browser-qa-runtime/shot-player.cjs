@@ -4,7 +4,7 @@ const OUT=process.argv[2];
 (async()=>{
   const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
   const ctx=await browser.newContext({viewport:{width:1800,height:921}});
-  await ctx.request.post(base+'/user/login',{form:{userName:'sekai',password:'20070831miku'},maxRedirects:0});
+  await ctx.request.post(base+'/user/login',{form:{userName:'sekai',password:(process.env.SEKAI_DB_PASSWORD || "")},maxRedirects:0});
   const lib=await (await ctx.request.get(base+'/local-player/library')).json();
   const pick=lib.songs.filter(s=>s.coverUrl).slice(0,5).map(s=>({id:s.id,title:s.title,coverUrl:String(s.coverUrl).slice(0,60),fileName:s.fileName}));
   console.log(JSON.stringify(pick,null,1));

@@ -1,3 +1,4 @@
+import os
 # -*- coding: utf-8 -*-
 """Sekai 2048 demo tour: TTS narration + Playwright Edge demo + gdigrab record + final edit.
 Style borrowed from reference video: first-person walkthrough with bottom subtitles."""
@@ -153,7 +154,7 @@ def phase_record(durs):
             bring_edge_to_front(WP, HP)
             if action == "login":
                 wait_until(ts)
-                page.fill("#userName", "20070831miku")
+                page.fill("#userName", os.environ.get("SEKAI_DB_PASSWORD", ""))
                 page.fill("#password", "20482048")
             elif action == "home_top":
                 wait_until(ts - 1.5)

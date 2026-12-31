@@ -17,7 +17,7 @@ DATA_DIR = os.path.join(BASE, 'data')
 IMG_DIR = os.path.join(ROOT, 'uploads', 'images')
 OUT = os.path.join(BASE, 'init.sql')
 
-DB = dict(host='127.0.0.1', user='sekai', password='20070831miku', database='sekai_friend',
+DB = dict(host='127.0.0.1', user='sekai', password=os.environ.get("SEKAI_DB_PASSWORD", ""), database='sekai_friend',
           charset='utf8mb4', cursorclass=pymysql.cursors.DictCursor)
 
 sys.path.insert(0, BASE)
@@ -255,7 +255,7 @@ def main():
     # ---------- 导入（直接从内存数据执行，不依赖 SQL 文件） ----------
     if '--no-import' not in sys.argv:
         import pymysql as _pymysql
-        conn = _pymysql.connect(host='127.0.0.1', user='sekai', password='20070831miku',
+        conn = _pymysql.connect(host='127.0.0.1', user='sekai', password=os.environ.get("SEKAI_DB_PASSWORD", ""),
                                 database='sekai_friend', charset='utf8mb4',
                                 cursorclass=_pymysql.cursors.DictCursor)
         cur = conn.cursor()

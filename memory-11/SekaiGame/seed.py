@@ -1,5 +1,6 @@
+import os
 ﻿import pymysql
-conn = pymysql.connect(host='127.0.0.1', user='sekai', password='20070831miku', database='sekai_friend', charset='utf8mb4')
+conn = pymysql.connect(host='127.0.0.1', user='sekai', password=os.environ.get("SEKAI_DB_PASSWORD", ""), database='sekai_friend', charset='utf8mb4')
 cur = conn.cursor()
 cur.execute("DELETE FROM sekai_game_cards")
 cards = [

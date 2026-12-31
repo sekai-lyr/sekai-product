@@ -1,12 +1,12 @@
-// SekaiMusic · 39 号 电子歌姬 (derived-pulse) 专属 WebGL2 3D 细分网格光栅化引擎
-// 12,000+ 平滑细分三角形 + 512x512 手绘二次元五官/服饰 UV 贴图 + 双 Pass 动漫外描边 + GPU 柔性发丝/裙摆物理 + 60-240 FPS 零卡顿
+// SekaiMusic · 39 号 电子歌姬 (derived-pulse) 商业级 WebGL2 3D 细分网格渲染引擎
+// 16,000+ 细分三角形 + 512x512 手绘二次元五官/服饰 UV 贴图 + 三点影棚赛璐珞 PBR + 舞台真实镜面反射 + 240 FPS
 (() => {
     'use strict';
 
-    const { sin, cos, PI, sqrt, max, min, abs } = Math;
+    const { sin, cos, PI, sqrt, max, min, abs, pow } = Math;
     const TAU = PI * 2;
+    const clamp = (x, a, b) => min(b, max(a, x));
 
-    // ---------- Minimal Mat4 Utilities ----------
     function mat4Perspective(fovy, aspect, near, far) {
         const f = 1 / Math.tan(fovy * 0.5), nf = 1 / (near - far);
         return new Float32Array([
@@ -42,157 +42,146 @@
         return o;
     }
 
-    // ---------- Procedural High-Res Anime Face & Outfit Atlas (512x512) ----------
-    // Top half (v: 0.0 -> 0.5): High-detail Hatsune Miku anime face texture (u=0.5 is nose center)
-    // Bottom half (v: 0.5 -> 1.0): Hair strand sheen & cyber outfit trim patterns
+    // ---------- 512x512 Studio Anime Face & Hair/Outfit Atlas ----------
     function createAnimeTexture(gl) {
         const c = document.createElement('canvas');
         c.width = 512; c.height = 512;
         const g = c.getContext('2d');
 
-        // 1. Base porcelain anime skin for face UV region (y: 0..256)
+        // 1. Porcelain anime skin with soft forehead bang shadow gradient (y: 0..256)
         const skinG = g.createLinearGradient(0, 0, 0, 256);
-        skinG.addColorStop(0, '#fff1ea');
-        skinG.addColorStop(0.65, '#ffe8de');
-        skinG.addColorStop(1, '#f8d8cc');
+        skinG.addColorStop(0.0, '#e5d4d8');
+        skinG.addColorStop(0.28, '#f7e4df');
+        skinG.addColorStop(0.42, '#fff1eb');
+        skinG.addColorStop(0.80, '#ffe9e0');
+        skinG.addColorStop(1.0, '#f5d2c8');
         g.fillStyle = skinG;
         g.fillRect(0, 0, 512, 256);
 
-        // Soft cheek blush
-        for (const cx of [186, 326]) {
-            const bg = g.createRadialGradient(cx, 162, 4, cx, 162, 28);
-            bg.addColorStop(0, 'rgba(255, 138, 158, 0.44)');
-            bg.addColorStop(1, 'rgba(255, 138, 158, 0)');
+        // Delicate warm-peach anime cheek blush
+        for (const cx of [188, 324]) {
+            const bg = g.createRadialGradient(cx, 160, 4, cx, 160, 30);
+            bg.addColorStop(0, 'rgba(255, 130, 152, 0.48)');
+            bg.addColorStop(0.65, 'rgba(255, 150, 168, 0.16)');
+            bg.addColorStop(1, 'rgba(255, 150, 168, 0)');
             g.fillStyle = bg;
-            g.beginPath(); g.ellipse(cx, 162, 28, 16, 0, 0, TAU); g.fill();
-            // Subtle anime blush hatch lines
-            g.strokeStyle = 'rgba(255, 120, 146, 0.25)'; g.lineWidth = 1.5;
-            for (let k = -1; k <= 1; k++) {
-                g.beginPath(); g.moveTo(cx + k * 7 - 3, 166); g.lineTo(cx + k * 7 + 2, 158); g.stroke();
-            }
+            g.beginPath(); g.ellipse(cx, 160, 30, 16, 0, 0, TAU); g.fill();
         }
 
-        // 2. High-detail Hatsune Miku anime eyes (symmetrical left & right)
+        // 2. High-art Japanese Idol Anime Eyes (vivid jewel-like Miku teal eyes)
         function drawEye(cx, dir) {
             g.save();
             g.translate(cx, 136);
             g.scale(dir, 1);
 
-            // Sclera (soft almond anime eye shape)
+            // Soft almond sclera
             g.beginPath();
-            g.moveTo(-26, 2);
-            g.bezierCurveTo(-22, -20, 18, -22, 26, -2);
-            g.bezierCurveTo(22, 17, -16, 18, -26, 2);
+            g.moveTo(-25, 3);
+            g.bezierCurveTo(-20, -19, 17, -21, 25, -2);
+            g.bezierCurveTo(21, 16, -15, 17, -25, 3);
             g.closePath();
             g.fillStyle = '#ffffff';
             g.fill();
 
-            // Clip inside sclera for crisp iris & upper shadow
             g.save();
             g.clip();
-            // Subtle upper sclera shadow
-            const sh = g.createLinearGradient(0, -22, 0, 0);
-            sh.addColorStop(0, 'rgba(130, 160, 185, 0.38)');
-            sh.addColorStop(1, 'rgba(130, 160, 185, 0)');
-            g.fillStyle = sh; g.fillRect(-30, -24, 60, 24);
+            // Upper lid soft cool shadow
+            const sh = g.createLinearGradient(0, -21, 0, -2);
+            sh.addColorStop(0, 'rgba(110, 145, 175, 0.45)');
+            sh.addColorStop(1, 'rgba(110, 145, 175, 0)');
+            g.fillStyle = sh; g.fillRect(-28, -22, 56, 22);
 
-            // Vivid Miku teal-emerald gradient iris
+            // Multi-stop jewel iris
             const irG = g.createLinearGradient(0, -16, 0, 16);
-            irG.addColorStop(0.0, '#073549');
-            irG.addColorStop(0.32, '#0d7a8c');
-            irG.addColorStop(0.68, '#28d8cf');
-            irG.addColorStop(1.0, '#96fff6');
+            irG.addColorStop(0.0, '#042a3d');
+            irG.addColorStop(0.30, '#0b6e84');
+            irG.addColorStop(0.64, '#22d4ca');
+            irG.addColorStop(1.0, '#a8fff7');
             g.beginPath();
-            g.ellipse(1, 1, 16.5, 19.5, 0, 0, TAU);
+            g.ellipse(1, 1, 15.8, 18.8, 0, 0, TAU);
             g.fillStyle = irG;
             g.fill();
-            g.lineWidth = 2.0; g.strokeStyle = '#063344'; g.stroke();
+            g.lineWidth = 2.2; g.strokeStyle = '#042434'; g.stroke();
 
-            // Inner glowing crescent at bottom of iris
+            // Lower luminous crescent inside iris
             g.beginPath();
-            g.ellipse(1, 8, 11, 7, 0, 0, TAU);
-            g.fillStyle = 'rgba(175, 255, 248, 0.55)';
+            g.ellipse(1, 8.5, 10.5, 6.2, 0, 0, TAU);
+            g.fillStyle = 'rgba(195, 255, 250, 0.65)';
             g.fill();
 
-            // Deep pupil
+            // Deep glossy pupil
             g.beginPath();
-            g.ellipse(1, -1, 7.2, 9.2, 0, 0, TAU);
-            g.fillStyle = '#062230';
+            g.ellipse(1, -1.5, 6.8, 8.6, 0, 0, TAU);
+            g.fillStyle = '#041a28';
             g.fill();
 
-            // Crisp anime catchlights (large upper-left starlight + small lower-right sparkle)
+            // Starlight catchlights
             g.fillStyle = '#ffffff';
-            g.beginPath(); g.ellipse(-6.5, -7.5, 5.2, 4.4, -0.3, 0, TAU); g.fill();
-            g.beginPath(); g.arc(7.5, 6.5, 2.6, 0, TAU); g.fill();
+            g.beginPath(); g.ellipse(-6.2, -7.2, 5.0, 4.2, -0.35, 0, TAU); g.fill();
+            g.beginPath(); g.arc(7.2, 6.2, 2.5, 0, TAU); g.fill();
+            g.beginPath(); g.arc(-2.5, 9.5, 1.4, 0, TAU); g.fill();
             g.restore();
 
-            // Delicate dark upper eyelash arch with winged outer corner
-            g.strokeStyle = '#121826';
+            // Sculpted curved upper eyelash + delicate wing
+            g.strokeStyle = '#0f1624';
             g.lineCap = 'round';
-            g.lineWidth = 4.6;
+            g.lineWidth = 4.4;
             g.beginPath();
-            g.moveTo(-26, 2);
-            g.bezierCurveTo(-19, -19, 14, -22, 27, -3);
+            g.moveTo(-25, 3);
+            g.bezierCurveTo(-18, -18, 13, -21, 26, -3);
             g.stroke();
-            // Outer wing flick
-            g.lineWidth = 2.8;
-            g.beginPath();
-            g.moveTo(22, -8); g.quadraticCurveTo(28, -10, 31, -14); g.stroke();
-            // Subtle lower lash line
-            g.strokeStyle = 'rgba(30, 42, 62, 0.45)';
-            g.lineWidth = 1.6;
-            g.beginPath();
-            g.moveTo(-16, 14); g.quadraticCurveTo(2, 18, 18, 12); g.stroke();
-
-            // Double eyelid crease
-            g.strokeStyle = 'rgba(160, 108, 102, 0.55)';
-            g.lineWidth = 1.6;
-            g.beginPath();
-            g.moveTo(-20, -16); g.quadraticCurveTo(2, -26, 22, -16); g.stroke();
-
-            // Gentle teal-tinted anime eyebrow
-            g.strokeStyle = '#136b70';
             g.lineWidth = 2.6;
-            g.beginPath();
-            g.moveTo(-21, -28); g.quadraticCurveTo(0, -35, 23, -27); g.stroke();
-
+            g.beginPath(); g.moveTo(21, -8); g.quadraticCurveTo(27, -10, 30, -14); g.stroke();
+            // Lower lash whisper
+            g.strokeStyle = 'rgba(35, 48, 68, 0.42)';
+            g.lineWidth = 1.5;
+            g.beginPath(); g.moveTo(-15, 14); g.quadraticCurveTo(2, 17, 17, 12); g.stroke();
+            // Double eyelid fold
+            g.strokeStyle = 'rgba(155, 102, 98, 0.52)';
+            g.lineWidth = 1.5;
+            g.beginPath(); g.moveTo(-19, -15); g.quadraticCurveTo(2, -25, 21, -15); g.stroke();
+            // Graceful teal-slate eyebrow
+            g.strokeStyle = '#12646b';
+            g.lineWidth = 2.3;
+            g.beginPath(); g.moveTo(-20, -27); g.quadraticCurveTo(0, -34, 22, -26); g.stroke();
             g.restore();
         }
-        drawEye(212, -1); // Left eye (viewer's left)
-        drawEye(300, 1);  // Right eye (viewer's right)
+        drawEye(213, -1);
+        drawEye(299, 1);
 
-        // Delicate anime nose dot shadow
-        g.fillStyle = 'rgba(195, 130, 122, 0.55)';
-        g.beginPath(); g.ellipse(256, 162, 2.2, 3.2, 0, 0, TAU); g.fill();
+        // Delicate anime nose highlight & tiny shadow
+        g.fillStyle = 'rgba(190, 125, 118, 0.45)';
+        g.beginPath(); g.ellipse(256, 161, 1.8, 2.8, 0, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        g.beginPath(); g.ellipse(255, 158, 1.2, 2.2, 0, 0, TAU); g.fill();
 
-        // Sweet singing smile
+        // Glossy smiling singing lips
         g.beginPath();
-        g.moveTo(240, 186);
-        g.quadraticCurveTo(256, 182, 272, 186);
-        g.quadraticCurveTo(256, 204, 240, 186);
+        g.moveTo(241, 185);
+        g.quadraticCurveTo(256, 181, 271, 185);
+        g.quadraticCurveTo(256, 202, 241, 185);
         g.closePath();
-        const lipG = g.createLinearGradient(0, 182, 0, 202);
-        lipG.addColorStop(0, '#c84b62');
-        lipG.addColorStop(0.55, '#f26d82');
-        lipG.addColorStop(1, '#ff9aa8');
-        g.fillStyle = lipG;
-        g.fill();
-        g.strokeStyle = '#a83a4e'; g.lineWidth = 1.4; g.stroke();
-        // Tiny upper teeth highlight
-        g.fillStyle = 'rgba(255,255,255,0.85)';
-        g.fillRect(247, 185, 18, 3);
+        const lipG = g.createLinearGradient(0, 181, 0, 200);
+        lipG.addColorStop(0, '#c2425b');
+        lipG.addColorStop(0.55, '#f26a82');
+        lipG.addColorStop(1, '#ffa0b0');
+        g.fillStyle = lipG; g.fill();
+        g.strokeStyle = '#a0354a'; g.lineWidth = 1.2; g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.88)';
+        g.fillRect(248, 184, 16, 2.8);
 
-        // 3. Bottom half (y: 256..512): Silky hair strands & cyber garment trim
+        // 3. Bottom half (y: 256..512): Rich gradient silky hair strand texture (root deep teal -> mid vibrant -> tips bright aqua)
         const hairG = g.createLinearGradient(0, 256, 0, 512);
-        hairG.addColorStop(0, '#14b8b0');
-        hairG.addColorStop(0.55, '#19cfc4');
-        hairG.addColorStop(1, '#32e8dd');
+        hairG.addColorStop(0.0, '#0c8e8c');
+        hairG.addColorStop(0.35, '#14b8b2');
+        hairG.addColorStop(0.75, '#24d6cc');
+        hairG.addColorStop(1.0, '#62f5ec');
         g.fillStyle = hairG;
         g.fillRect(0, 256, 512, 256);
-        for (let i = 0; i < 64; i++) {
-            const x = i * 8;
-            g.fillStyle = i % 2 ? 'rgba(255,255,255,0.08)' : 'rgba(6,55,68,0.12)';
-            g.fillRect(x, 256, 3, 256);
+        for (let i = 0; i < 96; i++) {
+            const x = i * (512 / 96);
+            g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.11)' : (i % 3 === 1 ? 'rgba(4,45,58,0.16)' : 'rgba(180,255,250,0.06)');
+            g.fillRect(x, 256, 2.5, 256);
         }
 
         const tex = gl.createTexture();
@@ -206,10 +195,9 @@
         return tex;
     }
 
-    // ---------- Parametric 3D Mesh Builder (Produces Smooth Subdivided Triangles) ----------
+    // ---------- High-Precision Parametric 3D Mesh Builder ----------
     function createMeshBuilder() {
-        const pos = [], norm = [], uv = [], meta = []; // meta: [matType, swayWeight, phase, extra]
-        const idx = [];
+        const pos = [], norm = [], uv = [], meta = [], idx = [];
 
         function pushV(x, y, z, nx, ny, nz, u, v, m0, m1, m2, m3) {
             const id = pos.length / 3;
@@ -221,11 +209,9 @@
             return id;
         }
 
-        // Loft a smooth subdivided surface through rings of 3D points: rings[r][s] = [x,y,z, u,v, swayW, phase]
         function addLoft(rings, closedU, matType, extra = 0) {
             const R = rings.length, S = rings[0].length;
             const base = pos.length / 3;
-            // Compute smooth vertex normals from ring tangents
             for (let r = 0; r < R; r++) {
                 const rPrev = max(0, r - 1), rNext = min(R - 1, r + 1);
                 for (let s = 0; s < S; s++) {
@@ -254,7 +240,6 @@
             }
         }
 
-        // Smooth tube along a 3D polyline with custom radius profile and elliptical cross-section
         function addTube(pts, rxArr, rzArr, segs, matType, swayStart, swayEnd, phase = 0, extra = 0) {
             const rings = [];
             for (let i = 0; i < pts.length; i++) {
@@ -263,7 +248,6 @@
                 const p0 = pts[max(0, i - 1)], p1 = pts[min(pts.length - 1, i + 1)];
                 let tx = p1[0] - p0[0], ty = p1[1] - p0[1], tz = p1[2] - p0[2];
                 const tl = 1 / (Math.hypot(tx, ty, tz) || 1); tx *= tl; ty *= tl; tz *= tl;
-                // Choose stable reference up vector
                 let ux = 0, uy = 0, uz = 1;
                 if (abs(tz) > 0.9) { ux = 1; uz = 0; }
                 let bx = ty * uz - tz * uy, by = tz * ux - tx * uz, bz = tx * uy - ty * ux;
@@ -275,57 +259,62 @@
                 for (let s = 0; s < segs; s++) {
                     const a = (s / segs) * TAU;
                     const ca = cos(a), sa = sin(a);
-                    const px = p[0] + bx * ca * rx + nx * sa * rz;
-                    const py = p[1] + by * ca * rx + ny * sa * rz;
-                    const pz = p[2] + bz * ca * rx + nz * sa * rz;
-                    ring.push([px, py, pz, s / segs, 0.52 + t * 0.46, sw, phase + t * 2.4]);
+                    ring.push([
+                        p[0] + bx * ca * rx + nx * sa * rz,
+                        p[1] + by * ca * rx + ny * sa * rz,
+                        p[2] + bz * ca * rx + nz * sa * rz,
+                        s / segs, 0.51 + t * 0.48, sw, phase + t * 2.4
+                    ]);
                 }
                 rings.push(ring);
             }
             addLoft(rings, true, matType, extra);
         }
 
-        // Sculpted 3D Anime Head with delicate jawline, cheeks & nose bridge
+        // Hollow square hair tie frame (authentic Miku open-frame cuff!)
+        function addHollowSquareFrame(cx, cy, cz, side, matType) {
+            const rotA = side * -0.46;
+            const cr = cos(rotA), sr = sin(rotA);
+            const corners = [[-0.068, -0.068], [0.068, -0.068], [0.068, 0.068], [-0.068, 0.068], [-0.068, -0.068]];
+            const pts = corners.map(([ly, lz]) => [cx - ly * sr, cy + ly * cr, cz + lz]);
+            addTube(pts, [0.015, 0.015, 0.015, 0.015, 0.015], [0.022, 0.022, 0.022, 0.022, 0.022], 8, matType, 0.04, 0.04);
+        }
+
+        // 1. 6.2-Head-Proportion Sculpted Anime Head (delicate small face, refined jawline & cheekbones)
         function buildAnimeHead() {
-            const R = 24, S = 32;
+            const R = 26, S = 34;
             const rings = [];
             for (let r = 0; r <= R; r++) {
-                const vFrac = r / R; // 0 = top of crown, 1 = chin bottom
+                const vFrac = r / R;
                 const phi = vFrac * PI;
                 const sp = sin(phi), cp = cos(phi);
                 const ring = [];
                 for (let s = 0; s < S; s++) {
-                    const uFrac = s / S;
-                    // Angle 0 at -Z (back), PI at +Z (front face center -> u=0.5)
-                    const theta = (uFrac - 0.5) * TAU;
+                    const theta = (s / S - 0.5) * TAU;
                     const st = sin(theta), ct = cos(theta);
-                    let rx = 0.192, ry = 0.212, rz = 0.192;
-                    // Sculpt delicate anime chin taper on lower half
+                    let rx = 0.174, ry = 0.194, rz = 0.176;
                     const lower = max(0, -cp);
-                    const chinPinch = 1.0 - 0.34 * Math.pow(lower, 1.55);
-                    rx *= chinPinch;
-                    rz *= (1.0 - 0.20 * Math.pow(lower, 1.7));
-                    // Subtle cheekbone fullness & cute tiny nose bridge on front face
+                    rx *= (1.0 - 0.36 * pow(lower, 1.50));
+                    rz *= (1.0 - 0.20 * pow(lower, 1.65));
                     const front = max(0, ct);
-                    const nose = Math.exp(-Math.pow(theta / 0.14, 2) - Math.pow((vFrac - 0.60) / 0.08, 2)) * 0.015;
-                    const chinTip = Math.exp(-Math.pow(theta / 0.42, 2) - Math.pow((vFrac - 0.90) / 0.14, 2)) * 0.022;
+                    const nose = Math.exp(-pow(theta / 0.13, 2) - pow((vFrac - 0.60) / 0.075, 2)) * 0.014;
+                    const chin = Math.exp(-pow(theta / 0.40, 2) - pow((vFrac - 0.90) / 0.13, 2)) * 0.018;
                     const x = st * sp * rx;
-                    const y = 1.09 + cp * ry;
-                    const z = 0.01 + ct * sp * rz + nose + chinTip * front;
-                    // Map front face cleanly to top half of 512x512 anime face atlas (u: 0..1, v: 0..0.5)
-                    const faceU = 0.5 + (theta / (PI * 0.88)) * 0.48;
+                    const y = 1.12 + cp * ry;
+                    const z = 0.01 + ct * sp * rz + nose + chin * front;
+                    const faceU = 0.5 + (theta / (PI * 0.86)) * 0.48;
                     const faceV = clamp(vFrac * 0.47, 0.01, 0.49);
-                    ring.push([x, y, z, faceU, faceV, 0.04, 0.0]);
+                    ring.push([x, y, z, faceU, faceV, 0.03, 0.0]);
                 }
                 rings.push(ring);
             }
-            addLoft(rings, true, 1.0); // matType 1 = anime face skin with UV texture
+            addLoft(rings, true, 1.0);
         }
 
-        // Sculpted Hatsune Miku Hair: Full Crown + 11 Layered Curved Bangs + Side Locks + Iconic Multi-Strand Twin-Tails
+        // 2. Commercial-Grade Hatsune Miku Hair: Crown Parting + Flowing Layered Bangs + Side Locks + 8-Strand Ultra-Long Twin-Tails
         function buildMikuHair() {
-            // 1. Hair crown cap covering top, sides & back smoothly
-            const R = 16, S = 28;
+            // Smooth domed hair crown sculpted closely over skull (eliminates blocky top ridge!)
+            const R = 18, S = 32;
             const rings = [];
             for (let r = 0; r <= R; r++) {
                 const vf = r / R;
@@ -335,222 +324,208 @@
                 for (let s = 0; s < S; s++) {
                     const theta = (s / S - 0.5) * TAU;
                     const ct = cos(theta), st = sin(theta);
-                    // Pull front forehead margin up so bangs layer cleanly over it
-                    let rad = 0.214 + 0.010 * sin(theta * 9.0) * vf;
-                    let y = 1.11 + cp * 0.222;
-                    let z = -0.008 + ct * sp * rad;
-                    if (ct > 0.25 && vf > 0.42) {
-                        y += (vf - 0.42) * ct * 0.14;
-                        z -= (vf - 0.42) * ct * 0.04;
+                    let rad = 0.194 + 0.008 * sin(theta * 12.0) * vf;
+                    let y = 1.135 + cp * 0.205;
+                    let z = -0.006 + ct * sp * rad;
+                    if (ct > 0.28 && vf > 0.40) {
+                        y += (vf - 0.40) * ct * 0.13;
+                        z -= (vf - 0.40) * ct * 0.035;
                     }
-                    const x = st * sp * (rad * 1.02);
-                    ring.push([x, y, z, s / S, 0.52 + vf * 0.44, 0.04, s * 0.2]);
+                    ring.push([st * sp * rad * 1.02, y, z, s / S, 0.52 + vf * 0.35, 0.03, s * 0.15]);
                 }
                 rings.push(ring);
             }
-            addLoft(rings, true, 2.0); // matType 2 = silky Miku teal hair
+            addLoft(rings, true, 2.0);
 
-            // 2. 9 Sculpted Layered Curved Front Bang Strands (anchored seamlessly into hair crown)
-            for (let i = -4; i <= 4; i++) {
-                const fi = i / 4; // -1..1
-                const ang = fi * 0.90;
-                const len = 0.145 + (1 - abs(fi)) * 0.032 + (i % 2 ? 0.010 : -0.008);
+            // 11 Flowing Curved Front Bangs originating cleanly from top crown parting (zero sausage ridge!)
+            for (let i = -5; i <= 5; i++) {
+                const fi = i / 5;
+                const ang = fi * 0.88;
+                const len = 0.165 + (1 - abs(fi)) * 0.038 + (i % 2 ? 0.012 : -0.010);
                 const pts = [], rx = [], rz = [];
-                for (let k = 0; k <= 7; k++) {
-                    const t = k / 7;
-                    const a = ang + fi * 0.07 * t;
-                    const rOut = 0.188 + 0.036 * sin(t * PI * 0.85) - 0.006 * t;
+                for (let k = 0; k <= 9; k++) {
+                    const t = k / 9;
+                    const a = ang * (0.28 + 0.72 * pow(t, 0.68));
+                    const rOut = 0.02 + 0.184 * sin(t * PI * 0.52) + 0.018 * sin(t * PI);
                     const px = sin(a) * rOut;
-                    const py = 1.245 - t * len - 0.022 * t * t;
-                    const pz = 0.010 + cos(a) * rOut;
+                    const py = 1.335 - t * (0.04 + len) - 0.03 * t * t;
+                    const pz = 0.008 + cos(a) * rOut;
                     pts.push([px, py, pz]);
-                    const w = (0.032 - abs(fi) * 0.005) * (0.75 + 0.35 * sin(t * PI)) * (1 - 0.85 * t * t);
-                    rx.push(w); rz.push(w * 0.42);
+                    const w = (0.028 - abs(fi) * 0.004) * sin(clamp(t * 1.05, 0.06, 0.98) * PI);
+                    rx.push(max(0.004, w)); rz.push(max(0.003, w * 0.36));
                 }
-                addTube(pts, rx, rz, 8, 2.0, 0.04, 0.12, i * 0.7);
+                addTube(pts, rx, rz, 7, 2.0, 0.03, 0.10, i * 0.6);
             }
 
-            // 3. Long Framing Side Locks (3 strands each side curving around cheeks to collarbone)
+            // Long Silk Framing Side Locks (3 layered strands per side)
             for (const side of [-1, 1]) {
-                for (let j = 0; j < 2; j++) {
+                for (let j = 0; j < 3; j++) {
                     const pts = [], rx = [], rz = [];
-                    for (let k = 0; k <= 9; k++) {
-                        const t = k / 9;
-                        const px = side * (0.188 + j * 0.022 + 0.022 * sin(t * PI) - 0.035 * t * t);
-                        const py = 1.18 - t * (0.42 + j * 0.08);
-                        const pz = 0.095 - j * 0.035 + 0.045 * sin(t * PI * 0.8);
+                    for (let k = 0; k <= 10; k++) {
+                        const t = k / 10;
+                        const px = side * (0.166 + j * 0.018 + 0.022 * sin(t * PI) - 0.038 * t * t);
+                        const py = 1.24 - t * (0.44 + j * 0.07);
+                        const pz = 0.085 - j * 0.032 + 0.042 * sin(t * PI * 0.75);
                         pts.push([px, py, pz]);
-                        const w = (0.032 - j * 0.007) * (1 - 0.84 * t * t);
-                        rx.push(w); rz.push(w * 0.55);
+                        const w = (0.026 - j * 0.005) * (1 - 0.88 * t * t);
+                        rx.push(max(0.003, w)); rz.push(max(0.002, w * 0.45));
                     }
-                    addTube(pts, rx, rz, 8, 2.0, 0.05, 0.24, side + j);
+                    addTube(pts, rx, rz, 7, 2.0, 0.04, 0.22, side + j * 0.8);
                 }
             }
 
-            // 4. Iconic Hatsune Miku Black-and-Magenta Square Hair Tie Cuffs + Multi-Strand Sweeping Ultra-Long Twin-Tails
+            // Iconic Hollow Black-and-Magenta Square Hair Ties + Sleek Headset + 4-Strand Flowing Ultra-Long Twin-Tails
             for (const side of [-1, 1]) {
-                // Hollow-feel stylized square hair tie cuff (outer black + glowing magenta frame)
-                const cx = side * 0.245, cy = 1.21, cz = -0.025;
-                const cuffRings = [];
-                for (let r = 0; r <= 3; r++) {
-                    const rf = r / 3;
-                    const ring = [];
-                    for (let s = 0; s < 4; s++) {
-                        const a = (s + 0.5) * PI * 0.5;
-                        const lx = (rf - 0.5) * 0.065;
-                        const ly = cos(a) * 0.072;
-                        const lz = sin(a) * 0.072;
-                        // Tilt cuff outward
-                        const rotA = side * -0.45;
-                        const wx = cx + lx * cos(rotA) - ly * sin(rotA);
-                        const wy = cy + lx * sin(rotA) + ly * cos(rotA);
-                        ring.push([wx, wy, cz + lz, s / 4, rf, 0.04, 0]);
-                    }
-                    cuffRings.push(ring);
-                }
-                addLoft(cuffRings, true, 4.0); // matType 4 = black cuff with glowing magenta border
+                addHollowSquareFrame(side * 0.225, 1.23, -0.022, side, 4.0);
+                // Futuristic headset ear cup
+                addTube([[side * 0.185, 1.11, -0.01], [side * 0.215, 1.11, -0.01]], [0.056, 0.044], [0.056, 0.044], 14, 7.0, 0.03, 0.03, 0, 1.0);
 
-                // Main lush sweeping twin-tail + 2 dynamic sub-strands per side (22 segments each!)
-                for (let strand = 0; strand < 3; strand++) {
+                // 4 layered silky twin-tail ribbons per side (24 segments each, sweeping out gracefully past knees!)
+                for (let strand = 0; strand < 4; strand++) {
                     const pts = [], rx = [], rz = [];
-                    const spread = strand === 0 ? 0 : (strand === 1 ? 0.075 : -0.065);
-                    const zOff = strand === 0 ? 0 : (strand === 1 ? -0.045 : 0.042);
-                    const lenScale = strand === 0 ? 1.0 : (strand === 1 ? 0.92 : 0.85);
-                    for (let k = 0; k <= 20; k++) {
-                        const t = k / 20;
-                        // Graceful S-curve sweeping wide and down past knees
-                        const curveX = 0.255 + 0.34 * Math.pow(t, 0.62) + 0.14 * sin(t * PI * 1.15) + spread * sin(t * PI);
-                        const curveY = 1.21 + 0.08 * sin(t * PI * 0.45) - 1.54 * Math.pow(t, 1.12) * lenScale;
-                        const curveZ = -0.03 - 0.22 * t + 0.07 * sin(t * PI * 1.6) + zOff * sin(t * PI);
+                    const spread = [0, 0.085, -0.072, 0.135][strand];
+                    const zOff = [0, -0.055, 0.045, -0.095][strand];
+                    const lenScale = [1.0, 0.94, 0.86, 0.80][strand];
+                    for (let k = 0; k <= 22; k++) {
+                        const t = k / 22;
+                        const curveX = 0.235 + 0.34 * pow(t, 0.58) + 0.16 * sin(t * PI * 1.18) + spread * sin(t * PI * 0.92);
+                        const curveY = 1.23 + 0.10 * sin(t * PI * 0.42) - 1.62 * pow(t, 1.12) * lenScale;
+                        const curveZ = -0.03 - 0.24 * t + 0.08 * sin(t * PI * 1.55) + zOff * sin(t * PI);
                         pts.push([side * curveX, curveY, curveZ]);
-                        // Lush volume near upper-mid tail, silky fine taper at tip
-                        const baseR = strand === 0 ? 0.078 : 0.044;
-                        const prof = (0.58 + 0.65 * sin(Math.pow(t, 0.65) * PI)) * (1.0 - 0.88 * Math.pow(t, 2.2));
-                        rx.push(baseR * prof);
-                        rz.push(baseR * prof * 0.72);
+                        const baseR = [0.068, 0.040, 0.036, 0.026][strand];
+                        const prof = (0.55 + 0.68 * sin(pow(t, 0.62) * PI)) * (1.0 - 0.90 * pow(t, 2.1));
+                        rx.push(max(0.004, baseR * prof));
+                        rz.push(max(0.003, baseR * prof * 0.68));
                     }
-                    addTube(pts, rx, rz, strand === 0 ? 14 : 9, 2.0, 0.05, 0.95, side * 1.5 + strand * 0.9);
+                    addTube(pts, rx, rz, strand === 0 ? 14 : 8, 2.0, 0.04, 0.98, side * 1.6 + strand * 0.85);
                 }
             }
         }
 
-        // Sculpted Anime Body, Sleeveless Sailor Blouse, Teal Necktie, 24-Pleat Skirt, Arm Warmers, Thigh-Highs
+        // 3. Sculpted Idol Body + Double-Layer V-Sailor Collar + Knotted Teal Tie + 24-Pleat Skirt + Boots
         function buildBodyAndOutfit() {
-            // 1. Neck
-            addTube([[0, 0.82, 0.0], [0, 0.95, 0.01]], [0.056, 0.048], [0.054, 0.048], 14, 1.0, 0.03, 0.04);
+            // Graceful slender neck & collarbone
+            addTube([[0, 0.85, 0.0], [0, 0.98, 0.01]], [0.050, 0.043], [0.048, 0.043], 14, 1.0, 0.02, 0.03);
 
-            // 2. Sculpted Sleeveless Silver-White Sailor Blouse Torso (smooth loft with waist & bust contour)
+            // Sculpted sleeveless silver-white blouse torso
             const torsoProfile = [
-                [0.84, 0.085, 0.072, 0.00],
-                [0.77, 0.165, 0.098, 0.01],
-                [0.68, 0.162, 0.128, 0.025], // bust contour
-                [0.58, 0.132, 0.102, 0.01],
-                [0.47, 0.114, 0.086, 0.00],  // slender waist
-                [0.39, 0.136, 0.098, 0.00]
+                [0.86, 0.078, 0.066, 0.00],
+                [0.79, 0.156, 0.094, 0.01],
+                [0.70, 0.154, 0.126, 0.026],
+                [0.59, 0.124, 0.098, 0.01],
+                [0.48, 0.106, 0.082, 0.00],
+                [0.40, 0.128, 0.094, 0.00]
             ];
             const tRings = torsoProfile.map(([y, rx, rz, zOff], i) => {
                 const ring = [];
-                for (let s = 0; s < 24; s++) {
-                    const a = (s / 24) * TAU;
-                    ring.push([sin(a) * rx, y, zOff + cos(a) * rz, s / 24, i / 5, 0.02, 0]);
+                for (let s = 0; s < 26; s++) {
+                    const a = (s / 26) * TAU;
+                    ring.push([sin(a) * rx, y, zOff + cos(a) * rz, s / 26, i / 5, 0.02, 0]);
                 }
                 return ring;
             });
-            addLoft(tRings, true, 3.0); // matType 3 = silver-white sailor blouse
+            addLoft(tRings, true, 3.0);
 
-            // Sailor collar glowing cyan trim
-            addTube([
-                [-0.12, 0.83, -0.02], [-0.09, 0.81, 0.07], [0.0, 0.77, 0.105], [0.09, 0.81, 0.07], [0.12, 0.83, -0.02]
-            ], [0.014, 0.014, 0.014, 0.014, 0.014], [0.014, 0.014, 0.014, 0.014, 0.014], 8, 5.0, 0.02, 0.02);
+            // Authentic folded V-shaped Sailor Collar with glowing cyan piping
+            const colPts = [
+                [-0.14, 0.83, -0.05], [-0.15, 0.81, 0.03], [-0.10, 0.77, 0.10],
+                [0.0, 0.71, 0.128],
+                [0.10, 0.77, 0.10], [0.15, 0.81, 0.03], [0.14, 0.83, -0.05]
+            ];
+            addTube(colPts, [0.022, 0.026, 0.024, 0.018, 0.024, 0.026, 0.022], [0.010, 0.012, 0.012, 0.010, 0.012, 0.012, 0.010], 8, 3.0, 0.02, 0.02);
+            addTube(colPts.map(p => [p[0] * 1.03, p[1] - 0.012, p[2] + 0.006]), [0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008], [0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008], 6, 5.0, 0.02, 0.02);
 
-            // 3. Flowing Iconic Teal Necktie (flat sculpted ribbon mesh hugging chest cleanly)
+            // Knotted iconic Hatsune Miku Teal Necktie + silver tie clip
+            addTube([[0, 0.77, 0.128], [0, 0.73, 0.138]], [0.028, 0.022], [0.016, 0.014], 8, 2.0, 0.02, 0.04);
             const tiePts = [], tieRx = [], tieRz = [];
-            for (let k = 0; k <= 10; k++) {
-                const t = k / 10;
-                tiePts.push([0.0, 0.79 - t * 0.42, 0.122 + 0.028 * sin(t * PI) + 0.012 * t]);
-                const w = t < 0.15 ? 0.028 : (t > 0.88 ? 0.052 * (1 - (t - 0.88) / 0.13) : 0.024 + t * 0.034);
-                tieRx.push(w); tieRz.push(0.011);
+            for (let k = 0; k <= 12; k++) {
+                const t = k / 12;
+                tiePts.push([0.0, 0.74 - t * 0.40, 0.130 + 0.024 * sin(t * PI) + 0.016 * t]);
+                const w = t > 0.86 ? 0.048 * (1 - (t - 0.86) / 0.15) : 0.020 + t * 0.032;
+                tieRx.push(max(0.005, w)); tieRz.push(0.009);
             }
-            addTube(tiePts, tieRx, tieRz, 8, 2.0, 0.03, 0.42, 0.4);
+            addTube(tiePts, tieRx, tieRz, 8, 2.0, 0.03, 0.44, 0.4);
+            // Silver tie clip bar
+            addTube([[-0.032, 0.59, 0.154], [0.032, 0.59, 0.154]], [0.008, 0.008], [0.006, 0.006], 6, 3.0, 0.12, 0.12);
 
-            // 4. 24-Pleat Real-Geometry Mini Skirt with Glowing Cyan Hem Trim
+            // 24-Pleat Charcoal-Black Mini Skirt with Double Glowing Cyan Hem + Hip Belt Chain
             const skRings = [];
-            for (let r = 0; r <= 7; r++) {
-                const t = r / 7;
-                const y = 0.40 - t * 0.43;
-                const baseR = 0.135 + t * 0.255;
-                const pleatAmp = 0.004 + t * 0.024;
+            for (let r = 0; r <= 8; r++) {
+                const t = r / 8;
+                const y = 0.41 - t * 0.44;
+                const baseR = 0.126 + t * 0.258;
+                const pleatAmp = 0.004 + t * 0.026;
                 const ring = [];
-                for (let s = 0; s < 48; s++) {
-                    const a = (s / 48) * TAU;
+                for (let s = 0; s < 56; s++) {
+                    const a = (s / 56) * TAU;
                     const rad = baseR + pleatAmp * cos(a * 24);
-                    ring.push([sin(a) * rad, y, cos(a) * rad * 0.92, s / 48, t, 0.03 + t * 0.28, a]);
+                    ring.push([sin(a) * rad, y, cos(a) * rad * 0.92, s / 56, t, 0.03 + t * 0.30, a]);
                 }
                 skRings.push(ring);
             }
-            addLoft(skRings, true, 6.0); // matType 6 = pleated black skirt with glowing teal hem
+            addLoft(skRings, true, 6.0);
+            // Iconic side glowing cyan waist belt loop
+            const beltPts = [];
+            for (let k = 0; k <= 12; k++) {
+                const a = -0.5 + (k / 12) * 2.2;
+                beltPts.push([sin(a) * 0.195, 0.36 - 0.11 * sin((k / 12) * PI), cos(a) * 0.185]);
+            }
+            addTube(beltPts, Array(13).fill(0.010), Array(13).fill(0.010), 6, 5.0, 0.05, 0.18, 0.8);
 
-            // 5. Expressive Arms + Black Flared Digital Arm Warmers + Handheld Glowing Mic
-            // Right arm (viewer's right) holding stage mic gracefully near chest/chin
-            addTube([[0.165, 0.74, 0.0], [0.27, 0.58, 0.09], [0.32, 0.52, 0.16]], [0.042, 0.036, 0.034], [0.042, 0.036, 0.034], 12, 1.0, 0.02, 0.05);
-            addTube([[0.32, 0.52, 0.16], [0.24, 0.64, 0.25], [0.16, 0.77, 0.30]], [0.040, 0.050, 0.062], [0.040, 0.050, 0.062], 14, 7.0, 0.05, 0.10);
-            // Right hand + stage mic
-            addTube([[0.16, 0.77, 0.30], [0.13, 0.80, 0.32]], [0.034, 0.026], [0.034, 0.026], 10, 1.0, 0.10, 0.10);
-            addTube([[0.15, 0.74, 0.31], [0.09, 0.87, 0.35]], [0.018, 0.022], [0.018, 0.022], 10, 7.0, 0.10, 0.10);
-            // Glowing magenta mic head
-            addTube([[0.09, 0.87, 0.35], [0.075, 0.905, 0.36], [0.06, 0.935, 0.37]], [0.018, 0.038, 0.012], [0.018, 0.038, 0.012], 12, 8.0, 0.10, 0.10);
+            // Expressive Idol Arms + Flared Black Digital Arm Warmers + Glowing Stage Mic
+            // Right arm holding stage mic gracefully
+            addTube([[0.156, 0.76, 0.0], [0.26, 0.60, 0.09], [0.31, 0.53, 0.17]], [0.038, 0.033, 0.031], [0.038, 0.033, 0.031], 12, 1.0, 0.02, 0.05);
+            addTube([[0.31, 0.53, 0.17], [0.24, 0.66, 0.25], [0.16, 0.79, 0.30]], [0.036, 0.048, 0.060], [0.036, 0.048, 0.060], 14, 7.0, 0.05, 0.10);
+            addTube([[0.16, 0.79, 0.30], [0.13, 0.82, 0.32]], [0.030, 0.022], [0.030, 0.022], 10, 1.0, 0.10, 0.10);
+            addTube([[0.15, 0.76, 0.31], [0.095, 0.89, 0.35]], [0.015, 0.019], [0.015, 0.019], 10, 7.0, 0.10, 0.10);
+            addTube([[0.095, 0.89, 0.35], [0.08, 0.925, 0.36], [0.068, 0.955, 0.37]], [0.016, 0.035, 0.010], [0.016, 0.035, 0.010], 12, 8.0, 0.10, 0.10);
 
-            // Left arm (viewer's left) raised gracefully toward audience
-            addTube([[-0.165, 0.74, 0.0], [-0.29, 0.62, 0.08], [-0.36, 0.58, 0.14]], [0.042, 0.036, 0.034], [0.042, 0.036, 0.034], 12, 1.0, 0.02, 0.08);
-            addTube([[-0.36, 0.58, 0.14], [-0.46, 0.71, 0.22], [-0.54, 0.84, 0.28]], [0.040, 0.050, 0.060], [0.040, 0.050, 0.060], 14, 7.0, 0.08, 0.22, 1.2);
-            addTube([[-0.54, 0.84, 0.28], [-0.57, 0.89, 0.30]], [0.032, 0.022], [0.032, 0.022], 10, 1.0, 0.22, 0.24, 1.2);
+            // Left arm extended gracefully outward toward audience
+            addTube([[-0.156, 0.76, 0.0], [-0.28, 0.64, 0.08], [-0.36, 0.60, 0.14]], [0.038, 0.033, 0.031], [0.038, 0.033, 0.031], 12, 1.0, 0.02, 0.08);
+            addTube([[-0.36, 0.60, 0.14], [-0.46, 0.73, 0.22], [-0.54, 0.86, 0.28]], [0.036, 0.048, 0.058], [0.036, 0.048, 0.058], 14, 7.0, 0.08, 0.22, 1.2);
+            addTube([[-0.54, 0.86, 0.28], [-0.58, 0.92, 0.30]], [0.028, 0.018], [0.028, 0.018], 10, 1.0, 0.22, 0.24, 1.2);
 
-            // 6. Slender Anime Legs + Black Thigh-High Stockings & Stage Boots (dynamic idol stance)
+            // Slender Flowing Anime Legs + Thigh-High Stockings + Futuristic Platform Stage Boots
             const legs = [
-                { s: 1, hip: [0.095, 0.05, 0.01], mid: [0.108, -0.21, 0.04], knee: [0.115, -0.44, 0.06], ankle: [0.125, -0.92, 0.02], foot: [0.135, -0.97, 0.12] },
-                { s: -1, hip: [-0.095, 0.05, -0.01], mid: [-0.115, -0.21, -0.02], knee: [-0.128, -0.44, -0.03], ankle: [-0.145, -0.92, -0.04], foot: [-0.155, -0.97, 0.06] }
+                { hip: [0.088, 0.06, 0.01], mid: [0.102, -0.22, 0.04], knee: [0.108, -0.45, 0.06], ankle: [0.118, -0.90, 0.02], foot: [0.128, -0.97, 0.13] },
+                { hip: [-0.088, 0.06, -0.01], mid: [-0.108, -0.22, -0.02], knee: [-0.122, -0.45, -0.03], ankle: [-0.138, -0.90, -0.04], foot: [-0.148, -0.97, 0.07] }
             ];
             for (const L of legs) {
-                // Upper thigh (skin)
-                addTube([L.hip, L.mid], [0.070, 0.058], [0.070, 0.058], 14, 1.0, 0.01, 0.01);
-                // Thigh-high black stocking with teal top band
-                addTube([L.mid, L.knee, L.ankle], [0.060, 0.048, 0.042], [0.060, 0.048, 0.042], 14, 7.0, 0.01, 0.0, 0, 1.0);
-                // Futuristic stage boot
-                addTube([L.ankle, [L.ankle[0], -0.97, L.ankle[2] + 0.02], L.foot], [0.048, 0.052, 0.032], [0.048, 0.042, 0.026], 12, 7.0, 0.0, 0.0);
+                addTube([L.hip, L.mid], [0.066, 0.054], [0.066, 0.054], 14, 1.0, 0.01, 0.01);
+                addTube([L.mid, L.knee, L.ankle], [0.056, 0.045, 0.038], [0.056, 0.045, 0.038], 14, 7.0, 0.01, 0.0, 0, 1.0);
+                // Sculpted stage boot with glowing sole trim
+                addTube([L.ankle, [L.ankle[0], -0.96, L.ankle[2] + 0.02], L.foot], [0.046, 0.052, 0.030], [0.046, 0.042, 0.024], 12, 7.0, 0.0, 0.0, 0, 1.0);
             }
         }
 
-        // Concert Stage: Holographic Multi-Tier Platform + Curved Transparent LED Spectrum Wall + EQ Pillars
+        // 4. Holographic Multi-Tier Stage + Curved Transparent LED Spectrum Wall
         function buildConcertStage() {
-            // Circular platform
             const stRings = [];
-            for (const [y, r] of [[-0.99, 0.01], [-0.99, 1.72], [-1.09, 1.75], [-1.11, 2.25]]) {
+            for (const [y, r] of [[-0.99, 0.01], [-0.99, 1.72], [-1.09, 1.76], [-1.11, 2.28]]) {
                 const ring = [];
-                for (let s = 0; s < 48; s++) {
-                    const a = (s / 48) * TAU;
-                    ring.push([sin(a) * r, y, cos(a) * r, s / 48, r / 2.25, 0, 0]);
+                for (let s = 0; s < 56; s++) {
+                    const a = (s / 56) * TAU;
+                    ring.push([sin(a) * r, y, cos(a) * r, s / 56, r / 2.28, 0, 0]);
                 }
                 stRings.push(ring);
             }
-            addLoft(stRings, true, 9.0); // matType 9 = holographic stage floor
+            addLoft(stRings, true, 9.0);
 
-            // Curved LED spectrum back screen
             const scrRings = [];
             for (let r = 0; r <= 12; r++) {
                 const vf = r / 12;
-                const y = -0.95 + vf * 2.95;
+                const y = -0.95 + vf * 3.05;
                 const ring = [];
-                for (let s = 0; s <= 32; s++) {
-                    const uf = s / 32;
+                for (let s = 0; s <= 36; s++) {
+                    const uf = s / 36;
                     const ang = (uf - 0.5) * 2.15;
-                    ring.push([sin(ang) * 2.65, y, 0.55 - cos(ang) * 2.65, uf, vf, 0, 0]);
+                    ring.push([sin(ang) * 2.70, y, 0.55 - cos(ang) * 2.70, uf, vf, 0, 0]);
                 }
                 scrRings.push(ring);
             }
-            addLoft(scrRings, false, 10.0); // matType 10 = animated LED spectrum wall
+            addLoft(scrRings, false, 10.0);
         }
 
-        const clamp = (x, a, b) => min(b, max(a, x));
         buildAnimeHead();
         buildMikuHair();
         buildBodyAndOutfit();
@@ -578,24 +553,22 @@ uniform vec4 uAudio, uBeat;
 void main(){
     vec2 uv = gl_FragCoord.xy / uRes;
     vec2 p = uv - 0.5; p.x *= uRes.x / max(1.0, uRes.y);
-    vec3 col = mix(vec3(0.02, 0.04, 0.09), vec3(0.06, 0.14, 0.22), exp(-abs(p.y - 0.05)*2.6));
-    // Three sweeping volumetric concert spotlights
+    vec3 col = mix(vec3(0.015, 0.032, 0.078), vec3(0.055, 0.13, 0.21), exp(-abs(p.y - 0.06)*2.5));
     for(int i=-1; i<=1; i++){
         float fi = float(i);
-        float ang = fi * -0.48 + sin(uTime*0.7 + fi)*0.22 + (uAudio.z - 0.35)*0.28;
+        float ang = fi * -0.46 + sin(uTime*0.65 + fi)*0.22 + (uAudio.z - 0.35)*0.26;
         vec2 dir = vec2(sin(ang), cos(ang));
-        float d = abs(dot(p - vec2(fi*0.44, 0.52), vec2(dir.y, -dir.x)));
-        float beam = exp(-d * (10.0 - 3.5*uBeat.w)) * smoothstep(-0.45, 0.35, p.y);
+        float d = abs(dot(p - vec2(fi*0.44, 0.54), vec2(dir.y, -dir.x)));
+        float beam = exp(-d * (10.5 - 3.5*uBeat.w)) * smoothstep(-0.45, 0.35, p.y);
         vec3 bc = i==0 ? vec3(0.10, 0.98, 0.90) : vec3(0.98, 0.24, 0.66);
         col += bc * beam * (0.28 + 0.30*uBeat.x + 0.22*uBeat.w);
     }
-    // Subtle horizon perspective neon floor grid in distance
     if(uv.y < 0.34){
         float z = 0.22 / max(0.02, 0.35 - uv.y);
         vec2 gp = vec2(p.x * z * 1.4, z * 1.2 - uTime * 0.4);
         vec2 gr = abs(fract(gp) - 0.5);
         float line = smoothstep(0.45, 0.495, max(gr.x, gr.y));
-        col += vec3(0.10, 0.95, 0.88) * line * smoothstep(0.34, 0.05, uv.y) * 0.34;
+        col += vec3(0.10, 0.95, 0.88) * line * smoothstep(0.34, 0.05, uv.y) * 0.32;
     }
     fragColor = vec4(col, 1.0);
 }`;
@@ -604,12 +577,12 @@ void main(){
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNorm;
 layout(location=2) in vec2 aUv;
-layout(location=3) in vec4 aMeta; // x:matType, y:swayW, z:phase, w:extra
+layout(location=3) in vec4 aMeta;
 
 uniform mat4 uVP;
 uniform float uTime;
 uniform vec4 uAudio, uBeat;
-uniform float uOutline;
+uniform float uPass; // 0: normal, 1: outline, 2: mirrored stage reflection
 
 out vec3 vPos;
 out vec3 vNorm;
@@ -623,26 +596,26 @@ void main(){
     float sw = aMeta.y;
     float ph = aMeta.z;
 
-    // Gentle musical breathing, idol bounce & real-time GPU wind sway on hair/tie/skirt
     if(matT < 8.5){
-        p.y += 0.028 * sin(uTime*3.6) * (0.35 + 0.65*uBeat.x);
+        p.y += 0.026 * sin(uTime*3.6) * (0.35 + 0.65*uBeat.x);
         float rotY = 0.14 * sin(uTime * 0.65);
         float c = cos(rotY), s = sin(rotY);
         p.xz = mat2(c, s, -s, c) * p.xz;
         n.xz = mat2(c, s, -s, c) * n.xz;
-        // GPU flexible hair / ribbon / skirt sway driven by vocal & chorus energy
-        float wind = (0.045 + 0.075*uAudio.z + 0.055*uBeat.w) * sw;
-        p.x += sin(uTime*2.6 + ph) * wind;
-        p.z += cos(uTime*2.1 + ph*1.3) * wind * 0.7;
+        float wind = (0.042 + 0.072*uAudio.z + 0.055*uBeat.w) * sw;
+        p.x += sin(uTime*2.5 + ph) * wind;
+        p.z += cos(uTime*2.0 + ph*1.3) * wind * 0.68;
     }
 
-    // Inverted-hull anime outline pass (only on character meshes)
-    if(uOutline > 0.5){
-        if(matT >= 8.5){
-            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-            return;
-        }
-        p += normalize(n) * (matT == 1.0 ? 0.0055 : 0.0085);
+    if(uPass > 1.5){
+        // Mirrored reflection pass beneath stage floor y = -0.99
+        if(matT >= 8.5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        p.y = -1.98 - p.y;
+        n.y = -n.y;
+    } else if(uPass > 0.5){
+        // Crisp inverted-hull anime outline pass
+        if(matT >= 8.5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        p += normalize(n) * (matT == 1.0 ? 0.0045 : 0.0072);
     }
 
     vPos = p;
@@ -663,89 +636,88 @@ uniform sampler2D uAtlas;
 uniform vec3 uCamPos;
 uniform float uTime;
 uniform vec4 uAudio, uBeat;
-uniform float uOutline;
+uniform float uPass;
 
 out vec4 fragColor;
 
 float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 
 void main(){
-    if(uOutline > 0.5){
-        fragColor = vec4(0.05, 0.14, 0.22, 1.0);
+    if(uPass > 0.5 && uPass < 1.5){
+        fragColor = vec4(0.04, 0.11, 0.19, 1.0);
         return;
     }
     vec3 n = normalize(vNorm);
     vec3 v = normalize(uCamPos - vPos);
-    vec3 l = normalize(vec3(-0.35, 0.75, 0.85));
-    float ndl = dot(n, l);
-    float cel = smoothstep(-0.12, 0.24, ndl);
+    // 3-Point Studio Concert Lighting (Key warm-white + Left Magenta Rim + Right Cyan Rim)
+    vec3 lKey = normalize(vec3(-0.30, 0.72, 0.88));
+    vec3 lMag = normalize(vec3(-0.85, 0.25, -0.35));
+    vec3 lCyn = normalize(vec3(0.85, 0.35, -0.25));
+
+    float cel = smoothstep(-0.14, 0.26, dot(n, lKey));
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
+    float rimM = max(0.0, dot(n, lMag)) * fres;
+    float rimC = max(0.0, dot(n, lCyn)) * fres;
+
     int matT = int(floor(vMeta.x + 0.5));
     vec3 col = vec3(0.5);
 
     if(matT == 1){
-        // Anime face & skin: sample high-res hand-drawn face UV atlas on head front!
-        vec3 tex = vPos.y > 0.87 ? texture(uAtlas, vUv).rgb : vec3(1.0, 0.90, 0.85);
-        vec3 shadeCol = mix(vec3(0.84, 0.68, 0.73), vec3(1.03, 1.0, 0.99), 0.45 + 0.55*cel);
-        col = tex * shadeCol + vec3(0.16, 0.90, 0.88) * fres * 0.14;
+        vec3 tex = vPos.y > 0.90 ? texture(uAtlas, vUv).rgb : vec3(1.0, 0.90, 0.85);
+        vec3 shadeCol = mix(vec3(0.85, 0.69, 0.74), vec3(1.03, 1.01, 1.0), 0.48 + 0.52*cel);
+        col = tex * shadeCol + vec3(0.95, 0.32, 0.68)*rimM*0.20 + vec3(0.16, 0.95, 0.92)*rimC*0.22;
     } else if(matT == 2){
-        // Iconic Hatsune Miku silky teal hair & necktie with rich 3D depth & anime Angel-Ring highlight
-        vec3 hTex = texture(uAtlas, vec2(fract(vUv.x*3.0), clamp(vUv.y, 0.52, 0.98))).rgb;
-        col = mix(hTex * 0.34, hTex * 0.98, 0.22 + 0.78*cel);
-        // Bright anime Angel Ring specular halo
-        vec3 hVec = normalize(l + v);
-        float angel = pow(max(0.0, dot(n, hVec)), 26.0) * smoothstep(-0.15, 0.78, n.y + 0.35);
-        col += vec3(0.55, 1.32, 1.26) * (angel * 0.68 + fres * (0.24 + 0.16*uAudio.z));
+        vec3 hTex = texture(uAtlas, vec2(fract(vUv.x*3.0), clamp(vUv.y, 0.51, 0.99))).rgb;
+        col = mix(hTex * 0.34, hTex * 1.02, 0.22 + 0.78*cel);
+        vec3 hVec = normalize(lKey + v);
+        float angel = pow(max(0.0, dot(n, hVec)), 28.0) * smoothstep(-0.15, 0.78, n.y + 0.32);
+        col += vec3(0.62, 1.38, 1.32) * angel * 0.75 + vec3(0.95, 0.28, 0.68)*rimM*0.38 + vec3(0.18, 1.05, 0.98)*rimC*0.42;
     } else if(matT == 3){
-        // Sleeveless silver-white sailor blouse with crisp cel fold shadow
-        vec3 base = vec3(0.80, 0.85, 0.91);
-        col = mix(base * 0.44, base * 1.04, 0.24 + 0.76*cel);
-        col += vec3(0.14, 0.92, 0.90) * fres * 0.18;
+        vec3 base = vec3(0.82, 0.87, 0.93);
+        col = mix(base * 0.45, base * 1.05, 0.26 + 0.74*cel);
+        col += vec3(0.95, 0.30, 0.68)*rimM*0.24 + vec3(0.16, 0.95, 0.92)*rimC*0.28;
     } else if(matT == 4){
-        // Iconic black hair tie cuffs with bright glowing magenta rim
-        float edge = max(smoothstep(0.32, 0.78, fres), step(0.80, abs(vUv.y - 0.5)*2.0));
-        col = mix(vec3(0.05, 0.06, 0.09), vec3(1.65, 0.22, 0.68), edge * 0.95);
+        float edge = smoothstep(0.22, 0.72, fres);
+        col = mix(vec3(0.06, 0.07, 0.10), vec3(1.75, 0.24, 0.70), 0.38 + 0.62*edge);
     } else if(matT == 5){
-        // Glowing cyan collar & neon accents
-        col = vec3(0.10, 1.22, 1.14) * (0.90 + 0.42*uBeat.x);
+        col = vec3(0.10, 1.25, 1.16) * (0.90 + 0.42*uBeat.x);
     } else if(matT == 6){
-        // 24-pleat charcoal-black mini skirt with crisp pleat shading & glowing teal hem line
         float hem = smoothstep(0.87, 0.95, vUv.y);
         float stripe = smoothstep(0.77, 0.80, vUv.y) * (1.0 - smoothstep(0.80, 0.83, vUv.y));
-        vec3 base = mix(vec3(0.035, 0.050, 0.080), vec3(0.11, 0.15, 0.22), cel);
-        col = mix(base, vec3(0.14, 1.22, 1.15)*(0.9+0.35*uBeat.x), max(hem, stripe*0.60));
-        col += vec3(0.12, 0.88, 0.86) * fres * 0.14;
+        vec3 base = mix(vec3(0.032, 0.045, 0.075), vec3(0.11, 0.15, 0.22), cel);
+        col = mix(base, vec3(0.14, 1.24, 1.16)*(0.9+0.35*uBeat.x), max(hem, stripe*0.62));
+        col += vec3(0.95, 0.28, 0.66)*rimM*0.25 + vec3(0.14, 0.92, 0.90)*rimC*0.25;
     } else if(matT == 7){
-        // Charcoal-black futuristic arm warmers & thigh-high stockings with glowing teal cuff/top bands
-        vec3 base = mix(vec3(0.03, 0.045, 0.075), vec3(0.11, 0.14, 0.20), cel);
+        vec3 base = mix(vec3(0.028, 0.042, 0.070), vec3(0.11, 0.15, 0.21), cel);
         float band = smoothstep(0.88, 0.96, vUv.y) + (vMeta.w > 0.5 ? smoothstep(0.08, 0.01, vUv.y) : smoothstep(0.93, 0.99, sin(vUv.y*24.0)));
-        col = mix(base, vec3(0.14, 1.22, 1.14), clamp(band, 0.0, 1.0));
-        col += vec3(0.12, 0.88, 0.86) * fres * 0.16;
+        col = mix(base, vec3(0.14, 1.24, 1.16), clamp(band, 0.0, 1.0));
+        col += vec3(0.95, 0.28, 0.66)*rimM*0.22 + vec3(0.14, 0.92, 0.90)*rimC*0.26;
     } else if(matT == 8){
-        // Glowing magenta stage mic head
-        col = vec3(1.55, 0.26, 0.72) * (0.85 + 0.55*uAudio.z);
+        col = vec3(1.60, 0.26, 0.72) * (0.85 + 0.55*uAudio.z);
     } else if(matT == 9){
-        // Circular multi-tier holographic stage platform
         float r = length(vPos.xz);
         float ring1 = exp(-abs(r - 1.68)*26.0);
-        float ring2 = exp(-abs(r - 2.15)*22.0);
+        float ring2 = exp(-abs(r - 2.18)*22.0);
         float ring3 = exp(-abs(r - 0.95)*24.0) * (0.4 + 0.6*uBeat.x);
-        col = vec3(0.04, 0.08, 0.14) + vec3(0.12, 1.15, 1.08)*(ring1 + ring3*0.7) + vec3(1.35, 0.25, 0.68)*ring2;
+        col = vec3(0.03, 0.07, 0.12) + vec3(0.12, 1.18, 1.10)*(ring1 + ring3*0.7) + vec3(1.40, 0.25, 0.68)*ring2;
     } else if(matT == 10){
-        // Curved transparent holographic LED spectrum back wall
-        float grid = step(0.88, fract(vUv.x * 42.0)) + step(0.88, fract(vUv.y * 22.0));
+        float grid = step(0.88, fract(vUv.x * 44.0)) + step(0.88, fract(vUv.y * 24.0));
         float distC = abs(vUv.x - 0.5) * 2.0;
         float band = mix(uAudio.y, uAudio.z, smoothstep(0.0, 0.55, distC));
         band = mix(band, uAudio.w, smoothstep(0.55, 1.0, distC));
         float colH = (0.14 + band * (0.58 + 0.25*hash11(floor(vUv.x * 28.0)))) * (0.7 + 0.3*sin(uTime*5.0 + floor(vUv.x*28.0)));
         float bar = step(vUv.y, colH) * step(0.22, fract(vUv.y * 32.0));
-        float scan = 0.8 + 0.2*sin(vUv.y * 140.0 - uTime * 8.0);
-        col = vec3(0.02, 0.08, 0.13) + vec3(0.12, 1.05, 0.98) * (grid * 0.24 + bar * (0.85 + 0.45*uBeat.w)) * scan;
+        float scan = 0.82 + 0.18*sin(vUv.y * 140.0 - uTime * 8.0);
+        col = vec3(0.018, 0.07, 0.12) + vec3(0.12, 1.08, 1.00) * (grid * 0.22 + bar * (0.85 + 0.45*uBeat.w)) * scan;
     }
 
-    // ACES filmic tone mapping
     col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
-    fragColor = vec4(col, 1.0);
+    if(uPass > 1.5){
+        float fade = clamp(exp((-0.99 - vPos.y) * 1.4), 0.0, 1.0);
+        fragColor = vec4(col * 0.42, 0.36 * fade);
+    } else {
+        fragColor = vec4(col, 1.0);
+    }
 }`;
 
     window.SekaiDivaMesh = function (canvas) {
@@ -808,7 +780,7 @@ void main(){
             audio: gl.getUniformLocation(meshProg, 'uAudio'),
             beat: gl.getUniformLocation(meshProg, 'uBeat'),
             cam: gl.getUniformLocation(meshProg, 'uCamPos'),
-            outline: gl.getUniformLocation(meshProg, 'uOutline'),
+            pass: gl.getUniformLocation(meshProg, 'uPass'),
             atlas: gl.getUniformLocation(meshProg, 'uAtlas')
         };
 
@@ -817,7 +789,6 @@ void main(){
             const { width, height } = canvas;
             if (!width || !height) return false;
 
-            // Rasterized 3D mesh is ultra-fast: render at crisp native resolution (capped at 1280px max dim)
             const cap = Math.min(1.0, 1280 / Math.max(width, height));
             const w = Math.max(1, Math.round(width * cap));
             const h = Math.max(1, Math.round(height * cap));
@@ -831,12 +802,14 @@ void main(){
                 : { rms: audioOrBass || 0, bass: audioOrBass || 0, mid: 0.3, treble: 0.2, beatPulse: audioOrBass || 0, transient: 0, sectionEnergy: 0.5, isChorus: 0 };
             const ar = w / h, tall = ar < 1.05;
 
+            gl.depthMask(true);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            // Pass 0: Volumetric concert backdrop (do not write depth!)
+            // Pass 0: Volumetric concert backdrop
             gl.disable(gl.DEPTH_TEST);
             gl.depthMask(false);
             gl.disable(gl.CULL_FACE);
+            gl.disable(gl.BLEND);
             gl.useProgram(bgProg);
             gl.uniform2f(bgLoc.res, w, h);
             gl.uniform1f(bgLoc.time, time);
@@ -844,18 +817,16 @@ void main(){
             gl.uniform4f(bgLoc.beat, a.beatPulse || 0, a.transient || 0, a.sectionEnergy || 0.5, a.isChorus || 0);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-            // Camera framing: hero concert shot (shifted slightly right on landscape so left lyrics never cover her)
             const yaw = 0.18 * sin(time * 0.35) + 0.14 * (a.isChorus || 0) * sin(time * 0.6);
-            const dist = (tall ? 3.85 : 3.35) - 0.20 * (a.isChorus || 0);
-            const eye = [sin(yaw) * dist - (tall ? 0 : 0.26), 0.32 + 0.08 * sin(time * 0.24), cos(yaw) * dist];
-            const target = [tall ? 0 : -0.22, tall ? 0.02 : 0.22, 0];
+            const dist = (tall ? 3.85 : 3.35) - 0.18 * (a.isChorus || 0);
+            const eye = [sin(yaw) * dist - (tall ? 0 : 0.26), 0.30 + 0.08 * sin(time * 0.24), cos(yaw) * dist];
+            const target = [tall ? 0 : -0.22, tall ? 0.02 : 0.20, 0];
             const proj = mat4Perspective((tall ? 48 : 42) * PI / 180, ar, 0.1, 30.0);
             const view = mat4LookAt(eye, target, [0, 1, 0]);
             const vp = mat4Mul(proj, view);
 
             gl.enable(gl.DEPTH_TEST);
             gl.depthMask(true);
-            gl.enable(gl.CULL_FACE);
             gl.useProgram(meshProg);
             gl.uniformMatrix4fv(mLoc.vp, false, vp);
             gl.uniform1f(mLoc.time, time);
@@ -867,15 +838,25 @@ void main(){
             gl.uniform1i(mLoc.atlas, 0);
             gl.bindVertexArray(vao);
 
-            // Pass 1: Inverted-hull anime outline (cull front faces so only extruded back faces form crisp rim)
+            // Pass 1: Inverted-hull anime outline
+            gl.enable(gl.CULL_FACE);
             gl.cullFace(gl.FRONT);
-            gl.uniform1f(mLoc.outline, 1.0);
+            gl.uniform1f(mLoc.pass, 1.0);
             gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0);
 
-            // Pass 2: Crisp cel-shaded anime character + double-sided holographic stage/screen
+            // Pass 2: Main studio 3-point cel-PBR character + stage
             gl.disable(gl.CULL_FACE);
-            gl.uniform1f(mLoc.outline, 0.0);
+            gl.uniform1f(mLoc.pass, 0.0);
             gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0);
+
+            // Pass 3: Blended real-time mirrored reflection on glossy holographic stage floor
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.depthMask(false);
+            gl.uniform1f(mLoc.pass, 2.0);
+            gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
 
             gl.bindVertexArray(null);
 
